@@ -25,6 +25,7 @@ export const CFG = {
   // migliore, e i duelli sono centinaia.
   SCALA_DUELLO: 15,
   VANTAGGIO_CASA: 1.75,
+  LIVELLO_RIF: 74,            // forza media (OVR) a cui sono tarati i riferimenti assoluti: vedi p.liv
 
   // --- tempo ---
   SEC_TOCCO: 3.0,            // quanto si tiene palla prima di giocarla (in media)

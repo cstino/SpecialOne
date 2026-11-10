@@ -62,9 +62,13 @@ export function creaPartita(casa, ospite, opt = {}) {
     v: 1, seme: (opt.seme ?? 1) | 0, campoNeutro: !!opt.campoNeutro,
     sq: [preparaSquadra(casa), preparaSquadra(ospite)],
     t: 0, tm: 1, s: 0, rec: [0, 0], primo: 0,
-    poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,
+    liv: 0, poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,
     gol: [0, 0], possSec: [0, 0], finita: false, eventi: [],
   };
+  // livello della partita: i riferimenti assoluti (lo specchio della porta, la voglia di tirare) si spostano con la
+  // forza media delle due squadre, altrimenti tra squadre forti piovono gol e tra squadre deboli non segna nessuno
+  const tit = [...p.sq[0].inCampo, ...p.sq[1].inCampo];
+  p.liv = r1(tit.reduce((n, g) => n + g.ovr, 0) / tit.length - CFG.LIVELLO_RIF);
   p.rec = [60 + Math.floor(rnd(p) * 150), 150 + Math.floor(rnd(p) * 240)];
   for (const sq of p.sq) sq.scartoPilota = Math.floor(rnd(p) * 7);
   p.primo = rnd(p) < 0.5 ? 0 : 1;
@@ -233,7 +237,7 @@ function azione(p) {
   if (dPorta < 34) {
     const ang = clamp(1 - (Math.abs(bv - 34) - 9) / 26, 0.2, 1);
     const pTiro = CFG.P_TIRO * Math.exp(-dPorta / CFG.DIST_TIRO) * ang
-      * (0.55 + voto(c, dPorta > 20 ? 'lungo' : 'conclusione') / 140)
+      * (0.55 + (voto(c, dPorta > 20 ? 'lungo' : 'conclusione') - p.liv) / 140)
       * (1 + 0.08 * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio);
     if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr });
   }

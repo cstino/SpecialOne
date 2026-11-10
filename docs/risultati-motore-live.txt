@@ -1,52 +1,66 @@
 
   1. METRICHE D'INSIEME — 3000 partite, rose reali a OVR 74, 4-3-3 contro 4-3-3
 
-  Gol per partita                 2.71   bersaglio 2.5–2.9      OK
-  Vittorie casa %                 45.3   bersaglio 43–47        OK
-  Pareggi %                       25.0   bersaglio 23–27        OK
-  Vittorie ospite %               29.7   bersaglio 28–33        OK
-  Tiri per squadra               12.63   bersaglio 11–14        OK
-  Tiri in porta per squadra       4.31   bersaglio 4–5          OK
-  % passaggi riusciti             85.2   bersaglio 76–88        OK
+  Gol per partita                 2.69   bersaglio 2.5–2.9      OK
+  Vittorie casa %                 45.2   bersaglio 43–47        OK
+  Pareggi %                       24.8   bersaglio 23–27        OK
+  Vittorie ospite %               29.9   bersaglio 28–33        OK
+  Tiri per squadra               12.62   bersaglio 11–14        OK
+  Tiri in porta per squadra       4.27   bersaglio 4–5          OK
+  % passaggi riusciti             85.1   bersaglio 76–88        OK
   Possesso casa %                 51.2   bersaglio 49–54        OK
   Passaggi per squadra             427   bersaglio 380–550      OK
-  Angoli per squadra              4.86   bersaglio 4–6          OK
+  Angoli per squadra              4.84   bersaglio 4–6          OK
   Falli per squadra              10.43   bersaglio 10–14        OK
   Gialli per squadra              1.80   bersaglio 1.5–2.4      OK
-  Rossi per partita               0.28   bersaglio 0.1–0.3      OK
-  Fuorigioco per squadra          1.88   bersaglio 1.5–3        OK
+  Rossi per partita               0.27   bersaglio 0.1–0.3      OK
+  Fuorigioco per squadra          1.87   bersaglio 1.5–3        OK
   Rigori per partita              0.25   bersaglio 0.2–0.35     OK
   0-0 %                            6.6   bersaglio 6–10         OK
-  Dribbling tentati / squadra    21.84    
-  Cross per squadra              17.26    
+  Dribbling tentati / squadra    21.81    
+  Cross per squadra              17.23    
   Cambi per squadra               5.00    
-  Varianza gol totali             2.71    
+  Varianza gol totali             2.70    
   Gol negli ultimi 15' %          18.5    
   Eventi per partita              1207    
   Durata media (minuti)           97.0    
-  scarto finale: 0: 25.0%  1: 38.8%  2: 21.5%  3: 10.1%  4: 3.4%  5: 0.9%  6: 0.2%  7: 0.1%
+  scarto finale: 0: 24.8%  1: 39.0%  2: 21.3%  3: 10.1%  4: 3.5%  5: 1.0%  6: 0.2%  7: 0.1%
 
   fuori bersaglio: 0
 
   2. CURVA DI COMPETITIVITA' — campo neutro, 3000 partite per gradino
 
-  divario +0   vince il favorito  39.0%   pareggi  26.7%   (motore attuale 36%)
-  divario +2   vince il favorito  50.6%   pareggi  25.1%   (motore attuale 48%)
-  divario +4   vince il favorito  62.7%   pareggi  21.9%   (motore attuale 62%)
-  divario +6   vince il favorito  76.4%   pareggi  15.9%   (motore attuale 76%)
-  divario +8   vince il favorito  86.8%   pareggi   9.3%   (motore attuale 84%)
+  divario +0   vince il favorito  39.1%   pareggi  25.2%   (motore attuale 36%)
+  divario +2   vince il favorito  51.1%   pareggi  24.9%   (motore attuale 48%)
+  divario +4   vince il favorito  62.7%   pareggi  22.0%   (motore attuale 62%)
+  divario +6   vince il favorito  75.8%   pareggi  16.6%   (motore attuale 76%)
+  divario +8   vince il favorito  86.0%   pareggi   9.8%   (motore attuale 84%)
 
   3. NESSUN COMANDO DOMINANTE — assetto contro neutro, squadre pari, campo neutro, 3000 partite
 
-  neutro                 punti 1.38 contro 1.35   gol 1.25–1.24
+  neutro                 punti 1.38 contro 1.36   gol 1.25–1.24
   mentalita' difensiva   punti 1.44 contro 1.28   gol 1.20–1.11
-  mentalita' offensiva   punti 1.40 contro 1.35   gol 1.46–1.46
-  tutti all'attacco      punti 1.33 contro 1.45   gol 1.61–1.75
-  pressing basso         punti 1.31 contro 1.42   gol 1.21–1.28
-  pressing alto          punti 1.36 contro 1.38   gol 1.28–1.31
-  linea bassa            punti 1.43 contro 1.30   gol 1.14–1.07
-  linea alta             punti 1.47 contro 1.26   gol 1.36–1.23
+  mentalita' offensiva   punti 1.40 contro 1.35   gol 1.45–1.45
+  tutti all'attacco      punti 1.32 contro 1.46   gol 1.60–1.75
+  pressing basso         punti 1.31 contro 1.42   gol 1.19–1.26
+  pressing alto          punti 1.35 contro 1.39   gol 1.26–1.29
+  linea bassa            punti 1.43 contro 1.29   gol 1.13–1.06
+  linea alta             punti 1.47 contro 1.26   gol 1.35–1.22
 
   4. PARTITA RIPRENDIBILE — 50/50 partite identiche dopo fermate e salvataggi; ordine al 50': passato intatto, futuro diverso
 
-  (228.0 s)
+  5. LIVELLO DELLA PARTITA — 4-3-3 contro 4-3-3, rose di forza media diversa (p.liv = OVR medio dei 22 − 74)
+
+  OVR medio      66     70     74     78     82     85
+  gol/partita   2.90   2.81   2.76   2.83   2.72   2.83
+  (prima della correzione: 2.11 a OVR 66, 3.61 a OVR 85)
+
+  6. MODULI — PUNTO APERTO, NON ANCORA ALLA PARI — 300 partite per modulo contro il 4-3-3, rose a OVR 80
+
+  5-3-2               vince il 67%   gol 2.11–0.85      troppo forte
+  3-5-2               vince il 52%
+  4-2-4               3.56 gol a partita                 troppi gol
+  4-3-3 offensivo     3.26 gol a partita
+  4-5-1               2.10 gol a partita
+  4-3-3 difensivo     2.38 gol a partita
+  Mafiester Utd (4-4-2) – Fc Riskmond (4-3-3 offensivo): 1.98–1.37, 16 tiri a testa, 49/25/25

@@ -103,7 +103,7 @@ export function tiro(p, c, o) {
     return cambiaPossesso(p, Math.max(0, o.pr.vicino), mu, mv);
   }
 
-  if (rnd(p) >= duello(q, 62) * 2 * CFG.QUOTA_SPECCHIO) {
+  if (rnd(p) >= duello(q, 62 + p.liv) * 2 * CFG.QUOTA_SPECCHIO) {
     const fuoriV = 34 + (rnd(p) < 0.5 ? -1 : 1) * tra(p, 4.4, 11);
     e.a = xy(L, CAMPO.L + 1.5, fuoriV);
     if (rnd(p) < 0.06) {
