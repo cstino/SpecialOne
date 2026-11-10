@@ -20,6 +20,7 @@ import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js
 import { CFG, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa } from './esiti.js';
 import { giocoFermo } from './pilota.js';
+import { assegna } from './ruoli.js';
 
 export { CFG } from './base.js';
 export { PILOTA } from './pilota.js';
@@ -32,25 +33,35 @@ const statSquadra = () => ({ tiri: 0, inPorta: 0, passT: 0, passR: 0, angoli: 0,
 const statGiocatore = () => ({ gol: 0, assist: 0, tiri: 0, inPorta: 0, passT: 0, passR: 0, chiave: 0, dribT: 0, dribR: 0,
   contrasti: 0, intercetti: 0, falli: 0, parate: 0 });
 
+// ruolo, compito, su e bonus li riempie "assegna" (ruoli.js); rateBase e' il consumo senza compiti
 function giocatore(g, slot, base) {
   const repNaturale = REP[g.posizioni?.[0]] ?? 'MID';
+  const rateBase = (clamp(1.25 - (g.a.stamina ?? 65) / 100, 0.3, 0.9) / 5400) * (repNaturale === 'GK' ? 0.25 : 1);
   return {
     id: g.id, nome: g.nome, ovr: g.ovr, posizioni: g.posizioni ?? [], repNaturale,
     slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a,
+    ruolo: null, compito: null, su: 0, bonus: 0,
     fatica: 0, gialli: 0, entrato: slot ? 0 : null,
-    rateFatica: (clamp(1.25 - (g.a.stamina ?? 65) / 100, 0.3, 0.9) / 5400) * (repNaturale === 'GK' ? 0.25 : 1),
+    rateBase, rateFatica: rateBase,
     st: statGiocatore(),
   };
 }
 
 // squadra = { nome, sigla, slots: ['GK','LB',...], titolari: [{ id, nome, posizioni, ovr, a }], panchina: [...],
-//             tattica: { mentalita: -1..2, pressing: -1..1, linea: -1..1 }, pilota: true }
+//             tattica: { mentalita: -1..2, pressing: -1..1, linea: -1..1 }, pilota: true,
+//             ruoli: ['terzino_offensivo', null, ...], compiti: ['attacco', null, ...] }
+// ruoli e compiti sono facoltativi, uno per titolare nell'ordine degli slot, come nella tabella lineups:
+// null = ruolo base, null o 'equilibrio' = nessun compito.
 function preparaSquadra(s) {
   const basi = basiDaSlot(s.slots);
   const tattica = { mentalita: 0, pressing: 0, linea: 0, ...(s.tattica ?? {}) };
   return {
     nome: s.nome, sigla: s.sigla ?? s.nome.slice(0, 3).toUpperCase(),
-    inCampo: s.titolari.map((g, i) => giocatore(g, s.slots[i], basi[i])),
+    inCampo: s.titolari.map((g, i) => {
+      const x = giocatore(g, s.slots[i], basi[i]);
+      if (s.ruoli?.[i] || s.compiti?.[i]) assegna(x, basi[i], s.ruoli?.[i], s.compiti?.[i]);
+      return x;
+    }),
     panchina: (s.panchina ?? []).map((g) => giocatore(g)),
     usciti: [], tattica, tatticaBase: { ...tattica },
     cambi: 0, finestre: 0, pilota: s.pilota !== false, scartoPilota: 0, ordini: [], stat: statSquadra(),

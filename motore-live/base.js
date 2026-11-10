@@ -14,6 +14,7 @@
 
 import { rnd } from './rng.js';
 import { CAMPO, GEO, clamp, inSquadra, inCampo, posizione, forma, insegue } from './campo.js';
+import { bonusRuolo, energiaCompito } from './ruoli.js';
 
 // ------------------------------------------------------------
 //  Costanti da tarare. Stanno tutte qui: sono l'unica cosa che si tocca
@@ -87,6 +88,8 @@ export const CFG = {
   SLANCIO_UOMINI: 0.8,
   SLANCIO_SPAZIO: 0.6,
   SLANCIO_MENTALITA: 0.08,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
+  SLANCIO_SGANCIATI: 0.002,  // lo stesso per i singoli, per ogni metro di cui giocano piu' su del loro posto (ruoli.js). E' poco perche' chi
+                             // sale si conta gia' fra gli uomini tagliati fuori: a 0,006 lo si pagava due volte
   CALO_SLANCIO: 0.7,
 
   // --- stanchezza ---
@@ -119,7 +122,8 @@ export function voto(g, gesto) {
   let somma = 0;
   const P = PESI[gesto];
   for (const k in P) somma += (g.a[k] ?? 40) * P[k];
-  return somma - CFG.PESO_FATICA * g.fatica * g.fatica;
+  // g.bonus: quanto il giocatore sa fare il ruolo che gli e' stato dato (ruoli.js), zero col ruolo base
+  return somma - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus;
 }
 
 // Duello logistico: quanto spesso A la spunta su B.
@@ -196,15 +200,16 @@ export function forzaPressione(p, D, pr, u, sulPortatore) {
 export function cambiaPossesso(p, idx, u, v) {
   const exL = p.poss, D = p.sq[exL];
   const campo = inCampo(exL, clamp(u, 0.5, 104.5), clamp(v, 0.5, 67.5));
-  let tagliati = 0;
+  let tagliati = 0, sganciati = 0;
   for (const g of D.inCampo) {
     if (g.rep === 'GK') continue;
     if (posizione(g, D.tattica, true, u, v)[0] > u - 3) tagliati++;
+    sganciati += g.su;
   }
   const dietro = forma(D.tattica, true, u)[0];
   p.poss = 1 - exL; p.port = idx; p.palla = campo; p.ultimo = null;
   p.slancio = clamp(CFG.SLANCIO_UOMINI * (tagliati - 3) / 5 + CFG.SLANCIO_SPAZIO * (dietro - 30) / 25
-    + CFG.SLANCIO_MENTALITA * D.tattica.mentalita, 0, 1);
+    + CFG.SLANCIO_MENTALITA * D.tattica.mentalita + CFG.SLANCIO_SGANCIATI * sganciati, 0, 1);
 }
 
 export const portiere = (sq) => sq.inCampo.findIndex((g) => g.rep === 'GK');
@@ -232,7 +237,8 @@ export const minuto = (p) => (p.tm - 1) * 45 + Math.min(45, Math.floor(p.s / 60)
 // ------------------------------------------------------------
 export const MAX_CAMBI = 5, MAX_FINESTRE = 3;
 
-// Chi entra prende il posto (slot) di chi esce. Ritorna false se il cambio non si puo' fare.
+// Chi entra prende il posto (slot) di chi esce, con il suo ruolo e il suo compito: sono della posizione, non della
+// persona. Ritorna false se il cambio non si puo' fare.
 export function cambio(p, lato, esceId, entraId) {
   const sq = p.sq[lato];
   const i = sq.inCampo.findIndex((g) => g.id === esceId);
@@ -240,6 +246,8 @@ export function cambio(p, lato, esceId, entraId) {
   if (i < 0 || j < 0 || sq.cambi >= MAX_CAMBI) return false;
   const esce = sq.inCampo[i], entra = sq.panchina[j];
   entra.slot = esce.slot; entra.rep = esce.rep; entra.base = esce.base;
+  entra.ruolo = esce.ruolo; entra.compito = esce.compito; entra.su = esce.su;
+  entra.bonus = bonusRuolo(entra, entra.ruolo); entra.rateFatica = entra.rateBase * energiaCompito(entra.slot, entra.compito);
   entra.entrato = p.t; esce.uscito = p.t;
   sq.inCampo[i] = entra;
   sq.panchina.splice(j, 1);

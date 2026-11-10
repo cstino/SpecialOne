@@ -184,7 +184,58 @@
     - vittorie in casa 47.0 -> 43.2: dentro il bersaglio ma sul bordo (42.9 su un campione da 1000). Da ricentrare a 45
     - la coppia "linea alta + difensiva" a +0.22 (sezione 3)
 
+  9. RUOLI E COMPITI DEI GIOCATORI (10/11/2026) — prima taratura, da rifinire nella ritaratura unica
+
+  Regole seguite: docs/decisioni-tattiche.md punti 13, 15, 16, 22, 23, 28, 36. Nel motore in uso ruoli e compiti
+  spostano punti fra le linee; qui spostano il posto del giocatore sul campo (motore-live/ruoli.js):
+    - ruolo: "avanti" = 5 metri piu' su con la palla a spinta piena (2 senza palla, solo centrocampisti e punte);
+      "dentro" = 8 metri verso il centro con la palla per un uomo di fascia, 5 per un centrale. Chi rientra dalla
+      fascia tiene meno ampiezza (campo.js, "ampiezza"): il blocco avversario si stringe
+    - compito, per reparto [metri con la palla, senza palla]: Bloccato -3/0, Si sgancia +6/0, In copertura -4/-2,
+      Si inserisce +6/0, Pressing alto -1,5 e senza palla va addosso al portatore (30% della distanza), Sul filo +3/+3.
+      I consumi sono quelli del gioco (engine/config.js COMPITI_REPARTO) e pesano sulla stanchezza in partita
+    - chi sale del suo si conta fra gli uomini tagliati fuori quando si perde palla, piu' SLANCIO_SGANCIATI 0.002 al metro
+    - saper fare il ruolo vale VALORE_IDONEITA (1.5, engine/ruoli.js) su ogni gesto, in piu' o in meno
+    - chi entra dalla panchina prende ruolo e compito della posizione
+
+  Neutro: con ruolo base ed «equilibrio», o senza niente, la partita e' identica evento per evento (12 su 12 nella
+  prova; 60 su 60 con moduli e tattiche diversi, stessa impronta di prima della modifica).
+
+  node tools/validazione/prova-ruoli-live.mjs — A sceglie, B non tocca niente; 4-3-3 contro 4-3-3 a OVR 74, campo
+  neutro, 600 partite per riga (errore: 2 punti su 38). "Su 38" = punti in piu' in una stagione per chi sceglie.
+
+                                   su 38     gol       riferimento del motore in uso (punto 36)
+    ruoli a caso                   -4.4   1.09–1.22    (tocca tutto a caso: -1.2)
+    tocca tutto a caso             -3.5   1.07–1.24    -1.2
+    compiti a caso                 +1.6   1.18–1.19
+    legge la rosa (solo ruoli)     +0.3   1.17–1.16    +4.0
+    sbaglia apposta (solo ruoli)  -10.8   0.96–1.34    -10.8 (con tutte le leve)
+
+  Le righe qui sotto sono misurate senza il valore dell'idoneita' (RC.IDONEITA = 0): solo quello che fa il posto.
+    compiti    difensori bloccati +0.5 · centrali bloccati -2.0 · terzini si sganciano -4.5 · in copertura -2.9 ·
+               si inseriscono -3.6 · punte in pressing -3.5 · punte sul filo +1.3 · tutti in attacco -0.3 (1.35–1.39) ·
+               tutti in difesa +0.2 (0.97–1.05)
+    ruoli      marcatore -3.5 · impostatore -2.9 · terzino offensivo -0.5 · interno -2.2 · bloccato -1.0 · regista -1.8 ·
+               mezzala -0.5 · incursore -3.7 · schermo +0.4 · ala pura +1.4 · a rientrare -1.8 · esterno difensivo -2.4 ·
+               finalizzatore -2.6 · punta di manovra -6.6
+
+  Che cosa dicono:
+    - a posto: il neutro, chi sbaglia apposta, chi tocca a caso non batte chi non tocca niente, nessuna scelta domina
+      (la prima taratura, con spostamenti di 8-12 metri, dava «difensori bloccati» a +5.4 e i ruoli fino a -7)
+    - da rifinire: uscire dal posto del modulo costa in media 2 punti per gruppo di giocatori, e chi legge bene la rosa
+      va solo in pari (+0.3 contro i +4.0 di riferimento). Due leve: spostamenti ancora un po' piu' piccoli, e il valore
+      dell'idoneita' tarato sul risultato (circa 2.2) invece che copiato dal motore in uso
+    - la punta di manovra con una punta sola costa -6.6: scendendo di 3 metri esce dalla zona dei filtranti (9 metri
+      dalla linea) e nessuno prende il suo posto. Serve un compenso (gli esterni o gli incursori che attaccano lo spazio)
+    - con 600 partite per riga l'errore e' 2 punti: per rifinire servono almeno 2400 partite per riga, cioe' una
+      batteria lunga, da fare in un momento concordato e su piu' moduli (qui solo il 4-3-3)
+    - manca il costo vero del pressing alto, che si paga fra una partita e l'altra (condizione): arriva con quel pezzo
+
   COME SI LANCIANO LE PROVE. Database e server del gioco stanno sullo stesso Mac: il 10/11 dodici prove insieme li
   hanno fatti cadere. Una prova alla volta, in sottofondo sui processori lenti: taskpolicy -b node tools/validazione/...
   Cosi' 1000 partite con tutte le sezioni durano 9 minuti (3000: circa 27) e il server non se ne accorge (carico 3,2–4,9,
   risposta del database 0,08–0,15 s, come a riposo). Le batterie lunghe solo in un momento concordato, mai verso le 22.
+  La sera del 10/11 il Mac aveva gia' un carico di 8 per conto suo (sei processi fermi al 100% da giorni: cinque
+  «Codex» dell'app ChatGPT e uno di VS Code): con una prova in sottofondo sale a 9-12 e il server ha avuto una
+  risposta lenta (0,68 s) su una trentina. In queste condizioni solo prove da un paio di minuti, col freno sui tempi
+  di risposta del server.

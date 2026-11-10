@@ -147,30 +147,40 @@ export function forma(tattica, inPossesso, bu) {
 // E l'inerzia del blocco di chi difende (vedi "insegue"):
 //   INSEGUE           metri al secondo a cui il riferimento del blocco corre dietro alla palla. La linea dei difensori
 //                     si muove a 0,4 volte tanto, le punte a 0,6, di lato si scivola a 0,32: a 8 sono 3-5 metri al secondo
+// E per ruoli e compiti (ruoli.js):
+//   FUORI_BLOCCO      di quanto un uomo puo' stare oltre le punte o dietro i difensori, in parti della lunghezza della squadra
 export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92,
-  DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9, INSEGUE: 8 };
+  DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9, INSEGUE: 8,
+  FUORI_BLOCCO: 0.15 };
 
 // Ampiezza di una squadra quando attacca: quanti uomini tiene larghi su ogni fascia, contati per quanto stanno alti
-// (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno).
+// (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno). Un uomo di fascia a cui e' stato detto di
+// rientrare (ruoli.js) con la palla sta piu' dentro e la fascia la tiene meno: a 20 metri dal centro vale ancora
+// tutto, a 12 non vale piu' niente.
 export function ampiezza(sq) {
   const lati = [[0, 0], [0, 0]];
   for (const g of sq.inCampo) {
     if (g.rep === 'GK' || Math.abs(g.base[1] - 34) < 20) continue;
     const l = lati[g.base[1] < 34 ? 0 : 1];
-    l[0] += clamp((g.base[0] - GEO.AMP_DA) / GEO.AMP_SU, 0, 1); l[1]++;
+    l[0] += clamp((g.base[0] - GEO.AMP_DA) / GEO.AMP_SU, 0, 1) * clamp((Math.abs((g.base[4] ?? g.base[1]) - 34) - 12) / 8, 0, 1); l[1]++;
   }
   // un uomo solo su una fascia si raddoppia senza allargare la difesa: vale meno di due
   return (lati[0][0] * (lati[0][1] === 1 ? GEO.SOLO : 1) + lati[1][0] * (lati[1][1] === 1 ? GEO.SOLO : 1)) / 2;
 }
 
 // Posto di un giocatore, in coordinate di squadra. "largo" = quanto resta largo il blocco di chi difende.
+// Il posto del modulo sta fra la linea dei difensori e quella delle punte; ruoli e compiti (ruoli.js) possono portare
+// un uomo un po' fuori: un centrale bloccato resta dietro i compagni quando si attacca, una punta sul filo sta oltre.
+// Sempre da ruoli.js arrivano gli ultimi due numeri di g.base: dove sta di lato quando la squadra ha la palla, e
+// quanto va addosso al portatore quando non ce l'ha (la punta che pressa).
 export function posizione(g, tattica, inPossesso, bu, bv, largo = 0.72) {
   if (g.rep === 'GK') return [clamp(4 + bu * 0.07 + (inPossesso ? 2 : 0), 3, 16), 34 + (bv - 34) * 0.08];
   const [dietro, davanti] = forma(tattica, inPossesso, bu);
-  const d = clamp(((g.base[inPossesso ? 2 : 3] ?? g.base[0]) - 20) / 52, 0, 1);
-  const u = clamp(dietro + d * (davanti - dietro), 4, 101);
+  const d = clamp(((g.base[inPossesso ? 2 : 3] ?? g.base[0]) - 20) / 52, inPossesso ? -GEO.FUORI_BLOCCO : 0, 1 + GEO.FUORI_BLOCCO);
+  let u = clamp(dietro + d * (davanti - dietro), 4, 101);
   const larghezza = inPossesso ? 1 : largo, scivola = inPossesso ? 0.18 : 0.32;
-  const v = clamp(34 + (g.base[1] - 34) * larghezza + (bv - 34) * scivola, 2, 66);
+  let v = clamp(34 + ((inPossesso ? g.base[4] ?? g.base[1] : g.base[1]) - 34) * larghezza + (bv - 34) * scivola, 2, 66);
+  if (!inPossesso && g.base[5]) { u += g.base[5] * (bu - u); v += g.base[5] * (bv - v); }
   return [u, v];
 }
 
