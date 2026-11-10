@@ -1,0 +1,245 @@
+// ============================================================
+//  MOTORE AZIONE PER AZIONE — LE FONDAMENTA
+//  Costanti, valutazioni dei gesti, tempo, eventi, cambi di possesso, sostituzioni.
+//
+//  Nasce dal prototipo tools/validazione/motore-azioni.mjs (16/9/2026), di cui
+//  tiene il cuore: ogni azione e' un duello logistico fra due valutazioni
+//  fatte di attributi veri. In piu' qui ogni azione ha un punto del campo, un
+//  giocatore che la fa e uno che la subisce.
+//
+//  NON E' IL MOTORE DEL GIOCO: quello resta engine/, validato e in uso.
+//  Questo diventa il motore solo dopo aver passato la sua validazione
+//  (tools/validazione/prova-motore-live.mjs) e con l'ok del committente.
+// ============================================================
+
+import { rnd } from './rng.js';
+import { CAMPO, clamp, inSquadra, inCampo, posizione, forma } from './campo.js';
+
+// ------------------------------------------------------------
+//  Costanti da tarare. Stanno tutte qui: sono l'unica cosa che si tocca
+//  quando i numeri non tornano.
+// ------------------------------------------------------------
+export const CFG = {
+  SEC_TEMPO: 45 * 60,
+  // Ripidita' del duello: la costante piu' delicata (vedi il prototipo). Piu' e' bassa, piu' ogni duello premia il
+  // migliore, e i duelli sono centinaia.
+  SCALA_DUELLO: 15,
+  VANTAGGIO_CASA: 1.75,
+
+  // --- tempo ---
+  SEC_TOCCO: 3.0,            // quanto si tiene palla prima di giocarla (in media)
+  VEL_PALLA: 15,             // metri al secondo di un passaggio
+
+  // --- pressione ---
+  RAGGIO_PRESSIONE: 7,       // metri: quanto conta un avversario in base alla distanza
+  INT_RIF: 1.0,              // affollamento "normale" intorno alla palla
+  PESO_INT: 9,               // punti in piu' per chi difende quando la zona e' affollata
+  BONUS_PRESSING: 3,         // punti del pressing alto nella meta' campo avversaria
+  PESO_SLANCIO: 12,          // punti in meno per chi difende mentre l'avversario riparte
+
+  // --- passaggio ---
+  BONUS_PASSAGGIO: 20,       // passare e' piu' facile che intercettare
+  MALUS_LUNGO: 0.45,         // punti per metro oltre i 12
+  MALUS_AVANTI: 0.28,        // punti per metro guadagnato
+  P_FUORI: 0.18,             // passaggi sbagliati che escono dal campo
+  P_FALLO_SU_PASSAGGIO: 0.10,
+  P_FILTRANTE: 0.13,
+  P_FUORIGIOCO: [0.10, 0.18, 0.28],   // linea avversaria bassa, media, alta
+  P_UNO_CONTRO_UNO: 0.7,     // chi scappa dietro la linea arriva a tirare da solo davanti al portiere
+
+  // --- dribbling e conduzione ---
+  P_DRIBBLING: 0.045,
+  BONUS_DRIBBLING: 3,
+  P_CONDUZIONE: 0.25,
+  SPAZIO_LIBERO: 8,
+  FALLO_SU_DRIBBLING: 0.20,  // chi e' saltato stende l'uomo
+  FALLO_SU_CONTRASTO: 0.28,  // il contrasto e' irregolare
+  FALLO_IN_AREA: 0.32,       // in area si entra molto meno
+
+  // --- conclusione ---
+  P_TIRO: 1.6,
+  DIST_TIRO: 9,
+  MALUS_PRESSIONE_TIRO: 0.15,
+  MALUS_DISTANZA: 0.9,       // punti per metro oltre gli 11
+  MALUS_ANGOLO: 10,
+  MALUS_TESTA: 8,
+  MALUS_BARRIERA: 8,
+  P_RESPINTO: 0.16,
+  QUOTA_SPECCHIO: 0.48,
+  VANTAGGIO_PORTIERE: -0.5,
+
+  // --- cross e palle inattive ---
+  P_CROSS: 0.38,
+  BONUS_CROSS: 6,
+  VANTAGGIO_DIF_AEREO: 6,
+  P_TIRO_SU_CROSS: 0.62,
+
+  // --- cartellini ---
+  P_GIALLO: 0.15,
+  P_ROSSO: 0.003,
+
+  // --- ripartenza ---
+  SLANCIO_UOMINI: 0.8,
+  SLANCIO_SPAZIO: 0.6,
+  SLANCIO_MENTALITA: 0.25,   // chi attacca con tanti uomini, quando perde palla ne ha meno dietro
+  CALO_SLANCIO: 0.7,
+
+  // --- stanchezza ---
+  PESO_FATICA: 7,            // punti persi a fatica piena
+  FATICA_PRESSING: 0.22,     // il pressing alto stanca di piu', quello basso di meno
+};
+
+// I pesi dicono quanto ciascun attributo conta in quel gesto. Sommano a 1:
+// cosi' il risultato resta sulla scala 1-99 degli attributi e si legge.
+export const PESI = {
+  passaggio: { short_passing: 0.40, mentality_vision: 0.25, mentality_composure: 0.20, skill_long_passing: 0.15 },
+  lancio: { skill_long_passing: 0.55, mentality_vision: 0.25, short_passing: 0.20 },
+  pressione: { mentality_interceptions: 0.35, defending_marking_awareness: 0.30, standing_tackle: 0.25, mentality_aggression: 0.10 },
+  contrasto: { standing_tackle: 0.40, defending_sliding_tackle: 0.15, defending_marking_awareness: 0.20, power_strength: 0.15, mentality_aggression: 0.10 },
+  dribbling: { dribbling: 0.40, skill_ball_control: 0.25, movement_agility: 0.15, movement_acceleration: 0.20 },
+  conclusione: { finishing: 0.55, mentality_positioning: 0.25, power_shot_power: 0.20 },
+  lungo: { power_long_shots: 0.55, power_shot_power: 0.25, mentality_composure: 0.20 },
+  testa: { attacking_heading_accuracy: 0.50, power_jumping: 0.25, mentality_positioning: 0.15, power_strength: 0.10 },
+  aereo: { attacking_heading_accuracy: 0.30, power_jumping: 0.30, power_strength: 0.20, defending_marking_awareness: 0.20 },
+  cross: { attacking_crossing: 0.60, skill_curve: 0.15, mentality_vision: 0.25 },
+  punizione: { skill_fk_accuracy: 0.55, skill_curve: 0.25, power_shot_power: 0.20 },
+  rigore: { mentality_penalties: 0.70, mentality_composure: 0.30 },
+  parata: { gk_reflexes: 0.40, gk_diving: 0.35, gk_positioning: 0.25 },
+  rinvio: { gk_kicking: 0.70, skill_long_passing: 0.30 },
+  scatto: { movement_sprint_speed: 0.60, movement_acceleration: 0.40 },
+};
+
+export function voto(g, gesto) {
+  let somma = 0;
+  const P = PESI[gesto];
+  for (const k in P) somma += (g.a[k] ?? 40) * P[k];
+  return somma - CFG.PESO_FATICA * g.fatica * g.fatica;
+}
+
+// Duello logistico: quanto spesso A la spunta su B.
+export const duello = (a, b) => 1 / (1 + Math.exp(-(a - b) / CFG.SCALA_DUELLO));
+
+export const r1 = (n) => Math.round(n * 10) / 10;
+
+// ------------------------------------------------------------
+//  Eventi e tempo
+// ------------------------------------------------------------
+
+// Un evento della partita. t = secondi dall'inizio (continui, recuperi compresi), tm/s = tempo e secondi nel tempo.
+// Le coordinate "da" e "a" sono del campo. dur = quanto dura il gesto (per la grafica).
+export function ev(p, tipo, lato, g, extra) {
+  const e = { t: r1(p.t), tm: p.tm, s: Math.floor(p.s), tipo, l: lato };
+  if (g) e.g = g.id;
+  if (extra) Object.assign(e, extra);
+  p.eventi.push(e);
+  return e;
+}
+
+export const xy = (lato, u, v) => { const q = inCampo(lato, u, v); return [r1(q[0]), r1(q[1])]; };
+
+// Fa passare il tempo. fermo = palla non in gioco (non conta per il possesso).
+export function tempo(p, dt, fermo) {
+  p.s += dt; p.t += dt;
+  if (!fermo) p.possSec[p.poss] += dt;
+  for (const sq of p.sq) {
+    const k = dt * (1 + CFG.FATICA_PRESSING * sq.tattica.pressing);
+    for (const g of sq.inCampo) g.fatica = Math.min(1, g.fatica + g.rateFatica * k);
+  }
+}
+
+// ------------------------------------------------------------
+//  Pressione: chi sta addosso a un punto del campo
+// ------------------------------------------------------------
+export function pressione(D, pD, u, v) {
+  let sw = 0, sv = 0, dMin = 99, vicino = -1;
+  for (let i = 0; i < pD.length; i++) {
+    const g = D.inCampo[i];
+    if (g.rep === 'GK') continue;
+    const d = Math.hypot(pD[i][0] - u, pD[i][1] - v);
+    if (d < dMin) { dMin = d; vicino = i; }
+    const w = Math.exp(-d / CFG.RAGGIO_PRESSIONE);
+    sw += w; sv += w * voto(g, 'pressione');
+  }
+  return { voto: sw ? sv / sw : 45, int: Math.min(2.2, sw), dMin, vicino };
+}
+
+// Quanto vale quella pressione in un duello
+export function forzaPressione(p, D, pr, u) {
+  return pr.voto + (pr.int - CFG.INT_RIF) * CFG.PESO_INT
+    + (u < 55 ? D.tattica.pressing * CFG.BONUS_PRESSING : 0)
+    - p.slancio * CFG.PESO_SLANCIO;
+}
+
+// ------------------------------------------------------------
+//  Possesso
+// ------------------------------------------------------------
+
+// La palla passa all'altra squadra: la prende il giocatore idx (indice nell'undici di chi difendeva), nel punto
+// [u, v] espresso nelle coordinate di chi la perde. Qui nasce la ripartenza: quanti avversari restano tagliati
+// fuori (oltre la palla) e quanto campo c'e' alle spalle della loro difesa.
+export function cambiaPossesso(p, idx, u, v) {
+  const exL = p.poss, D = p.sq[exL];
+  const campo = inCampo(exL, clamp(u, 0.5, 104.5), clamp(v, 0.5, 67.5));
+  let tagliati = 0;
+  for (const g of D.inCampo) {
+    if (g.rep === 'GK') continue;
+    if (posizione(g, D.tattica, true, u, v)[0] > u - 3) tagliati++;
+  }
+  const dietro = forma(D.tattica, true, u)[0];
+  p.poss = 1 - exL; p.port = idx; p.palla = campo; p.ultimo = null;
+  p.slancio = clamp(CFG.SLANCIO_UOMINI * (tagliati - 3) / 5 + CFG.SLANCIO_SPAZIO * (dietro - 30) / 25
+    + CFG.SLANCIO_MENTALITA * D.tattica.mentalita, 0, 1);
+}
+
+export const portiere = (sq) => sq.inCampo.findIndex((g) => g.rep === 'GK');
+
+// Il compagno piu' vicino a un punto (coordinate di squadra), escluso eventualmente uno
+export function piuVicino(sq, tattica, inPoss, u, v, escluso = -1, senzaPortiere = true) {
+  let best = -1, dBest = 1e9;
+  for (let i = 0; i < sq.inCampo.length; i++) {
+    const g = sq.inCampo[i];
+    if (i === escluso || (senzaPortiere && g.rep === 'GK')) continue;
+    const q = posizione(g, tattica, inPoss, u, v);
+    const d = Math.hypot(q[0] - u, q[1] - v);
+    if (d < dBest) { dBest = d; best = i; }
+  }
+  return best < 0 ? 0 : best;
+}
+
+// ------------------------------------------------------------
+//  Minuto di gioco, per la cronaca e per le regole a tempo
+// ------------------------------------------------------------
+export const minuto = (p) => (p.tm - 1) * 45 + Math.min(45, Math.floor(p.s / 60) + 1);
+
+// ------------------------------------------------------------
+//  Sostituzioni ed espulsioni
+// ------------------------------------------------------------
+export const MAX_CAMBI = 5, MAX_FINESTRE = 3;
+
+// Chi entra prende il posto (slot) di chi esce. Ritorna false se il cambio non si puo' fare.
+export function cambio(p, lato, esceId, entraId) {
+  const sq = p.sq[lato];
+  const i = sq.inCampo.findIndex((g) => g.id === esceId);
+  const j = sq.panchina.findIndex((g) => g.id === entraId);
+  if (i < 0 || j < 0 || sq.cambi >= MAX_CAMBI) return false;
+  const esce = sq.inCampo[i], entra = sq.panchina[j];
+  entra.slot = esce.slot; entra.rep = esce.rep; entra.base = esce.base;
+  entra.entrato = p.t; esce.uscito = p.t;
+  sq.inCampo[i] = entra;
+  sq.panchina.splice(j, 1);
+  sq.usciti.push(esce);
+  sq.cambi++;
+  ev(p, 'cambio', lato, entra, { g2: esce.id });
+  return true;
+}
+
+export function espelli(p, lato, g) {
+  const sq = p.sq[lato];
+  const i = sq.inCampo.indexOf(g);
+  if (i < 0) return;
+  g.uscito = p.t; g.espulso = true;
+  sq.inCampo.splice(i, 1);
+  sq.usciti.push(g);
+  sq.stat.rossi++;
+  if (p.poss === lato && p.port >= i && p.port > 0) p.port--;
+}

@@ -1,0 +1,272 @@
+// ============================================================
+//  MOTORE AZIONE PER AZIONE — COME FINISCONO LE AZIONI
+//  Tiri, gol, cross, falli e cartellini, calci piazzati, riprese del gioco.
+// ============================================================
+
+import { rnd, tra, scegliPesato } from './rng.js';
+import { CAMPO, clamp, inCampo, inSquadra } from './campo.js';
+import { CFG, voto, duello, ev, xy, r1, tempo, cambiaPossesso, portiere, piuVicino, espelli } from './base.js';
+import { giocoFermo } from './pilota.js';
+
+// ------------------------------------------------------------
+//  Riprese del gioco
+// ------------------------------------------------------------
+export function calcioInizio(p, lato) {
+  const sq = p.sq[lato];
+  let best = 0, dBest = 1e9;
+  sq.inCampo.forEach((g, i) => {
+    if (g.rep === 'GK') return;
+    const d = Math.hypot(g.base[0] - 48, g.base[1] - 34);
+    if (d < dBest) { dBest = d; best = i; }
+  });
+  p.poss = lato; p.port = best; p.palla = [CAMPO.L / 2, CAMPO.W / 2];
+  p.fermo = null; p.slancio = 0; p.ultimo = null;
+  ev(p, 'calcio_inizio', lato, sq.inCampo[best], { a: [52.5, 34] });
+}
+
+export function preparaRinvio(p, lato) {
+  const sq = p.sq[lato];
+  p.poss = lato; p.port = Math.max(0, portiere(sq)); p.ultimo = null;
+  p.palla = inCampo(lato, 5.5, rnd(p) < 0.5 ? 29 : 39);
+  p.fermo = { tipo: 'rinvio' };
+  tempo(p, tra(p, 18, 28), true);
+  giocoFermo(p);
+}
+
+export function preparaAngolo(p, lato, v) {
+  p.poss = lato; p.ultimo = null;
+  p.palla = inCampo(lato, CAMPO.L, v < 34 ? 0 : CAMPO.W);
+  p.fermo = { tipo: 'angolo' };
+  p.sq[lato].stat.angoli++;
+  tempo(p, tra(p, 20, 30), true);
+  giocoFermo(p);
+}
+
+// u, v nelle coordinate della squadra che batte
+export function preparaRimessa(p, lato, u, v) {
+  const sq = p.sq[lato];
+  u = clamp(u, 2, 103);
+  p.poss = lato; p.ultimo = null;
+  p.port = piuVicino(sq, sq.tattica, true, u, v);
+  p.palla = inCampo(lato, u, v < 34 ? 0 : CAMPO.W);
+  p.fermo = { tipo: 'rimessa' };
+  tempo(p, tra(p, 8, 14), true);
+  giocoFermo(p);
+}
+
+// ------------------------------------------------------------
+//  Gol
+// ------------------------------------------------------------
+function segna(p, c, lato) {
+  p.gol[lato]++; c.st.gol++;
+  const e = ev(p, 'gol', lato, c, { ris: [p.gol[0], p.gol[1]] });
+  if (p.ultimo && p.ultimo.l === lato && p.ultimo.id !== c.id) {
+    e.assist = p.ultimo.id;
+    const a = p.sq[lato].inCampo.find((g) => g.id === p.ultimo.id);
+    if (a) a.st.assist++;
+  }
+  tempo(p, tra(p, 45, 60), true);
+  giocoFermo(p);
+  calcioInizio(p, 1 - lato);
+}
+
+// ------------------------------------------------------------
+//  Tiro. o = { u, v, casa, pr, testa, punizione }: da dove (coordinate di chi attacca), il vantaggio di casa,
+//  la pressione addosso (null se non c'e') e il tipo di conclusione.
+//  Due passaggi come nel prototipo: prima se il tiro e' nello specchio, poi se il portiere ci arriva.
+// ------------------------------------------------------------
+export function tiro(p, c, o) {
+  const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
+  const iGk = portiere(D), gk = iGk >= 0 ? D.inCampo[iGk] : null;
+  const d = Math.hypot(CAMPO.L - o.u, 34 - o.v);
+  const ang = clamp(1 - (Math.abs(o.v - 34) - 9) / 26, 0.2, 1);
+  A.stat.tiri++; c.st.tiri++;
+
+  const gesto = o.testa ? 'testa' : o.punizione ? 'punizione' : d > 20 ? 'lungo' : 'conclusione';
+  let q = voto(c, gesto) + o.casa - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
+  if (o.testa) q -= CFG.MALUS_TESTA;
+  if (o.punizione) q -= CFG.MALUS_BARRIERA;
+  if (o.pr) q -= o.pr.voto * CFG.MALUS_PRESSIONE_TIRO * Math.min(1.6, o.pr.int / CFG.INT_RIF) * (1 - 0.6 * p.slancio);
+
+  const e = ev(p, 'tiro', L, c, { da: xy(L, o.u, o.v), d: r1(d), dur: 1.5 });
+  if (o.testa) e.testa = 1;
+  if (o.punizione) e.pz = 1;
+  tempo(p, 1.5);
+
+  // murato da un difensore prima di arrivare in porta
+  if (o.pr && !o.testa && !o.punizione && rnd(p) < CFG.P_RESPINTO * Math.min(1.6, o.pr.int) * (1 - 0.7 * p.slancio)) {
+    const mu = Math.min(103, o.u + 4), mv = o.v + (34 - o.v) * 0.2;
+    e.esito = 'respinto'; e.a = xy(L, mu, mv);
+    const r = rnd(p);
+    if (r < 0.32) return preparaAngolo(p, L, o.v);
+    if (r < 0.57) { p.palla = inCampo(L, mu - 6, mv); p.slancio = 0; return; }   // la palla resta a chi attacca
+    return cambiaPossesso(p, Math.max(0, o.pr.vicino), mu, mv);
+  }
+
+  if (rnd(p) >= duello(q, 62) * 2 * CFG.QUOTA_SPECCHIO) {
+    const fuoriV = 34 + (rnd(p) < 0.5 ? -1 : 1) * tra(p, 4.4, 11);
+    e.a = xy(L, CAMPO.L + 1.5, fuoriV);
+    if (rnd(p) < 0.06) {
+      e.esito = 'palo'; e.a = xy(L, CAMPO.L, fuoriV < 34 ? CAMPO.PORTA_V0 : CAMPO.PORTA_V1);
+      if (rnd(p) < 0.5) return cambiaPossesso(p, Math.max(0, o.pr ? o.pr.vicino : iGk), 97, 34);
+    } else e.esito = 'fuori';
+    return preparaRinvio(p, 1 - L);
+  }
+
+  A.stat.inPorta++; c.st.inPorta++;
+  e.a = xy(L, CAMPO.L, tra(p, CAMPO.PORTA_V0 + 0.5, CAMPO.PORTA_V1 - 0.5));
+  const parata = gk ? voto(gk, 'parata') : 30;
+  if (rnd(p) < duello(q, parata + CFG.VANTAGGIO_PORTIERE)) {
+    e.esito = 'gol';
+    return segna(p, c, L);
+  }
+
+  e.esito = 'parata';
+  if (gk) { e.g2 = gk.id; gk.st.parate++; D.stat.parate++; }
+  const r = rnd(p);
+  if (r < 0.45 && gk) { e.presa = 1; cambiaPossesso(p, iGk, 99, 34); p.slancio = 0; tempo(p, tra(p, 5, 9), true); return; }
+  if (r < 0.80) return preparaAngolo(p, L, o.v);
+  // ribattuta: palla vagante in area
+  if (rnd(p) < 0.4) {
+    const pesi = A.inCampo.map((g) => (g === c || g.rep === 'GK' ? 0 : g.rep === 'ATT' ? 3 : g.rep === 'MID' ? 1.5 : 0.3));
+    p.port = scegliPesato(p, pesi);
+    p.palla = inCampo(L, tra(p, 92, 98), tra(p, 26, 42));
+    return;
+  }
+  return cambiaPossesso(p, Math.max(0, o.pr ? o.pr.vicino : iGk), 96, 34);
+}
+
+// ------------------------------------------------------------
+//  Palla respinta dalla difesa dentro l'area
+// ------------------------------------------------------------
+function respinta(p, iDif, u, v) {
+  const L = p.poss, r = rnd(p);
+  if (r < 0.27) return preparaAngolo(p, L, v);
+  if (r < 0.38) return preparaRimessa(p, L, u - 10, v);
+  const m = p.sq[1 - L].inCampo[iDif];
+  ev(p, 'respinta', 1 - L, m, { a: xy(L, u, v) });
+  cambiaPossesso(p, iDif, u, v);
+}
+
+// ------------------------------------------------------------
+//  Cross in area: da azione, da calcio d'angolo o da punizione.
+//  o = { casa, piazzato, tipo }
+// ------------------------------------------------------------
+export function crossInArea(p, c, u, v, o) {
+  const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
+  A.stat.cross++;
+  const it = scegliPesato(p, A.inCampo.map((g) => (g === c || g.rep === 'GK' ? 0
+    : Math.max(0, voto(g, 'testa') - 35) * (g.rep === 'ATT' ? 2 : g.rep === 'MID' ? 1 : o.piazzato ? 1.4 : 0.15))));
+  const im = scegliPesato(p, D.inCampo.map((g) => (g.rep === 'GK' ? 0 : g.rep === 'DEF' ? 3 : g.rep === 'MID' ? 1 : 0.3)));
+  const t = A.inCampo[it], m = D.inCampo[im];
+  const au = tra(p, 93, 99), av = tra(p, 27, 41);
+  const riesce = rnd(p) < duello(voto(c, 'cross') + CFG.BONUS_CROSS + (o.piazzato ? 5 : 0) + o.casa, voto(m, 'aereo'));
+  ev(p, o.tipo ?? 'cross', L, c, { da: xy(L, u, v), a: xy(L, au, av), g2: t.id, ok: riesce ? 1 : 0, dur: 2.5 });
+  tempo(p, 2.5);
+  p.palla = inCampo(L, au, av);
+  if (!riesce) return respinta(p, im, au, av);
+  if (rnd(p) < duello(voto(t, 'testa') + o.casa, voto(m, 'aereo') + CFG.VANTAGGIO_DIF_AEREO)) {
+    p.port = it; p.ultimo = { l: L, id: c.id };
+    if (rnd(p) < CFG.P_TIRO_SU_CROSS) {
+      return tiro(p, t, { u: au, v: av, casa: o.casa, pr: { voto: voto(m, 'pressione'), int: 1.3, vicino: im }, testa: rnd(p) < 0.75 });
+    }
+    return;   // controllo o sponda: l'azione continua dentro l'area
+  }
+  return respinta(p, im, au, av);
+}
+
+// ------------------------------------------------------------
+//  Fallo di un difendente (autore) su chi ha la palla (vittima), nel punto [u, v] di chi attacca
+// ------------------------------------------------------------
+export function fallo(p, autore, vittima, u, v) {
+  const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
+  D.stat.falli++; autore.st.falli++;
+  const inArea = u > CAMPO.AREA_U && v > CAMPO.AREA_V0 && v < CAMPO.AREA_V1;
+  ev(p, 'fallo', 1 - L, autore, { g2: vittima.id, a: xy(L, u, v) });
+
+  const pRosso = CFG.P_ROSSO + (p.slancio > 0.7 && u > 70 ? 0.04 : 0);
+  const pGiallo = CFG.P_GIALLO * (1 + 1.5 * p.slancio) + (inArea ? 0.2 : 0);
+  const r = rnd(p);
+  if (r < pRosso) {
+    ev(p, 'rosso', 1 - L, autore);
+    espelli(p, 1 - L, autore);
+  } else if (r < pRosso + pGiallo) {
+    autore.gialli++; D.stat.gialli++;
+    ev(p, 'giallo', 1 - L, autore);
+    if (autore.gialli >= 2) { ev(p, 'rosso', 1 - L, autore, { doppio: 1 }); espelli(p, 1 - L, autore); }
+  }
+
+  p.palla = inCampo(L, u, v);
+  p.port = Math.max(0, A.inCampo.indexOf(vittima));
+  p.fermo = { tipo: inArea ? 'rigore' : 'punizione' };
+  if (inArea) A.stat.rigori++;
+  tempo(p, tra(p, 18, 30) + (inArea ? 40 : 0), true);
+  giocoFermo(p);
+}
+
+function migliore(sq, gesto) {
+  let best = 0, vBest = -1;
+  sq.inCampo.forEach((g, i) => { if (g.rep === 'GK') return; const x = voto(g, gesto); if (x > vBest) { vBest = x; best = i; } });
+  return best;
+}
+
+// ------------------------------------------------------------
+//  Calci piazzati. Ritornano true se hanno risolto loro l'azione, false se il gioco riprende normalmente.
+// ------------------------------------------------------------
+export function calcioAngolo(p, casa) {
+  const L = p.poss, A = p.sq[L];
+  const [u, v] = inSquadra(L, p.palla);
+  p.fermo = null;
+  p.port = migliore(A, 'cross');
+  crossInArea(p, A.inCampo[p.port], u, v, { casa, piazzato: true, tipo: 'angolo' });
+  return true;
+}
+
+export function calcioPunizione(p, casa) {
+  const L = p.poss, A = p.sq[L];
+  const [u, v] = inSquadra(L, p.palla);
+  const d = Math.hypot(CAMPO.L - u, 34 - v);
+  p.fermo = null;
+  if (d <= 30 && Math.abs(v - 34) < 18 && rnd(p) < 0.55) {
+    p.port = migliore(A, 'punizione');
+    tiro(p, A.inCampo[p.port], { u, v, casa, pr: null, punizione: true });
+    return true;
+  }
+  if (u > 62) {
+    p.port = migliore(A, 'cross');
+    crossInArea(p, A.inCampo[p.port], u, v, { casa, piazzato: true, tipo: 'punizione_cross' });
+    return true;
+  }
+  ev(p, 'punizione', L, A.inCampo[p.port], { a: xy(L, u, v) });
+  return false;
+}
+
+export function calcioRigore(p) {
+  const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
+  p.fermo = null;
+  p.port = migliore(A, 'rigore');
+  const c = A.inCampo[p.port];
+  const iGk = portiere(D), gk = iGk >= 0 ? D.inCampo[iGk] : null;
+  A.stat.tiri++; c.st.tiri++;
+  p.palla = inCampo(L, 94, 34);
+  const pGol = clamp(0.76 + (voto(c, 'rigore') - (gk ? voto(gk, 'parata') : 30)) / 250, 0.6, 0.9);
+  const e = ev(p, 'rigore', L, c, { da: xy(L, 94, 34), dur: 2 });
+  tempo(p, 2);
+  const r = rnd(p);
+  if (r < pGol) {
+    A.stat.inPorta++; c.st.inPorta++;
+    e.esito = 'gol'; e.a = xy(L, CAMPO.L, rnd(p) < 0.5 ? 31.2 : 36.8);
+    p.ultimo = null;
+    return segna(p, c, L);
+  }
+  if (r < pGol + (1 - pGol) * 0.6 && gk) {
+    A.stat.inPorta++; c.st.inPorta++;
+    e.esito = 'parata'; e.g2 = gk.id; e.a = xy(L, CAMPO.L, rnd(p) < 0.5 ? 32 : 36);
+    gk.st.parate++; D.stat.parate++;
+    if (rnd(p) < 0.5) return preparaAngolo(p, L, rnd(p) < 0.5 ? 0 : 68);
+    cambiaPossesso(p, iGk, 99, 34); p.slancio = 0;
+    return;
+  }
+  e.esito = 'fuori'; e.a = xy(L, CAMPO.L + 1.5, rnd(p) < 0.5 ? 28.5 : 39.5);
+  preparaRinvio(p, 1 - L);
+}
