@@ -26,7 +26,7 @@ function quadro(p, prec, vivo) {
   const port = Math.min(p.port, A.inCampo.length - 1);
   return {
     t: p.t, tm: p.tm, s: p.s, poss: p.poss, port, chi: A.inCampo[port]?.id ?? null, slancio: p.slancio,
-    palla: [p.palla[0], p.palla[1]], fermo: p.fermo ? p.fermo.tipo : null, gol: [p.gol[0], p.gol[1]],
+    palla: [p.palla[0], p.palla[1]], rif: [p.rif[0], p.rif[1]], tRif: p.tRif, fermo: p.fermo ? p.fermo.tipo : null, gol: [p.gol[0], p.gol[1]],
     sq: [istantanea(p.sq[0], prec?.sq[0]), istantanea(p.sq[1], prec?.sq[1])],
     morto: 0, vivo, pos: [p.possSec[0], p.possSec[1]], finita: p.finita,
   };
@@ -56,7 +56,7 @@ function punto(reg, t, x, y, chi = null, alto = 0, ferma = false) {
 const ultimo = (reg) => reg.palla[reg.palla.length - 1];
 
 function traccia(reg, q1, evs) {
-  const G = reg.gesti, F = reg.effetti;
+  const G = reg.gesti, F = reg.effetti, prec = reg.quadri[reg.quadri.length - 1];
   for (const e of evs) {
     const da = e.da, a = e.a;
     if (e.tipo === 'calcio_inizio') { punto(reg, e.t, 52.5, 34, e.g); continue; }
@@ -71,7 +71,10 @@ function traccia(reg, q1, evs) {
       // quell'istante (inGioco) la scena lo tiene al di qua della linea, poi scatta sul punto d'arrivo. Nel
       // fuorigioco fischiato e' partito un secondo troppo presto, e si vede.
       const parte = e.t + e.dur - volo;
-      G.push({ t0: e.t, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte });
+      // a palla ferma (punizione, angolo, rimessa, rinvio) chi riceve ha avuto tutto il tempo morto per andarsi a
+      // mettere: si muove da quando la scena si rimette in posizione per la ripresa, non da quando si batte
+      const prima = prec.morto > 2 && e.t - prec.t < 0.1 ? prec.morto * 0.4 : 0;
+      G.push({ t0: e.t - prima, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte, fg: e.fg ? 1 : 0 });
       F.push({ tipo: 'passaggio', t0: parte, t1: e.t + e.dur, da, a, l: e.l, ok: e.ok, filtrante: e.tipo === 'filtrante', come: e.tipo, fg: e.fg ? 1 : 0, g: e.g, g2: e.g2 });
       continue;
     }

@@ -17,7 +17,7 @@
 
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
-import { CFG, voto, duello, ev, xy, r1, tempo, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
+import { CFG, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 
@@ -63,6 +63,7 @@ export function creaPartita(casa, ospite, opt = {}) {
     sq: [preparaSquadra(casa), preparaSquadra(ospite)],
     t: 0, tm: 1, s: 0, rec: [0, 0], primo: 0,
     liv: 0, poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,
+    rif: [CAMPO.L / 2, CAMPO.W / 2], tRif: 0,
     gol: [0, 0], possSec: [0, 0], finita: false, eventi: [],
   };
   // livello della partita: i riferimenti assoluti (lo specchio della porta, la voglia di tirare) si spostano con la
@@ -83,6 +84,7 @@ export function creaPartita(casa, ospite, opt = {}) {
 function quadro(p) {
   const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
   if (p.port >= A.inCampo.length) p.port = A.inCampo.length - 1;
+  segui(p, p.t);
   const { pA, pD, linea, bu, bv } = schieramenti(p);
   const pr = pressione(D, pD, bu, bv, true);
   return { L, A, D, c: A.inCampo[p.port], bu, bv, pA, pD, linea, pr,
@@ -130,6 +132,7 @@ function passaggio(p, k, o = {}) {
   const dur = tra(p, CFG.SEC_TOCCO * 0.5, CFG.SEC_TOCCO * 1.5) + dist / CFG.VEL_PALLA;
   const e = ev(p, o.tipo ?? (filtrante ? 'filtrante' : lungo ? 'lancio' : 'passaggio'), L, c,
     { da: xy(L, bu, bv), a: xy(L, tu, tv), g2: t.id, ok: riesce ? 1 : 0, dur: r1(dur) });
+  segui(p, p.t + dur - dist / CFG.VEL_PALLA);   // finche' la tiene, il blocco gli si sistema davanti: poi resta il volo
   tempo(p, dur);
 
   if (filtrante && rnd(p) < CFG.P_FUORIGIOCO[D.tattica.linea + 1]) {
@@ -150,7 +153,7 @@ function passaggio(p, k, o = {}) {
     if (D.tattica.pressing > 0 && bu < 55) p.slancio = Math.min(1, p.slancio + 0.06 * D.tattica.pressing);
     if (filtrante) {
       const dif = D.inCampo[iVicino];
-      if (rnd(p) < duello(voto(t, 'scatto') + 4, voto(dif, 'scatto'))) {
+      if (rnd(p) < duello(voto(t, 'scatto') + 4 + CFG.SCATTO_LINEA_ALTA * Math.max(0, D.tattica.linea), voto(dif, 'scatto'))) {
         // lanciato a rete: se dietro la linea c'e' campo, se lo prende tutto fino al limite dell'area.
         // E' il prezzo della linea alta: piu' campo si lascia alle spalle, piu' lontano arriva chi scappa.
         p.slancio = 1; c.st.chiave++;
@@ -209,6 +212,7 @@ function distribuzione(p, k, rinvio) {
   A.stat.passT++; c.st.passT++;
   const dur = 2 + Math.hypot(tu - bu, tv - bv) / 18;
   ev(p, rinvio ? 'rinvio' : 'lancio', L, c, { da: xy(L, bu, bv), a: xy(L, tu, tv), g2: t.id, ok: vince ? 1 : 0, lungo: 1, dur: r1(dur) });
+  segui(p, p.t + 2);
   tempo(p, dur);
   if (vince) { A.stat.passR++; c.st.passR++; p.port = i; p.palla = inCampo(L, tu, tv); p.ultimo = null; return; }
   D.stat.intercetti++; dif.st.intercetti++;

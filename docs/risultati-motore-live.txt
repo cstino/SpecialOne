@@ -1,55 +1,72 @@
 
   1. METRICHE D'INSIEME — 3000 partite, rose reali a OVR 74, 4-3-3 contro 4-3-3
 
-  Gol per partita                 2.64   bersaglio 2.5–2.9      OK
-  Vittorie casa %                 47.0   bersaglio 43–47        OK
-  Pareggi %                       23.8   bersaglio 23–27        OK
-  Vittorie ospite %               29.3   bersaglio 28–33        OK
-  Tiri per squadra               12.27   bersaglio 11–14        OK
-  Tiri in porta per squadra       4.18   bersaglio 4–5          OK
-  % passaggi riusciti             82.2   bersaglio 76–88        OK
+  Gol per partita                 2.66   bersaglio 2.5–2.9      OK
+  Vittorie casa %                 43.2   bersaglio 43–47        OK
+  Pareggi %                       25.3   bersaglio 23–27        OK
+  Vittorie ospite %               31.5   bersaglio 28–33        OK
+  Tiri per squadra               12.95   bersaglio 11–14        OK
+  Tiri in porta per squadra       4.19   bersaglio 4–5          OK
+  % passaggi riusciti             80.9   bersaglio 76–88        OK
   Possesso casa %                 51.3   bersaglio 49–54        OK
-  Passaggi per squadra             418   bersaglio 380–550      OK
-  Angoli per squadra              4.73   bersaglio 4–6          OK
-  Falli per squadra              11.35   bersaglio 10–14        OK
+  Passaggi per squadra             407   bersaglio 380–550      OK
+  Angoli per squadra              4.78   bersaglio 4–6          OK
+  Falli per squadra              11.36   bersaglio 10–14        OK
   Gialli per squadra              1.83   bersaglio 1.5–2.4      OK
   Rossi per partita               0.28   bersaglio 0.1–0.3      OK
-  Fuorigioco per squadra          1.95   bersaglio 1.5–3        OK
-  Rigori per partita              0.26   bersaglio 0.2–0.35     OK
-  0-0 %                            6.6   bersaglio 6–10         OK
-  Dribbling tentati / squadra    21.10    
-  Cross per squadra              16.88    
+  Fuorigioco per squadra          2.08   bersaglio 1.5–3        OK
+  Rigori per partita              0.29   bersaglio 0.2–0.35     OK
+  0-0 %                            7.1   bersaglio 6–10         OK
+  Dribbling tentati / squadra    20.09    
+  Cross per squadra              16.70    
   Cambi per squadra               5.00    
-  Varianza gol totali             2.59    
-  Gol negli ultimi 15' %          17.8    
-  Eventi per partita              1211    
+  Varianza gol totali             2.63    
+  Gol negli ultimi 15' %          18.5    
+  Eventi per partita              1235    
   Durata media (minuti)           97.0    
-  scarto finale: 0: 23.8%  1: 41.2%  2: 22.4%  3: 7.9%  4: 3.2%  5: 1.3%  6: 0.2%  7: 0.0%
+  scarto finale: 0: 25.3%  1: 39.7%  2: 21.4%  3: 9.9%  4: 3.0%  5: 0.6%  6: 0.1%  7: 0.1%  8: 0.0%
 
   fuori bersaglio: 0
 
   2. CURVA DI COMPETITIVITA' — campo neutro, 3000 partite per gradino
 
-  divario +0   vince il favorito  37.1%   pareggi  27.4%   (motore attuale 36%)
-  divario +2   vince il favorito  51.3%   pareggi  24.2%   (motore attuale 48%)
-  divario +4   vince il favorito  63.6%   pareggi  21.4%   (motore attuale 62%)
-  divario +6   vince il favorito  76.6%   pareggi  15.4%   (motore attuale 76%)
-  divario +8   vince il favorito  88.3%   pareggi   8.3%   (motore attuale 84%)
+  divario +0   vince il favorito  36.4%   pareggi  28.0%   (motore attuale 36%)
+  divario +2   vince il favorito  50.5%   pareggi  26.3%   (motore attuale 48%)
+  divario +4   vince il favorito  62.5%   pareggi  21.7%   (motore attuale 62%)
+  divario +6   vince il favorito  76.8%   pareggi  15.2%   (motore attuale 76%)
+  divario +8   vince il favorito  86.4%   pareggi   9.8%   (motore attuale 84%)
 
   3. NESSUN COMANDO DOMINANTE — assetto contro neutro, squadre pari, campo neutro, 3000 partite
 
-  neutro                 punti 1.37 contro 1.36   gol 1.20–1.19
-  mentalita' difensiva   punti 1.44 contro 1.27   gol 1.12–1.03
-  mentalita' offensiva   punti 1.39 contro 1.38   gol 1.42–1.37
-  tutti all'attacco      punti 1.36 contro 1.41   gol 1.61–1.69
-  pressing basso         punti 1.34 contro 1.39   gol 1.13–1.15
-  pressing alto          punti 1.29 contro 1.44   gol 1.26–1.35
-  linea bassa            punti 1.32 contro 1.39   gol 1.03–1.06
-  linea alta             punti 1.43 contro 1.31   gol 1.32–1.22
+  neutro                 punti 1.38 contro 1.35   gol 1.23–1.20
+  mentalita' difensiva   punti 1.44 contro 1.28   gol 1.15–1.05
+  mentalita' offensiva   punti 1.39 contro 1.35   gol 1.35–1.33
+  tutti all'attacco      punti 1.38 contro 1.39   gol 1.56–1.57
+  pressing basso         punti 1.37 contro 1.35   gol 1.16–1.14
+  pressing alto          punti 1.32 contro 1.42   gol 1.25–1.31
+  linea bassa            punti 1.38 contro 1.33   gol 1.09–1.05
+  linea alta             punti 1.49 contro 1.26   gol 1.36–1.22
+
+  Con 3000 partite il caso sposta ogni riga di 0.05–0.1 (la stessa linea alta ha dato +0.12, +0.20 e +0.35 con tre
+  serie di semi): la misura che decide e' questa, con 8000 partite e l'errore accanto
+  (SEME=4 N=8000 node tools/validazione/prova-comandi-live.mjs):
+
+  mentalita' difensiva     punti 1.40 contro 1.32   scarto +0.076 ± 0.029   gol 1.17–1.10
+  mentalita' offensiva     punti 1.37 contro 1.36   scarto +0.011 ± 0.029   gol 1.33–1.32
+  tutti all'attacco        punti 1.35 contro 1.42   scarto -0.061 ± 0.029   gol 1.48–1.56
+  pressing basso           punti 1.37 contro 1.35   scarto +0.019 ± 0.028   gol 1.16–1.14
+  pressing alto            punti 1.33 contro 1.41   scarto -0.083 ± 0.029   gol 1.25–1.31
+  linea bassa              punti 1.38 contro 1.32   scarto +0.061 ± 0.028   gol 1.06–1.02
+  linea alta               punti 1.42 contro 1.33   scarto +0.090 ± 0.029   gol 1.33–1.28
+  linea alta + difensiva   punti 1.47 contro 1.26   scarto +0.216 ± 0.029   gol 1.29–1.12
+
+  PUNTO APERTO: i comandi presi uno per volta stanno entro un decimo di punto, la coppia "linea alta + mentalita'
+  difensiva" no (+0.22; prima dell'inerzia +0.25). Va chiuso quando si fanno i comandi e il piano partita (tappa 4).
 
   4. PARTITA RIPRENDIBILE — 50/50 partite identiche dopo fermate e salvataggi; ordine al 50': passato intatto, futuro diverso
 
   5. LIVELLO DELLA PARTITA — 4-3-3 contro 4-3-3, rose di forza media diversa (p.liv = OVR medio dei 22 − 74), 2000 partite
+     (misurato prima dell'inerzia del blocco, sezione 8: da rifare alla prossima taratura)
 
   OVR medio      66     70     74     78     82     85
   gol/partita   2.73   2.75   2.66   2.70   2.83   2.71
@@ -58,23 +75,26 @@
   6. MODULI ALLA PARI — girone fra gli 11 moduli, rose di pari forza (OVR 76), campo neutro,
      600 partite per coppia (8 campioni da 75: SEME=20..27 N=75 node tools/validazione/prova-moduli-live.mjs)
 
-  modulo             punti all'inizio   punti adesso   gol fatti–subiti   tiri fatti–subiti
-  3-5-2                  1.68              1.47           1.23–1.10          12.6–11.7
-  5-3-2                  1.74              1.46           1.22–1.08          11.7–12.2
-  4-3-3 difensivo        1.51              1.44           1.16–1.05          12.0–11.6
-  3-4-3                  1.18              1.39           1.42–1.37          13.8–13.2
-  4-2-3-1                1.38              1.38           1.26–1.22          13.1–13.0
-  4-3-3                  1.32              1.35           1.19–1.21          12.2–12.1
-  4-5-1                  1.22              1.34           1.01–1.01          10.6–10.9
-  4-4-2                  1.28              1.34           1.38–1.47          13.0–14.0
-  4-2-4                  1.28              1.31           1.46–1.57          14.5–14.6
-  4-4-1-1                1.17              1.28           1.22–1.34          12.4–12.7
-  4-3-3 offensivo        1.29              1.28           1.28–1.42          13.6–13.5
+  modulo             all'inizio   prima dell'inerzia   adesso   gol fatti–subiti   tiri fatti–subiti
+  3-5-2                 1.68            1.47            1.52       1.22–1.02          12.7–10.9
+  5-3-2                 1.74            1.46            1.50       1.18–1.00          11.4–11.8
+  3-4-3                 1.18            1.39            1.41       1.35–1.27          14.2–12.8
+  4-3-3 difensivo       1.51            1.44            1.36       1.08–1.06          12.2–11.8
+  4-2-3-1               1.38            1.38            1.35       1.14–1.15          12.7–12.9
+  4-5-1                 1.22            1.34            1.35       1.01–1.00          11.5–10.6
+  4-3-3                 1.32            1.35            1.34       1.14–1.17          12.6–12.4
+  4-4-1-1               1.17            1.28            1.32       1.20–1.28          12.7–13.0
+  4-3-3 offensivo       1.29            1.28            1.30       1.24–1.35          13.9–14.1
+  4-4-2                 1.28            1.34            1.29       1.27–1.38          12.6–14.5
+  4-2-4                 1.28            1.31            1.26       1.34–1.52          13.8–15.3
 
-  scarto fra il primo e l'ultimo: 0.57 all'inizio, 0.19 adesso (altri campioni: 0.17 su 600 partite per coppia, 0.21 su 300)
+  scarto fra il primo e l'ultimo: 0.57 all'inizio, 0.19 prima dell'inerzia, 0.25 adesso (gli 8 campioni da soli: 0.21–0.39)
   motore attuale, stessa prova: 0.13.   Rumore della misura: circa 0.07 fra il primo e l'ultimo anche a moduli identici.
-  I moduli hanno caratteri diversi e i punti restano vicini: il 4-2-4 tira 14,5 volte e ne subisce 14,6, il 4-5-1
-  10,6 e 10,9. Si equilibrano i punti, non i tiri.
+  DA RIPRENDERE: con l'inerzia del blocco (sezione 8) i due moduli a due punte e cinque in mezzo hanno guadagnato
+  0.04–0.05 e lo scarto e' uscito dal bersaglio di 0,2. Non si ritara adesso: ruoli, compiti e ampiezza cambieranno
+  di nuovo l'equilibrio, e i moduli si rimettono alla pari una volta sola, dopo.
+  I moduli hanno caratteri diversi e i punti restano vicini: il 4-2-4 tira 13,8 volte e ne subisce 15,3, il 4-5-1
+  11,5 e 10,6. Si equilibrano i punti, non i tiri.
 
   Le leve dei moduli (prima non c'erano):
     - chi difende si stringe contro chi attacca senza uomini larghi e si allarga contro chi ne ha tanti (campo.js, GEO)
@@ -90,6 +110,8 @@
   motore nuovo, prima (commit 5fc7c71)    1.08       0.08–1.85         0.408        0.40              59%
   motore nuovo, adesso  campione 12345    1.34       0.85–1.72         0.157        0.13              18%
                         campione 777      1.33       0.84–1.69         0.163        0.14              20%
+  con l'inerzia (sez. 8)  campione 12345    1.32       0.82–1.75         0.161        0.14              21%
+                        campione 777      1.31       0.82–1.70         0.172        0.15              23%
   motore attuale        campione 12345    1.27       0.85–1.52         0.121        0.08              20%
                         campione 777      1.26       0.92–1.57         0.123        0.09              19%
 
@@ -110,20 +132,59 @@
   Provate e scartate perche' senza effetto o dannose: la corsa anche su chi riceve, cross migliori per chi e' libero,
   tre punte piu' strette, il blocco che scivola meno verso la palla.
 
-  Che cosa resta (per numero di uomini nel ruolo, campione 12345: punti, gol fatti–subiti):
+  Che cosa resta (per numero di uomini nel ruolo, campione 12345 prima dell'inerzia: punti, gol fatti–subiti; con
+  l'inerzia i numeri si muovono di 0.01–0.04 e l'ordine non cambia):
     - un mediano solo davanti alla difesa rende: CDM 0: 1.29 (1.36–1.52)   1: 1.44 (1.32–1.20)   2: 1.34   3: 1.25
     - senza mediani ne' mezzali si subisce troppo: CDM+CM 0: 1.16 (1.46–1.89)
     - quattro esterni di centrocampo: 0.99;  quattro punte: 1.24 (1.54–1.85);  due o tre trequartisti: 1.28–1.25
-    - le mediane centrali affollate con un mediano e un trequartista restano le piu' forti (1.6): le fasce scoperte
-      costano poco perche' il blocco di chi difende segue la palla senza ritardo e i cambi di gioco non lo puniscono.
+    - le mediane centrali affollate con un mediano e un trequartista restano le piu' forti (1.6). Si pensava che
+      dipendesse dal blocco di chi difende che seguiva la palla senza ritardo: l'inerzia (sezione 8) c'e' e non e'
+      bastata. Tre o quattro centrocampisti centrali valgono ancora 1.41–1.44: la causa va cercata altrove.
   Sono scelte sbagliate o giuste come nel calcio; anche il motore attuale ha schemi a 0.85–0.92.
 
-  I 24 schemi di prova (SCHEMI=1 node tools/validazione/prova-moduli-live.mjs, 100 partite per avversario):
+  I 24 schemi di prova (SCHEMI=1 node tools/validazione/prova-moduli-live.mjs, 100 partite per avversario;
+  misurati prima dell'inerzia):
   da 1.11 (4-2-4 due CAM) a 1.62 (Serie F: 3-4-3 CDM e CAM); gli altri cinque usati in Serie F: 1.28–1.53.
   Prima andavano da 1.00 a 1.65, col 4-4-2 a quattro CM in testa (ora 1.35).
 
   Insieme a queste regole sono stati ritoccati, per restare nei bersagli:
     - P_GIALLO 0.15 -> 0.135: con la corsa i contrasti (e i falli: 10.4 -> 11.3) sono di piu', i rossi erano saliti a 0.32
-    - SLANCIO_MENTALITA 0.25 -> 0.15: "tutti all'attacco" era sceso a 1.21 punti contro 1.57; ora 1.36 contro 1.41
+    - SLANCIO_MENTALITA 0.25 -> 0.15: "tutti all'attacco" era sceso a 1.21 punti contro 1.57; poi 1.36 contro 1.41
+      (con l'inerzia e' sceso ancora a 0.08, vedi sezione 8)
 
   Mafiester Utd (4-4-2 col CAM) – Fc Riskmond (4-3-3 offensivo), 600 partite: 1.96–1.38, 16 tiri a 17, 51/20/29
+  (prima dell'inerzia)
+
+  8. INERZIA DEL BLOCCO DIFENSIVO (10/11/2026) — chi difende non si sposta piu' all'istante con la palla
+
+  Prima il blocco di chi difende era centrato sulla palla in ogni istante: un lancio di 40 metri e la difesa era gia'
+  la'. Ora e' centrato su un riferimento che rincorre la palla a 8 metri al secondo (campo.js GEO.INSEGUE, in
+  profondita' e di lato): sul filtrante e sul cambio di gioco la difesa arriva dopo, e si vede.
+  Le sezioni 1, 2, 3, 4, 6 e le righe "con l'inerzia" della 7 sono misurate cosi'; la 5 e i 24 schemi di prova no.
+
+  Che cosa si vede (node tools/validazione/prova-campo-live.mjs, 100 partite):
+    - sul filtrante riuscito chi riceve e' oltre la linea di 1,7 m (mediana; prima era circa 3 m al di qua)
+    - la linea arretra durante il volo della palla a 3,0 m/s (massimo 4,2)
+    - fuorigioco non fischiati: 0 su 79.890 passaggi nei posti della scena, 0 su 184 nei dischi disegnati;
+      fuorigioco fischiati col giocatore visibilmente oltre la linea: 581 su 581
+    - il riferimento che ricostruisce la scena coincide con quello del motore: scarto mediano 0,0 m, 90% 0,8, 99% 3,7
+    - su angoli, punizioni, rimesse e rinvii chi riceve si muove durante il tempo morto e non piu' solo alla battuta:
+      all'arrivo della palla e' oltre 5 m dal punto 2 volte su 248 (prima 14 su 362)
+
+  Che cosa e' stato ritoccato per restare nei bersagli (base.js):
+    - RAGGIO_PRESSIONE 7 -> 8 e MALUS_PRESSIONE_TIRO 0.15 -> 0.165: col blocco in ritardo chi tira era piu' libero
+      e i gol salivano; ora 2.66
+    - SCATTO_LINEA_ALTA 10 (nuova): contro la linea alta chi scappa sul filtrante vince piu' spesso la corsa col
+      difensore (dal 57% al 72%). Senza, la linea alta valeva +0.22 punti; ora +0.09
+    - SLANCIO_MENTALITA 0.15 -> 0.08: col blocco in ritardo "tutti all'attacco" era sceso a -0.20; ora -0.06
+
+  Che cosa e' costato e resta da fare alla prossima taratura (insieme a ruoli, compiti e ampiezza):
+    - moduli: scarto 0.19 -> 0.25 (sezione 6). Solo in profondita', senza la parte laterale, l'inerzia dava 0.22 prima
+      dei ritocchi: si e' tenuta intera perche' il ritardo di lato e' quello che fa valere il cambio di gioco
+    - vittorie in casa 47.0 -> 43.2: dentro il bersaglio ma sul bordo (42.9 su un campione da 1000). Da ricentrare a 45
+    - la coppia "linea alta + difensiva" a +0.22 (sezione 3)
+
+  COME SI LANCIANO LE PROVE. Database e server del gioco stanno sullo stesso Mac: il 10/11 dodici prove insieme li
+  hanno fatti cadere. Una prova alla volta, in sottofondo sui processori lenti: taskpolicy -b node tools/validazione/...
+  Cosi' 1000 partite con tutte le sezioni durano 9 minuti (3000: circa 27) e il server non se ne accorge (carico 3,2–4,9,
+  risposta del database 0,08–0,15 s, come a riposo). Le batterie lunghe solo in un momento concordato, mai verso le 22.

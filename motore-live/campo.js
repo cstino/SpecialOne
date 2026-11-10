@@ -144,8 +144,11 @@ export function forma(tattica, inPossesso, bu) {
 //   CENTRO4           metri dal centro del piu' largo di quattro o cinque centrali dello stesso tipo (difensori esclusi)
 //   PUNTE_LARGHE      quanto fa l'ala (0 = punta, 1 = ala vera) la punta che si allarga in un attacco senza ali
 //   SFALSA            metri di cui si sfalsano mezzala e mediano (o trequartista) quando sarebbero in colonna
+// E l'inerzia del blocco di chi difende (vedi "insegue"):
+//   INSEGUE           metri al secondo a cui il riferimento del blocco corre dietro alla palla. La linea dei difensori
+//                     si muove a 0,4 volte tanto, le punte a 0,6, di lato si scivola a 0,32: a 8 sono 3-5 metri al secondo
 export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92,
-  DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9 };
+  DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9, INSEGUE: 8 };
 
 // Ampiezza di una squadra quando attacca: quanti uomini tiene larghi su ogni fascia, contati per quanto stanno alti
 // (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno).
@@ -174,17 +177,29 @@ export function posizione(g, tattica, inPossesso, bu, bv, largo = 0.72) {
 // Di quanti metri la difesa resta indietro rispetto alla palla quando l'avversario riparte di slancio
 export const RITARDO_SLANCIO = 22;
 
+// Chi difende non segue la palla all'istante. Il suo blocco e' riferito a un punto del campo ("rif") che corre dietro
+// alla palla: finche' la palla va piano (un uomo che la porta) le sta sopra, quando parte un passaggio resta indietro
+// e ci arriva dopo. E' quello che fa pagare i cambi di gioco e i lanci: chi riceve trova il blocco ancora dall'altra
+// parte. Questa funzione sposta il riferimento verso la palla di "metri" al massimo.
+export function insegue(rif, palla, metri) {
+  const dx = palla[0] - rif[0], dy = palla[1] - rif[1], d = Math.hypot(dx, dy);
+  if (d <= metri) return [palla[0], palla[1]];
+  return [rif[0] + (dx / d) * metri, rif[1] + (dy / d) * metri];
+}
+
 // Le due squadre in un istante, viste da chi attacca (coordinate di squadra di chi ha la palla).
-//   s = { sq: [casa, ospite], poss, port, palla: [x, y], slancio }
+//   s = { sq: [casa, ospite], poss, port, palla: [x, y], slancio, rif: [x, y] }
+// "rif" e' il punto a cui e' riferito il blocco di chi difende (se manca, la palla).
 // Ritorna { pA, pD, linea }: posti di chi attacca, posti di chi difende, linea del fuorigioco.
 export function schieramenti(s) {
   const A = s.sq[s.poss], D = s.sq[1 - s.poss];
   const [bu, bv] = inSquadra(s.poss, s.palla);
-  const buD = clamp(CAMPO.L - bu + s.slancio * RITARDO_SLANCIO, 0, CAMPO.L);
+  const [ru, rv] = s.rif ? inSquadra(s.poss, s.rif) : [bu, bv];
+  const buD = clamp(CAMPO.L - ru + s.slancio * RITARDO_SLANCIO, 0, CAMPO.L);
   // chi difende si allarga quanto lo costringe l'avversario: contro una squadra senza uomini larghi si stringe al centro
   const largo = clamp(0.72 + GEO.STRINGE * (ampiezza(A) - GEO.AMP_RIF), GEO.LARGO_MIN, GEO.LARGO_MAX);
   const pD = D.inCampo.map((g) => {
-    const q = posizione(g, D.tattica, false, buD, CAMPO.W - bv, largo);
+    const q = posizione(g, D.tattica, false, buD, CAMPO.W - rv, largo);
     return [CAMPO.L - q[0], CAMPO.W - q[1]];
   });
   // linea del fuorigioco: il penultimo difendente (il portiere di norma e' l'ultimo), mai dietro la meta' campo

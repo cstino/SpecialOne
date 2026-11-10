@@ -13,7 +13,7 @@
 // ============================================================
 
 import { rnd } from './rng.js';
-import { CAMPO, clamp, inSquadra, inCampo, posizione, forma } from './campo.js';
+import { CAMPO, GEO, clamp, inSquadra, inCampo, posizione, forma, insegue } from './campo.js';
 
 // ------------------------------------------------------------
 //  Costanti da tarare. Stanno tutte qui: sono l'unica cosa che si tocca
@@ -32,7 +32,7 @@ export const CFG = {
   VEL_PALLA: 15,             // metri al secondo di un passaggio
 
   // --- pressione ---
-  RAGGIO_PRESSIONE: 7,       // metri: quanto conta un avversario in base alla distanza
+  RAGGIO_PRESSIONE: 8,       // metri: quanto conta un avversario in base alla distanza
   INT_RIF: 1.0,              // affollamento "normale" intorno alla palla
   PESO_INT: 9,               // punti in piu' per chi difende quando la zona e' affollata
   BONUS_PRESSING: 3,         // punti del pressing alto nella meta' campo avversaria
@@ -49,6 +49,7 @@ export const CFG = {
   FILTRANTE_CAM: 1.5,        // il trequartista cerca il filtrante piu' spesso degli altri (e' il suo mestiere, e il modulo con lui ne ha bisogno)
   P_FUORIGIOCO: [0.10, 0.18, 0.28],   // linea avversaria bassa, media, alta
   P_UNO_CONTRO_UNO: 0.7,     // chi scappa dietro la linea arriva a tirare da solo davanti al portiere
+  SCATTO_LINEA_ALTA: 10,     // contro la linea alta chi scappa ha piu' campo davanti: vince piu' spesso la corsa col difensore (dal 57% al 72%)
 
   // --- dribbling e conduzione ---
   P_DRIBBLING: 0.045,
@@ -62,7 +63,7 @@ export const CFG = {
   // --- conclusione ---
   P_TIRO: 1.6,
   DIST_TIRO: 9,
-  MALUS_PRESSIONE_TIRO: 0.15,
+  MALUS_PRESSIONE_TIRO: 0.165,
   MALUS_DISTANZA: 0.9,       // punti per metro oltre gli 11
   MALUS_ANGOLO: 10,
   MALUS_TESTA: 8,
@@ -85,7 +86,7 @@ export const CFG = {
   // --- ripartenza ---
   SLANCIO_UOMINI: 0.8,
   SLANCIO_SPAZIO: 0.6,
-  SLANCIO_MENTALITA: 0.15,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
+  SLANCIO_MENTALITA: 0.08,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
   CALO_SLANCIO: 0.7,
 
   // --- stanchezza ---
@@ -143,6 +144,15 @@ export function ev(p, tipo, lato, g, extra) {
 export const xy = (lato, u, v) => { const q = inCampo(lato, u, v); return [r1(q[0]), r1(q[1])]; };
 
 // Fa passare il tempo. fermo = palla non in gioco (non conta per il possesso).
+// Il blocco di chi difende insegue la palla (vedi "insegue" in campo.js): fino all'istante "finoA" corre verso il
+// punto dov'e' la palla adesso. Si chiama all'inizio di ogni azione e, nei passaggi, quando la palla lascia il piede:
+// cosi' al blocco resta solo il tempo del volo per arrivare dove la palla atterra.
+export function segui(p, finoA) {
+  if (finoA <= p.tRif) return;
+  p.rif = insegue(p.rif, p.palla, GEO.INSEGUE * (finoA - p.tRif));
+  p.tRif = finoA;
+}
+
 export function tempo(p, dt, fermo) {
   p.s += dt; p.t += dt;
   if (!fermo) p.possSec[p.poss] += dt;

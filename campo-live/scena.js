@@ -7,7 +7,7 @@
 //  Niente disegno qui: solo numeri, cosi' si puo' provare da riga di comando.
 // ============================================================
 
-import { CAMPO, schieramenti, inCampo } from '../motore-live/campo.js';
+import { CAMPO, GEO, schieramenti, inCampo, insegue } from '../motore-live/campo.js';
 
 // ultimo indice con arr[i].t <= t
 export function cerca(arr, t) {
@@ -27,6 +27,22 @@ export function pallaA(reg, t) {
   };
 }
 
+const sulCampo = (pl) => [Math.min(CAMPO.L, Math.max(0, pl.x)), Math.min(CAMPO.W, Math.max(0, pl.y))];
+
+// Il punto a cui e' riferito il blocco di chi difende (vedi "insegue" nel motore). Il quadro dice dov'era quando il
+// motore l'ha mosso l'ultima volta (rif, tRif): da li' gli si fa rincorrere la palla lungo il suo percorso, a piccoli
+// passi, fino all'istante che si disegna. Dopo PASSO_RIF * 80 secondi l'ha raggiunta comunque: piu' indietro non serve.
+const PASSO_RIF = 0.2;
+export function rifA(reg, st, t) {
+  let r = st.rif;
+  for (let a = Math.max(st.tRif, t - PASSO_RIF * 80); a < t;) {
+    const b = Math.min(t, a + PASSO_RIF);
+    r = insegue(r, sulCampo(pallaA(reg, b)), GEO.INSEGUE * (b - a));
+    a = b;
+  }
+  return r;
+}
+
 export function scenaA(reg, t) {
   const Q = reg.quadri, iq = cerca(Q, t), q0 = Q[iq], q1 = Q[iq + 1];
   // negli ultimi istanti di un tempo morto ci si rimette gia' in posizione per la ripresa
@@ -34,8 +50,7 @@ export function scenaA(reg, t) {
   const palla = pallaA(reg, t);
   const A = st.sq[st.poss];
   let port = palla.chi == null ? -1 : A.inCampo.findIndex((g) => g.id === palla.chi);
-  const bx = Math.min(CAMPO.L, Math.max(0, palla.x)), by = Math.min(CAMPO.W, Math.max(0, palla.y));
-  const { pA, pD, linea, bu } = schieramenti({ sq: st.sq, poss: st.poss, port, palla: [bx, by], slancio: st.slancio });
+  const { pA, pD, linea, bu } = schieramenti({ sq: st.sq, poss: st.poss, port, palla: sulCampo(palla), slancio: st.slancio, rif: rifA(reg, st, t) });
   const limite = Math.max(linea - 0.8, bu);   // fin dove puo' stare chi attacca senza essere in fuorigioco
 
   const giocatori = [];
@@ -58,6 +73,9 @@ export function scenaA(reg, t) {
     // sulla linea e scatta solo dopo (il motore non fischia, quindi in fuorigioco non lo si deve vedere)
     if (s.inGioco != null && t < s.inGioco && g.lato === st.poss) {
       if (st.poss === 0) x = Math.min(x, limite); else x = Math.max(x, CAMPO.L - limite);
+    } else if (s.fg && g.lato === st.poss) {
+      // fuorigioco fischiato: il motore ha deciso sulla linea di qualche secondo prima, qui si deve vedere su quella di adesso
+      if (st.poss === 0) x = Math.max(x, linea + 2.5); else x = Math.min(x, CAMPO.L - linea - 2.5);
     }
     g.x = x; g.y = s.y; g.gesto = true;
   }

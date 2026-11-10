@@ -9,11 +9,12 @@
 // ============================================================
 
 import { readFileSync } from 'node:fs';
-import { creaPartita } from '../../motore-live/motore.js';
+import { creaPartita, CFG } from '../../motore-live/motore.js';
+import { GEO } from '../../motore-live/campo.js';
 import { MODULI } from '../../engine/config.js';
 import { creaRegistro, registraTempo } from '../../campo-live/registro.js';
 import { creaRegia, tempoMotore, segmentoA } from '../../campo-live/regia.js';
-import { scenaA } from '../../campo-live/scena.js';
+import { scenaA, rifA } from '../../campo-live/scena.js';
 import { creaCampo } from '../../campo-live/campo2d.js';
 
 // Un canvas finto: accetta qualunque comando di disegno e segnala i numeri non validi
@@ -34,6 +35,8 @@ function tela(W, H) {
 }
 
 const N = Number(process.env.N || 100);
+if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));
+if (process.env.GEO) Object.assign(GEO, JSON.parse(process.env.GEO));
 const dati = JSON.parse(readFileSync(new URL('../../motore-live/dati/squadre-prova.json', import.meta.url)));
 const squadra = (s) => ({ ...s, slots: s.disposizione ?? MODULI[s.modulo] });
 const [casa, ospite] = dati.map(squadra);
@@ -48,6 +51,11 @@ function oltreLaLinea(lato, x, xPalla, xAvversari) {
 const SENZA_FUORIGIOCO = new Set(['rimessa', 'rinvio', 'angolo']);   // da qui il fuorigioco non esiste
 let passaggi = 0, fgScena = 0, fgScenaMax = 0, fischiati = 0, fischiatiOltre = 0;
 const fgPerTipo = {};
+// L'inerzia del blocco di chi difende: sul filtrante riuscito chi riceve deve trovarsi oltre la linea (prima la linea
+// arretrava veloce quanto la palla e lui riceveva coi difensori gia' alle spalle), e il riferimento del blocco che
+// la scena ricostruisce deve essere quello che il motore ha usato.
+const oltreFiltrante = [], corsaLinea = [], scartoRif = [];
+const quantile = (a, f) => { const o = [...a].sort((x, y) => x - y); return o.length ? o[Math.floor(f * (o.length - 1))] : NaN; };
 
 let quadri = 0, punti = 0, indietro = 0, fuori = 0, salti = 0, veloci = 0, gesti = 0, effetti = 0;
 let durate = [], azioni = 0, secAzione = 0, velMinAzione = 99, velMaxFlusso = 0, golVisti = 0, golVeri = 0;
@@ -80,6 +88,18 @@ for (let i = 0; i < N; i++) {
     if (f.fg) { fischiati++; if (m > 1.5) fischiatiOltre++; continue; }
     passaggi++;
     if (m > 0.3) { fgScena++; fgPerTipo[f.come] = (fgPerTipo[f.come] ?? 0) + 1; if (m > fgScenaMax) fgScenaMax = m; }
+    if (f.come === 'filtrante' && f.ok) {
+      const poi = scenaA(reg, f.t1 - 0.02), u = (x) => (f.l === 0 ? x : 105 - x);
+      if (sc.poss !== f.l || poi.poss !== f.l) continue;
+      oltreFiltrante.push(u(poi.giocatori.find((g) => g.id === f.g2).x) - u(poi.linea));
+      corsaLinea.push((u(poi.linea) - u(sc.linea)) / (f.t1 - f.t0));
+    }
+  }
+  for (let k = 1; k < reg.quadri.length; k++) {
+    const q0 = reg.quadri[k - 1], q1 = reg.quadri[k];
+    if (q1.tRif < q0.t || q1.tRif > q1.t || q1.morto > 0.5 || q0.fermo) continue;   // a gioco fermo il blocco si rimette a posto comunque
+    const r = rifA(reg, q0, q1.tRif);
+    scartoRif.push(Math.hypot(r[0] - q1.rif[0], r[1] - q1.rif[1]));
   }
   const K = reg.palla;
   for (let j = 1; j < K.length; j++) {
@@ -95,7 +115,7 @@ for (let i = 0; i < N; i++) {
 // ---- il disegno, fotogramma per fotogramma, su un canvas finto (telefono in verticale e schermo largo) ----
 let fotogrammi = 0, fuoriPosto = 0, corsaMax = 0, senzaPalla = 0, errori = 0;
 let passVisti = 0, fgVisti = 0, fgVistiMax = 0, compagniOltre = 0;
-const inVolo = [], ritardi = [];
+const inVolo = [], ritardi = [], ritardiPerTipo = {};
 let visti = new Map();
 const corse = [];
 for (const [W, H] of [[390, 560], [1100, 620]]) {
@@ -106,6 +126,7 @@ for (const [W, H] of [[390, 560], [1100, 620]]) {
     campo.ridimensiona();
     for (let tm = 0; tm < 2; tm++) {
       registraTempo(reg);
+      inVolo.length = 0;
       reg.effetti.sort((a, b) => a.t0 - b.t0);
       const regia = creaRegia(reg, tm);
       let iF = reg.effetti.findIndex((f) => f.t0 > regia.da), prima = null;
@@ -114,12 +135,18 @@ for (const [W, H] of [[390, 560], [1100, 620]]) {
         const t = tempoMotore(regia, r), seg = segmentoA(regia, r), sc = scenaA(reg, t);
         const partiti = [];
         // chi riceve arriva sul pallone? quanto e' lontano il suo disco dal punto d'arrivo quando la palla ci arriva
-        if (seg.tipo === 'azione') for (let j = inVolo.length - 1; j >= 0; j--) {
+        // (i passaggi arrivati si tolgono sempre, anche quando la regia corre: se restano in lista finiscono misurati
+        // sui dischi di un'altra partita)
+        for (let j = inVolo.length - 1; j >= 0; j--) {
           const f = inVolo[j];
           if (f.t1 > t) continue;
           inVolo.splice(j, 1);
           const chi = campo.posti().get(f.g2);
-          if (chi && f.ok && t - f.t1 < 0.2) ritardi.push(Math.hypot(chi.x - f.a[0], chi.y - f.a[1]));
+          if (seg.tipo === 'azione' && chi && f.ok && t - f.t1 < 0.2) {
+            const d = Math.hypot(chi.x - f.a[0], chi.y - f.a[1]);
+            ritardi.push(d);
+            if (d > 5) ritardiPerTipo[f.come] = (ritardiPerTipo[f.come] ?? 0) + 1;
+          }
         }
         try {
           while (iF < reg.effetti.length && reg.effetti[iF].t0 <= t) { const f = reg.effetti[iF++]; campo.effetto(f); if (f.tipo === 'passaggio') { partiti.push(f); inVolo.push(f); } }
@@ -167,8 +194,11 @@ console.log(`fuorigioco non fischiati, quando parte il passaggio (deve dare 0):`
 console.log(`  nei posti della scena   ${fgScena} su ${passaggi} passaggi${fgScena ? `  (fino a ${fgScenaMax.toFixed(1)} m oltre la linea; ${Object.entries(fgPerTipo).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
 console.log(`  nei dischi disegnati    ${fgVisti} su ${passVisti} passaggi nelle occasioni${fgVisti ? `  (fino a ${fgVistiMax.toFixed(1)} m)` : ''};  altri compagni oltre la linea: ${compagniOltre}`);
 ritardi.sort((x, y) => x - y);
-console.log(`  chi riceve, all'arrivo della palla nelle occasioni, e' a ${ritardi.length ? `${ritardi[ritardi.length >> 1].toFixed(1)} m dal punto (mediana), 90% ${ritardi[Math.floor(0.9 * (ritardi.length - 1))].toFixed(1)}, 99% ${ritardi[Math.floor(0.99 * (ritardi.length - 1))].toFixed(1)}, oltre 5 m ${ritardi.filter((x) => x > 5).length} su ${ritardi.length}, massimo ${ritardi[ritardi.length - 1].toFixed(1)}` : '—'}`);
+console.log(`  chi riceve, all'arrivo della palla nelle occasioni, e' a ${ritardi.length ? `${ritardi[ritardi.length >> 1].toFixed(1)} m dal punto (mediana), 90% ${ritardi[Math.floor(0.9 * (ritardi.length - 1))].toFixed(1)}, 99% ${ritardi[Math.floor(0.99 * (ritardi.length - 1))].toFixed(1)}, oltre 5 m ${ritardi.filter((x) => x > 5).length} su ${ritardi.length}, massimo ${ritardi[ritardi.length - 1].toFixed(1)}` : '—'}${Object.keys(ritardiPerTipo).length ? `  (${Object.entries(ritardiPerTipo).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
 console.log(`fuorigioco fischiati     ${fischiati}, di cui col giocatore visibilmente oltre la linea ${fischiatiOltre}`);
+console.log(`inerzia del blocco: sul filtrante riuscito chi riceve e' oltre la linea di ${quantile(oltreFiltrante, 0.5).toFixed(1)} m (mediana; sotto zero = difensori gia' alle spalle), 10% ${quantile(oltreFiltrante, 0.1).toFixed(1)}, 90% ${quantile(oltreFiltrante, 0.9).toFixed(1)}  [${oltreFiltrante.length} filtranti]`);
+console.log(`  la linea arretra durante il volo a ${quantile(corsaLinea, 0.5).toFixed(1)} m/s (mediana), massimo ${quantile(corsaLinea, 1).toFixed(1)}`);
+console.log(`  riferimento del blocco, scena contro motore: scarto mediano ${quantile(scartoRif, 0.5).toFixed(1)} m, 90% ${quantile(scartoRif, 0.9).toFixed(1)}, 99% ${quantile(scartoRif, 0.99).toFixed(1)}, oltre 5 m ${(100 * scartoRif.filter((x) => x > 5).length / scartoRif.length).toFixed(1)}%`);
 corse.sort((x, y) => x - y);
 const pc = (q) => corse[Math.floor(q * (corse.length - 1))].toFixed(1);
 console.log(`corsa dei dischi nelle occasioni (m/s di partita): mediana ${pc(0.5)}, 90% ${pc(0.9)}, 99% ${pc(0.99)}, 99,9% ${pc(0.999)}, massimo ${pc(1)}`);
