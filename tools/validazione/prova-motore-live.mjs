@@ -32,7 +32,7 @@ const pesca = (slot, ovr) => { const c = candidati(slot, ovr); const g = c[Math.
 const PANCA = ['GK', 'CB', 'LB', 'CM', 'CDM', 'RM', 'ST', 'LW', 'CB'];
 let _id = 1;
 export function squadra(nome, modulo, ovr, tattica) {
-  const slots = MODULI[modulo];
+  const slots = Array.isArray(modulo) ? modulo : MODULI[modulo];   // un modulo per nome, o uno schema personalizzato
   const titolari = slots.map((s) => ({ ...pesca(s, ovr), id: _id++ }));
   const panchina = PANCA.map((s) => ({ ...pesca(s, ovr - 3), id: _id++ }));
   return { nome, slots, titolari, panchina, tattica };

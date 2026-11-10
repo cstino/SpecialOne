@@ -64,13 +64,37 @@ export function forma(tattica, inPossesso, bu) {
   return [dietro, davanti];
 }
 
-// Posto di un giocatore, in coordinate di squadra
-export function posizione(g, tattica, inPossesso, bu, bv) {
+// Quanto si stringe chi difende, a seconda di quanta ampiezza ha l'avversario. Serve a mettere i moduli alla pari:
+// senza, gli uomini larghi non valevano niente e vinceva chi li toglieva tutti per riempire il centro.
+//   STRINGE   quanto si stringe (o si allarga) il blocco per ogni uomo largo in meno (o in piu') del riferimento
+//   AMP_RIF   ampiezza di riferimento: quella di una difesa a quattro con le ali o con gli esterni. Contro di loro
+//             il blocco resta largo 0,72, cioe' com'era prima: il 4-3-3 contro il 4-3-3 cambia solo quando un'ala
+//             o un terzino vengono espulsi (chi resta senza un uomo largo si trova davanti una difesa piu' stretta)
+//   SOLO      quanto vale un uomo che sulla sua fascia e' da solo (3-5-2, 5-3-2)
+//   AMP_DA, AMP_SU   quanto conta un uomo largo a seconda di quanto sta alto: un terzino poco, un esterno o un'ala uno
+//   LARGO_MIN, LARGO_MAX   i limiti entro cui il blocco puo' stringersi e allargarsi
+export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92 };
+
+// Ampiezza di una squadra quando attacca: quanti uomini tiene larghi su ogni fascia, contati per quanto stanno alti
+// (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno).
+export function ampiezza(sq) {
+  const lati = [[0, 0], [0, 0]];
+  for (const g of sq.inCampo) {
+    if (g.rep === 'GK' || Math.abs(g.base[1] - 34) < 20) continue;
+    const l = lati[g.base[1] < 34 ? 0 : 1];
+    l[0] += clamp((g.base[0] - GEO.AMP_DA) / GEO.AMP_SU, 0, 1); l[1]++;
+  }
+  // un uomo solo su una fascia si raddoppia senza allargare la difesa: vale meno di due
+  return (lati[0][0] * (lati[0][1] === 1 ? GEO.SOLO : 1) + lati[1][0] * (lati[1][1] === 1 ? GEO.SOLO : 1)) / 2;
+}
+
+// Posto di un giocatore, in coordinate di squadra. "largo" = quanto resta largo il blocco di chi difende.
+export function posizione(g, tattica, inPossesso, bu, bv, largo = 0.72) {
   if (g.rep === 'GK') return [clamp(4 + bu * 0.07 + (inPossesso ? 2 : 0), 3, 16), 34 + (bv - 34) * 0.08];
   const [dietro, davanti] = forma(tattica, inPossesso, bu);
   const d = clamp((g.base[0] - 20) / 52, 0, 1);
   const u = clamp(dietro + d * (davanti - dietro), 4, 101);
-  const larghezza = inPossesso ? 1 : 0.72, scivola = inPossesso ? 0.18 : 0.32;
+  const larghezza = inPossesso ? 1 : largo, scivola = inPossesso ? 0.18 : 0.32;
   const v = clamp(34 + (g.base[1] - 34) * larghezza + (bv - 34) * scivola, 2, 66);
   return [u, v];
 }
@@ -85,8 +109,10 @@ export function schieramenti(s) {
   const A = s.sq[s.poss], D = s.sq[1 - s.poss];
   const [bu, bv] = inSquadra(s.poss, s.palla);
   const buD = clamp(CAMPO.L - bu + s.slancio * RITARDO_SLANCIO, 0, CAMPO.L);
+  // chi difende si allarga quanto lo costringe l'avversario: contro una squadra senza uomini larghi si stringe al centro
+  const largo = clamp(0.72 + GEO.STRINGE * (ampiezza(A) - GEO.AMP_RIF), GEO.LARGO_MIN, GEO.LARGO_MAX);
   const pD = D.inCampo.map((g) => {
-    const q = posizione(g, D.tattica, false, buD, CAMPO.W - bv);
+    const q = posizione(g, D.tattica, false, buD, CAMPO.W - bv, largo);
     return [CAMPO.L - q[0], CAMPO.W - q[1]];
   });
   // linea del fuorigioco: il penultimo difendente (il portiere di norma e' l'ultimo), mai dietro la meta' campo

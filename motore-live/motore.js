@@ -114,7 +114,7 @@ function passaggio(p, k, o = {}) {
   // filtrante: la palla va nello spazio dietro la linea, il compagno ci corre
   let filtrante = false;
   if (!o.vicini && (t.rep === 'ATT' || t.rep === 'MID') && pA[r][0] - bu > 3 && k.linea - pA[r][0] < 9 && k.linea < 92
-      && rnd(p) < CFG.P_FILTRANTE * (1 + p.slancio)) {
+      && rnd(p) < CFG.P_FILTRANTE * (1 + p.slancio) * (c.slot === 'CAM' ? CFG.FILTRANTE_CAM : 1)) {
     filtrante = true;
     tu = Math.min(99, k.linea + tra(p, 5, 12)); tv = tv + (34 - tv) * 0.25;
   }
@@ -243,7 +243,7 @@ function azione(p) {
   }
 
   // ---- cross dal fondo ----
-  if (bu > 76 && (bv < 16 || bv > 52) && rnd(p) < CFG.P_CROSS) {
+  if (bu > (c.slot === 'LM' || c.slot === 'RM' ? CFG.CROSS_ESTERNI_DA : 76) && (bv < 16 || bv > 52) && rnd(p) < CFG.P_CROSS) {
     tempo(p, tra(p, 1, 2.5));
     return crossInArea(p, c, bu, bv, { casa: k.casa });
   }

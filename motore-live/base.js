@@ -45,6 +45,7 @@ export const CFG = {
   P_FUORI: 0.18,             // passaggi sbagliati che escono dal campo
   P_FALLO_SU_PASSAGGIO: 0.10,
   P_FILTRANTE: 0.13,
+  FILTRANTE_CAM: 1.5,        // il trequartista cerca il filtrante piu' spesso degli altri (e' il suo mestiere, e il modulo con lui ne ha bisogno)
   P_FUORIGIOCO: [0.10, 0.18, 0.28],   // linea avversaria bassa, media, alta
   P_UNO_CONTRO_UNO: 0.7,     // chi scappa dietro la linea arriva a tirare da solo davanti al portiere
 
@@ -71,6 +72,7 @@ export const CFG = {
 
   // --- cross e palle inattive ---
   P_CROSS: 0.38,
+  CROSS_ESTERNI_DA: 68,      // gli esterni di centrocampo crossano gia' dalla trequarti (gli altri dal fondo, oltre i 76 metri)
   BONUS_CROSS: 6,
   VANTAGGIO_DIF_AEREO: 6,
   P_TIRO_SU_CROSS: 0.62,
