@@ -37,6 +37,7 @@ export const CFG = {
   PESO_INT: 9,               // punti in piu' per chi difende quando la zona e' affollata
   BONUS_PRESSING: 3,         // punti del pressing alto nella meta' campo avversaria
   PESO_SLANCIO: 12,          // punti in meno per chi difende mentre l'avversario riparte
+  CORSA: 0.5,                // chi porta palla e' disturbato per meta' dal mestiere di chi difende e per meta' dalla sua corsa (vedi PESI.corsa)
 
   // --- passaggio ---
   BONUS_PASSAGGIO: 20,       // passare e' piu' facile che intercettare
@@ -78,13 +79,13 @@ export const CFG = {
   P_TIRO_SU_CROSS: 0.62,
 
   // --- cartellini ---
-  P_GIALLO: 0.15,
+  P_GIALLO: 0.135,
   P_ROSSO: 0.003,
 
   // --- ripartenza ---
   SLANCIO_UOMINI: 0.8,
   SLANCIO_SPAZIO: 0.6,
-  SLANCIO_MENTALITA: 0.25,   // chi attacca con tanti uomini, quando perde palla ne ha meno dietro
+  SLANCIO_MENTALITA: 0.15,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
   CALO_SLANCIO: 0.7,
 
   // --- stanchezza ---
@@ -98,6 +99,7 @@ export const PESI = {
   passaggio: { short_passing: 0.40, mentality_vision: 0.25, mentality_composure: 0.20, skill_long_passing: 0.15 },
   lancio: { skill_long_passing: 0.55, mentality_vision: 0.25, short_passing: 0.20 },
   pressione: { mentality_interceptions: 0.35, defending_marking_awareness: 0.30, standing_tackle: 0.25, mentality_aggression: 0.10 },
+  corsa: { movement_reactions: 0.30, mentality_aggression: 0.25, stamina: 0.25, movement_acceleration: 0.10, movement_sprint_speed: 0.10 },
   contrasto: { standing_tackle: 0.40, defending_sliding_tackle: 0.15, defending_marking_awareness: 0.20, power_strength: 0.15, mentality_aggression: 0.10 },
   dribbling: { dribbling: 0.40, skill_ball_control: 0.25, movement_agility: 0.15, movement_acceleration: 0.20 },
   conclusione: { finishing: 0.55, mentality_positioning: 0.25, power_shot_power: 0.20 },
@@ -153,8 +155,8 @@ export function tempo(p, dt, fermo) {
 // ------------------------------------------------------------
 //  Pressione: chi sta addosso a un punto del campo
 // ------------------------------------------------------------
-export function pressione(D, pD, u, v) {
-  let sw = 0, sv = 0, dMin = 99, vicino = -1;
+export function pressione(D, pD, u, v, conCorsa) {
+  let sw = 0, sv = 0, sc = 0, dMin = 99, vicino = -1;
   for (let i = 0; i < pD.length; i++) {
     const g = D.inCampo[i];
     if (g.rep === 'GK') continue;
@@ -162,13 +164,14 @@ export function pressione(D, pD, u, v) {
     if (d < dMin) { dMin = d; vicino = i; }
     const w = Math.exp(-d / CFG.RAGGIO_PRESSIONE);
     sw += w; sv += w * voto(g, 'pressione');
+    if (conCorsa) sc += w * voto(g, 'corsa');
   }
-  return { voto: sw ? sv / sw : 45, int: Math.min(2.2, sw), dMin, vicino };
+  return { voto: sw ? sv / sw : 45, corsa: sw ? sc / sw : 45, int: Math.min(2.2, sw), dMin, vicino };
 }
 
 // Quanto vale quella pressione in un duello
-export function forzaPressione(p, D, pr, u) {
-  return pr.voto + (pr.int - CFG.INT_RIF) * CFG.PESO_INT
+export function forzaPressione(p, D, pr, u, sulPortatore) {
+  return pr.voto + (sulPortatore ? CFG.CORSA * (pr.corsa - pr.voto) : 0) + (pr.int - CFG.INT_RIF) * CFG.PESO_INT
     + (u < 55 ? D.tattica.pressing * CFG.BONUS_PRESSING : 0)
     - p.slancio * CFG.PESO_SLANCIO;
 }

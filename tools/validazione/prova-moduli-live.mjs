@@ -15,7 +15,8 @@
 //  SCHEMI=1 node tools/validazione/prova-moduli-live.mjs
 //    al posto del girone: gli schemi personalizzati (quelli che l'app permette spostando i giocatori dentro la
 //    linea, vedi private.spostamenti_slot) contro gli 11 moduli. Sono il banco piu' severo: chi cerca lo schema
-//    che vince sempre lo cerca qui. N di norma 100 per avversario.
+//    che vince sempre lo cerca qui. N di norma 100 per avversario. Questi sono 24 scelti a mano, con un nome;
+//    il censimento di tutti quelli possibili e' in prova-schemi-live.mjs.
 // ============================================================
 
 import { creaPartita, avanza, riepilogo, CFG } from '../../motore-live/motore.js';

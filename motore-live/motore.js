@@ -84,9 +84,9 @@ function quadro(p) {
   const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
   if (p.port >= A.inCampo.length) p.port = A.inCampo.length - 1;
   const { pA, pD, linea, bu, bv } = schieramenti(p);
-  const pr = pressione(D, pD, bu, bv);
+  const pr = pressione(D, pD, bu, bv, true);
   return { L, A, D, c: A.inCampo[p.port], bu, bv, pA, pD, linea, pr,
-    forzaPr: forzaPressione(p, D, pr, bu), casa: L === 0 && !p.campoNeutro ? CFG.VANTAGGIO_CASA : 0 };
+    forzaPr: forzaPressione(p, D, pr, bu, true), casa: L === 0 && !p.campoNeutro ? CFG.VANTAGGIO_CASA : 0 };
 }
 
 // ------------------------------------------------------------

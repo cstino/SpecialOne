@@ -24,18 +24,82 @@ export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Quanto e' avanti ciascun ruolo con la palla a centrocampo
 const BASE_U = { GK: 5, CB: 20, LB: 24, RB: 24, LWB: 30, RWB: 30, CDM: 33, CM: 43, LM: 47, RM: 47, CAM: 56, LW: 64, RW: 64, CF: 66, ST: 72 };
 const LATO_V = { LB: 8, LWB: 6, LM: 8, LW: 10, RB: 60, RWB: 62, RM: 60, RW: 58 };
-const CENTRALI_V = { 1: [34], 2: [25, 43], 3: [19, 34, 49], 4: [14, 27, 41, 54] };
+const CENTRALI_V = { 1: [34], 2: [25, 43], 3: [19, 34, 49], 4: [14, 27, 41, 54], 5: [8, 21, 34, 47, 60] };
+// Gli uomini di fascia, per linea e per lato. Su ogni fascia di ogni linea ce ne sta uno solo: se uno schema
+// personalizzato ne mette due (due terzini a sinistra, due ali a destra...), quello in piu' gioca dentro il campo,
+// al posto del centrale che manca. Cosi' il campo resta coperto qualunque schema si scelga: il ruolo dice che tipo
+// di giocatore serve, non lascia buchi.
+const FASCIA = { LWB: ['D', 0], LB: ['D', 0], RWB: ['D', 1], RB: ['D', 1], LM: ['M', 0], RM: ['M', 1], LW: ['A', 0], RW: ['A', 1] };
+const AL_CENTRO = { D: 'CB', M: 'CM', A: 'ST' };
 
 // Dal modulo (elenco degli slot, da sinistra a destra come in engine/config.js) al posto di ognuno
 export function basiDaSlot(slots) {
-  const conta = {}, visto = {};
-  for (const s of slots) conta[s] = (conta[s] ?? 0) + 1;
-  return slots.map((s) => {
-    const u = BASE_U[s] ?? 43;
-    if (LATO_V[s] !== undefined) return [u, LATO_V[s]];
-    const i = (visto[s] = (visto[s] ?? -1) + 1);
-    return [u, (CENTRALI_V[conta[s]] ?? CENTRALI_V[1])[i] ?? 34];
+  // chi tiene la fascia: il piu' alto dei due (il quinto prima del terzino), poi il primo dell'elenco.
+  // Una linea troppo corta per coprire tutto il campo gioca al centro e la fascia non la tiene nessuno: la difesa a
+  // tre (i due di fianco sono braccetti, non terzini), il centrocampo e l'attacco con meno di tre uomini.
+  const tiene = {};
+  const quanti = { D: slots.filter((s) => REP[s] === 'DEF').length, M: slots.filter((s) => REP[s] === 'MID').length, A: slots.filter((s) => REP[s] === 'ATT').length };
+  slots.forEach((s, i) => {
+    const f = FASCIA[s]; if (!f) return;
+    if (quanti[f[0]] < (f[0] === 'D' ? 4 : 3)) return;
+    const k = f[0] + f[1], j = tiene[k];
+    if (j === undefined || (BASE_U[s] ?? 0) > (BASE_U[slots[j]] ?? 0)) tiene[k] = i;
   });
+  // un attacco a tre o a quattro tiene sempre le due fasce: se le ali non ci sono, si allargano le punte di fianco
+  const adattato = {};
+  if (quanti.A >= 3) for (const lato of [0, 1]) {
+    if (tiene['A' + lato] !== undefined) continue;
+    const punte = slots.map((s, i) => i).filter((i) => REP[slots[i]] === 'ATT' && !FASCIA[slots[i]] && adattato[i] === undefined);
+    if (punte.length > 1) { const i = lato === 0 ? punte[0] : punte[punte.length - 1]; adattato[i] = lato === 0 ? 'LW' : 'RW'; }
+  }
+  // gli altri si mettono in fila al centro: da sinistra gli uomini di fascia sinistra in piu', i centrali, quelli di destra
+  const gruppi = {};
+  const posto = slots.map((s, i) => {
+    const f = FASCIA[s];
+    if ((f && tiene[f[0] + f[1]] === i) || adattato[i]) return null;
+    const tipo = f ? AL_CENTRO[f[0]] : s;
+    (gruppi[tipo] ??= []).push([f ? (f[1] === 0 ? -1 : 1) : 0, i]);
+    return tipo;
+  });
+  const fila = {};
+  for (const tipo in gruppi) gruppi[tipo].sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([, i], n) => { fila[i] = n; });
+  // Due ritocchi alla fila dei centrali. Una mezzala sola con un mediano solo o un trequartista solo non si mettono
+  // in colonna: si sfalsano di lato (SFALSA), come le mezzali vere. E quattro o cinque centrali dello stesso tipo
+  // restano stretti in mezzo (CENTRO4): i centrocampisti centrali non fanno gli esterni, le fasce restano scoperte.
+  const basi = slots.map((s, i) => {
+    if (adattato[i]) return [BASE_U.ST - (BASE_U.ST - BASE_U.LW) * GEO.PUNTE_LARGHE, 34 + (adattato[i] === 'LW' ? -1 : 1) * (15 + 9 * GEO.PUNTE_LARGHE)];
+    if (posto[i] === null) return [BASE_U[s] ?? 43, LATO_V[s]];
+    const n = gruppi[posto[i]].length;
+    let v = (CENTRALI_V[n] ?? CENTRALI_V[1])[fila[i]] ?? 34;
+    if (n === 1 && gruppi.CM?.length === 1 && (posto[i] === 'CM' || posto[i] === 'CAM') && (gruppi.CDM?.length === 1 || gruppi.CAM?.length === 1)) v += posto[i] === 'CM' ? -GEO.SFALSA : GEO.SFALSA;
+    return [BASE_U[posto[i]] ?? 43, n >= 4 && posto[i] !== 'CB' ? 34 + (v - 34) * GEO.CENTRO4 / Math.abs(34 - CENTRALI_V[n][0]) : v];
+  });
+  // Le due facce dello schema. Con la palla servono tre uomini davanti: se le punte sono meno, salgono i
+  // centrocampisti piu' avanzati (gli esterni del 4-5-1 fanno le ali, il trequartista la seconda punta). Senza palla
+  // ne servono quattro a centrocampo: se sono meno, rientrano le ali (quelle del 4-3-3 e del 4-2-4, e le punte
+  // allargate a fare le ali); le punte centrali no, restano davanti. E in mediana servono due centrali: se mancano,
+  // scendono i trequartisti.
+  const chi = (rep, filtro) => slots.map((s, i) => i).filter((i) => REP[slots[i]] === rep && (!filtro || filtro(i)));
+  const uP = basi.map((b) => b[0]), uN = basi.map((b) => b[0]);
+  const mid = chi('MID'), att = chi('ATT');
+  spartisci(mid.sort((a, b) => basi[b][0] - basi[a][0]), GEO.DAVANTI - att.length, basi,
+    (i, q) => { uP[i] += GEO.INSER * q * Math.max(0, 64 - basi[i][0]); });
+  spartisci(att.filter((i) => FASCIA[slots[i]] || adattato[i]).sort((a, b) => basi[a][0] - basi[b][0]), GEO.IN_MEZZO - mid.length, basi,
+    (i, q) => { uN[i] -= GEO.RIENTRO * q * (basi[i][0] - 47); });
+  const centrale = (i) => Math.abs(basi[i][1] - 34) < 20;
+  spartisci(chi('MID', (i) => centrale(i) && basi[i][0] > 43), 2 - chi('MID', (i) => centrale(i) && basi[i][0] <= 43).length, basi,
+    (i, q) => { uN[i] -= GEO.COPRE * q * (basi[i][0] - 43); });
+  return basi.map((b, i) => [b[0], b[1], uP[i], uN[i]]);
+}
+
+// Divide un compito fra i candidati (gia' in ordine): chi e' alla stessa altezza se lo spartisce in parti uguali
+function spartisci(candidati, serve, basi, fai) {
+  for (let i = 0; i < candidati.length && serve > 0.001;) {
+    let j = i; while (j < candidati.length && basi[candidati[j]][0] === basi[candidati[i]][0]) j++;
+    const q = Math.min(1, serve / (j - i));
+    for (let k = i; k < j; k++) fai(candidati[k], q);
+    serve -= q * (j - i); i = j;
+  }
 }
 
 export const inCampo = (lato, u, v) => (lato === 0 ? [u, v] : [CAMPO.L - u, CAMPO.W - v]);
@@ -73,7 +137,15 @@ export function forma(tattica, inPossesso, bu) {
 //   SOLO      quanto vale un uomo che sulla sua fascia e' da solo (3-5-2, 5-3-2)
 //   AMP_DA, AMP_SU   quanto conta un uomo largo a seconda di quanto sta alto: un terzino poco, un esterno o un'ala uno
 //   LARGO_MIN, LARGO_MAX   i limiti entro cui il blocco puo' stringersi e allargarsi
-export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92 };
+// E a mettere alla pari gli schemi personalizzati (vedi basiDaSlot): lo schema ha due facce, con e senza palla.
+//   DAVANTI, INSER    uomini che servono davanti con la palla, e quanta strada fa verso l'attacco il centrocampista che sale
+//   IN_MEZZO, RIENTRO uomini che servono a centrocampo senza palla, e quanta strada fa l'ala che rientra
+//   COPRE             quanta strada fa il trequartista che scende quando in mediana non ci sono due centrali
+//   CENTRO4           metri dal centro del piu' largo di quattro o cinque centrali dello stesso tipo (difensori esclusi)
+//   PUNTE_LARGHE      quanto fa l'ala (0 = punta, 1 = ala vera) la punta che si allarga in un attacco senza ali
+//   SFALSA            metri di cui si sfalsano mezzala e mediano (o trequartista) quando sarebbero in colonna
+export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92,
+  DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9 };
 
 // Ampiezza di una squadra quando attacca: quanti uomini tiene larghi su ogni fascia, contati per quanto stanno alti
 // (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno).
@@ -92,7 +164,7 @@ export function ampiezza(sq) {
 export function posizione(g, tattica, inPossesso, bu, bv, largo = 0.72) {
   if (g.rep === 'GK') return [clamp(4 + bu * 0.07 + (inPossesso ? 2 : 0), 3, 16), 34 + (bv - 34) * 0.08];
   const [dietro, davanti] = forma(tattica, inPossesso, bu);
-  const d = clamp((g.base[0] - 20) / 52, 0, 1);
+  const d = clamp(((g.base[inPossesso ? 2 : 3] ?? g.base[0]) - 20) / 52, 0, 1);
   const u = clamp(dietro + d * (davanti - dietro), 4, 101);
   const larghezza = inPossesso ? 1 : largo, scivola = inPossesso ? 0.18 : 0.32;
   const v = clamp(34 + (g.base[1] - 34) * larghezza + (bv - 34) * scivola, 2, 66);

@@ -1,110 +1,129 @@
 
   1. METRICHE D'INSIEME — 3000 partite, rose reali a OVR 74, 4-3-3 contro 4-3-3
 
-  Gol per partita                 2.68   bersaglio 2.5–2.9      OK
-  Vittorie casa %                 44.6   bersaglio 43–47        OK
-  Pareggi %                       25.6   bersaglio 23–27        OK
-  Vittorie ospite %               29.8   bersaglio 28–33        OK
-  Tiri per squadra               12.61   bersaglio 11–14        OK
-  Tiri in porta per squadra       4.27   bersaglio 4–5          OK
-  % passaggi riusciti             85.1   bersaglio 76–88        OK
-  Possesso casa %                 51.2   bersaglio 49–54        OK
-  Passaggi per squadra             427   bersaglio 380–550      OK
-  Angoli per squadra              4.86   bersaglio 4–6          OK
-  Falli per squadra              10.44   bersaglio 10–14        OK
-  Gialli per squadra              1.82   bersaglio 1.5–2.4      OK
-  Rossi per partita               0.27   bersaglio 0.1–0.3      OK
-  Fuorigioco per squadra          1.87   bersaglio 1.5–3        OK
-  Rigori per partita              0.25   bersaglio 0.2–0.35     OK
-  0-0 %                            6.8   bersaglio 6–10         OK
-  Dribbling tentati / squadra    21.79    
-  Cross per squadra              17.30    
+  Gol per partita                 2.64   bersaglio 2.5–2.9      OK
+  Vittorie casa %                 47.0   bersaglio 43–47        OK
+  Pareggi %                       23.8   bersaglio 23–27        OK
+  Vittorie ospite %               29.3   bersaglio 28–33        OK
+  Tiri per squadra               12.27   bersaglio 11–14        OK
+  Tiri in porta per squadra       4.18   bersaglio 4–5          OK
+  % passaggi riusciti             82.2   bersaglio 76–88        OK
+  Possesso casa %                 51.3   bersaglio 49–54        OK
+  Passaggi per squadra             418   bersaglio 380–550      OK
+  Angoli per squadra              4.73   bersaglio 4–6          OK
+  Falli per squadra              11.35   bersaglio 10–14        OK
+  Gialli per squadra              1.83   bersaglio 1.5–2.4      OK
+  Rossi per partita               0.28   bersaglio 0.1–0.3      OK
+  Fuorigioco per squadra          1.95   bersaglio 1.5–3        OK
+  Rigori per partita              0.26   bersaglio 0.2–0.35     OK
+  0-0 %                            6.6   bersaglio 6–10         OK
+  Dribbling tentati / squadra    21.10    
+  Cross per squadra              16.88    
   Cambi per squadra               5.00    
-  Varianza gol totali             2.68    
-  Gol negli ultimi 15' %          18.4    
-  Eventi per partita              1207    
+  Varianza gol totali             2.59    
+  Gol negli ultimi 15' %          17.8    
+  Eventi per partita              1211    
   Durata media (minuti)           97.0    
-  scarto finale: 0: 25.6%  1: 38.5%  2: 21.0%  3: 9.9%  4: 3.8%  5: 0.9%  6: 0.2%  7: 0.1%
+  scarto finale: 0: 23.8%  1: 41.2%  2: 22.4%  3: 7.9%  4: 3.2%  5: 1.3%  6: 0.2%  7: 0.0%
 
   fuori bersaglio: 0
 
   2. CURVA DI COMPETITIVITA' — campo neutro, 3000 partite per gradino
 
-  divario +0   vince il favorito  38.6%   pareggi  25.6%   (motore attuale 36%)
-  divario +2   vince il favorito  51.5%   pareggi  24.7%   (motore attuale 48%)
-  divario +4   vince il favorito  62.5%   pareggi  22.1%   (motore attuale 62%)
-  divario +6   vince il favorito  75.7%   pareggi  16.6%   (motore attuale 76%)
-  divario +8   vince il favorito  86.2%   pareggi   9.8%   (motore attuale 84%)
+  divario +0   vince il favorito  37.1%   pareggi  27.4%   (motore attuale 36%)
+  divario +2   vince il favorito  51.3%   pareggi  24.2%   (motore attuale 48%)
+  divario +4   vince il favorito  63.6%   pareggi  21.4%   (motore attuale 62%)
+  divario +6   vince il favorito  76.6%   pareggi  15.4%   (motore attuale 76%)
+  divario +8   vince il favorito  88.3%   pareggi   8.3%   (motore attuale 84%)
 
   3. NESSUN COMANDO DOMINANTE — assetto contro neutro, squadre pari, campo neutro, 3000 partite
 
-  neutro                 punti 1.37 contro 1.37   gol 1.24–1.24
-  mentalita' difensiva   punti 1.45 contro 1.28   gol 1.21–1.11
-  mentalita' offensiva   punti 1.40 contro 1.35   gol 1.45–1.43
-  tutti all'attacco      punti 1.34 contro 1.44   gol 1.60–1.74
-  pressing basso         punti 1.31 contro 1.42   gol 1.18–1.25
-  pressing alto          punti 1.35 contro 1.39   gol 1.26–1.30
-  linea bassa            punti 1.42 contro 1.30   gol 1.12–1.06
-  linea alta             punti 1.47 contro 1.26   gol 1.35–1.22
+  neutro                 punti 1.37 contro 1.36   gol 1.20–1.19
+  mentalita' difensiva   punti 1.44 contro 1.27   gol 1.12–1.03
+  mentalita' offensiva   punti 1.39 contro 1.38   gol 1.42–1.37
+  tutti all'attacco      punti 1.36 contro 1.41   gol 1.61–1.69
+  pressing basso         punti 1.34 contro 1.39   gol 1.13–1.15
+  pressing alto          punti 1.29 contro 1.44   gol 1.26–1.35
+  linea bassa            punti 1.32 contro 1.39   gol 1.03–1.06
+  linea alta             punti 1.43 contro 1.31   gol 1.32–1.22
 
   4. PARTITA RIPRENDIBILE — 50/50 partite identiche dopo fermate e salvataggi; ordine al 50': passato intatto, futuro diverso
 
-  5. LIVELLO DELLA PARTITA — 4-3-3 contro 4-3-3, rose di forza media diversa (p.liv = OVR medio dei 22 − 74)
+  5. LIVELLO DELLA PARTITA — 4-3-3 contro 4-3-3, rose di forza media diversa (p.liv = OVR medio dei 22 − 74), 2000 partite
 
   OVR medio      66     70     74     78     82     85
-  gol/partita   2.90   2.81   2.76   2.83   2.72   2.83
+  gol/partita   2.73   2.75   2.66   2.70   2.83   2.71
   (prima della correzione: 2.11 a OVR 66, 3.61 a OVR 85)
 
   6. MODULI ALLA PARI — girone fra gli 11 moduli, rose di pari forza (OVR 76), campo neutro,
-     300 partite per coppia, media di due campioni indipendenti (node tools/validazione/prova-moduli-live.mjs)
+     600 partite per coppia (8 campioni da 75: SEME=20..27 N=75 node tools/validazione/prova-moduli-live.mjs)
 
-  modulo             punti prima   punti dopo   gol fatti–subiti (dopo)
-  3-5-2                  1.68         1.47          1.20–1.06
-  5-3-2                  1.74         1.45          1.14–1.03
-  4-3-3 difensivo        1.51         1.44          1.20–1.05
-  4-2-3-1                1.38         1.41          1.27–1.20
-  3-4-3                  1.18         1.38          1.41–1.39
-  4-3-3                  1.32         1.36          1.21–1.22
-  4-2-4                  1.28         1.34          1.50–1.61
-  4-4-2                  1.28         1.32          1.35–1.46
-  4-3-3 offensivo        1.29         1.32          1.34–1.43
-  4-4-1-1                1.17         1.28          1.14–1.24
-  4-5-1                  1.22         1.27          0.86–0.93
+  modulo             punti all'inizio   punti adesso   gol fatti–subiti   tiri fatti–subiti
+  3-5-2                  1.68              1.47           1.23–1.10          12.6–11.7
+  5-3-2                  1.74              1.46           1.22–1.08          11.7–12.2
+  4-3-3 difensivo        1.51              1.44           1.16–1.05          12.0–11.6
+  3-4-3                  1.18              1.39           1.42–1.37          13.8–13.2
+  4-2-3-1                1.38              1.38           1.26–1.22          13.1–13.0
+  4-3-3                  1.32              1.35           1.19–1.21          12.2–12.1
+  4-5-1                  1.22              1.34           1.01–1.01          10.6–10.9
+  4-4-2                  1.28              1.34           1.38–1.47          13.0–14.0
+  4-2-4                  1.28              1.31           1.46–1.57          14.5–14.6
+  4-4-1-1                1.17              1.28           1.22–1.34          12.4–12.7
+  4-3-3 offensivo        1.29              1.28           1.28–1.42          13.6–13.5
 
-  scarto fra il primo e l'ultimo: 0.57 prima, 0.20 dopo (i due campioni: 0.207 e 0.201; a OVR 84: 0.221)
+  scarto fra il primo e l'ultimo: 0.57 all'inizio, 0.19 adesso (altri campioni: 0.17 su 600 partite per coppia, 0.21 su 300)
   motore attuale, stessa prova: 0.13.   Rumore della misura: circa 0.07 fra il primo e l'ultimo anche a moduli identici.
-  A OVR 68 lo scarto sale a 0.40 ma e' il vivaio di prova, non il motore: a quel livello le ali del vivaio valgono
-  1,5 punti in meno dei centrocampisti.
+  I moduli hanno caratteri diversi e i punti restano vicini: il 4-2-4 tira 14,5 volte e ne subisce 14,6, il 4-5-1
+  10,6 e 10,9. Si equilibrano i punti, non i tiri.
 
-  Le tre leve che l'hanno ottenuto (prima non c'erano):
+  Le leve dei moduli (prima non c'erano):
     - chi difende si stringe contro chi attacca senza uomini larghi e si allarga contro chi ne ha tanti (campo.js, GEO)
     - il trequartista cerca il filtrante piu' spesso (base.js, FILTRANTE_CAM 1.5)
     - gli esterni di centrocampo crossano dalla trequarti (base.js, CROSS_ESTERNI_DA 68)
-  Il 4-3-3 contro il 4-3-3 resta quello di prima, tranne quando viene espulso un uomo largo (sezioni 1-4 rifatte: 16 su 16).
 
-  7. SCHEMI PERSONALIZZATI — PUNTO APERTO — 150 partite contro ciascuno degli 11 moduli, OVR 76
-     (SCHEMI=1 node tools/validazione/prova-moduli-live.mjs).  I moduli standard stanno fra 1.27 e 1.47.
+  7. SCHEMI PERSONALIZZATI ALLA PARI — tutti gli schemi che l'app permette (private.spostamenti_slot): 1230, di cui
+     11 sono i moduli. Campione di 240, ognuno contro gli 11 moduli, 220 partite a schema, OVR 76, campo neutro
+     (node tools/validazione/prova-schemi-live.mjs; col motore attuale: VECCHIO=1).
+     Con 220 partite il caso da solo sposta ogni schema di 0.09: minimo e massimo sono gonfiati dalla fortuna.
 
-  troppo forti                              punti   gol         |  troppo deboli                  punti   gol
-  4-4-2 quattro CM                           1.65   1.57–1.13   |  4-3-3 tre CAM                   1.00   1.58–2.26
-  Serie F: 3-4-3 CDM e CAM (1 squadra)       1.57   1.64–1.35   |  4-2-4 due CAM                   1.06   1.70–2.48
-  4-4-2 rombo (CM CDM CAM CM)                1.54   1.40–1.13   |  3-4-3 2CAM tre punte            1.08   1.64–2.23
-  5-3-2 CDM 2CAM                             1.51   1.40–1.23   |  4-4-2 due trequartisti          1.13   1.75–2.28
-  4-3-3 tre punte                            1.50   1.54–1.39   |  5-3-2 tre CDM                   1.17   0.77–0.97
-  gli altri 14 schemi provati stanno fra 1.26 e 1.48 (compresi gli altri cinque usati in Serie F: 1.35–1.48)
+                                          media   peggiore–migliore   dev. std   senza il caso   fuori da 1,15–1,55
+  motore nuovo, prima (commit 5fc7c71)    1.08       0.08–1.85         0.408        0.40              59%
+  motore nuovo, adesso  campione 12345    1.34       0.85–1.72         0.157        0.13              18%
+                        campione 777      1.33       0.84–1.69         0.163        0.14              20%
+  motore attuale        campione 12345    1.27       0.85–1.52         0.121        0.08              20%
+                        campione 777      1.26       0.92–1.57         0.123        0.09              19%
 
-  Stessa prova col motore attuale: tutti gli schemi, standard e non, fra 1.27 e 1.43.
-  Gli schemi veri della Serie F fra loro, pesati per quante squadre li usano: scarto 0.82 senza le leve,
-  0.30–0.41 con le leve;  gol a partita 3.0 (media vera della Serie F col motore attuale: 3.08 su 600 partite).
+  I migliori rigiocati con piu' partite e semi nuovi valgono 1.55–1.65 (il miglior modulo: 1.47); i peggiori 0.87–1.00.
 
-  Le due cause trovate:
-    a) a parita' di OVR un centrocampista centrale pressa e contrasta molto meglio di un esterno o di un trequartista
-       (voto di pressione: CM −5 rispetto all'OVR, CAM −22, LM −28, ali −34, punte −39) e nel motore nuovo la
-       pressione conta in ogni azione: mettere centrali al posto degli esterni rende, mettere trequartisti costa.
-       Prova: il 4-4-2 con centrocampisti centrali schierati da esterni fa 1.64 punti contro 1.35.
-    b) piu' punte centrali = piu' tiri (4-5-1: 7,5 tiri a partita; 4-2-4: 15).
-  Legare per il 60% pressione e contrasto all'OVR dimezza la causa (a) ma da solo sbilancia i moduli standard
-  (scarto 0.52): va fatto insieme a una nuova taratura. Si chiude in fondo alla tappa 1, dopo ruoli, compiti, stili
-  e fuori ruolo, che spostano tutti questo equilibrio.
+  Le cinque regole che l'hanno ottenuto, prese da come ragiona Football Manager (campo.js basiDaSlot, base.js CORSA).
+  Nessuna tocca i posti degli 11 moduli; cambiano solo CORSA e il rientro delle ali:
+    1. Il campo e' sempre coperto: su ogni fascia di ogni linea sta un uomo solo, i doppioni giocano dentro; una linea
+       con meno di tre uomini (quattro in difesa) gioca al centro; un attacco a tre o quattro senza ali allarga le punte.
+    2. Pressare e' corsa, marcare e' mestiere: chi porta palla e' disturbato per meta' dalla corsa di chi gli sta
+       addosso (reazioni, aggressivita', resistenza, scatto) e per meta' dal suo voto difensivo. Prima contava solo
+       il voto difensivo e riempire il campo di mediani vinceva sempre.
+    3. Lo schema ha due facce: con la palla servono tre uomini davanti (salgono i centrocampisti piu' avanzati), senza
+       palla quattro a centrocampo (rientrano le ali, non le punte centrali) e due centrali in mediana (scendono i
+       trequartisti).
+    4. I centrocampisti centrali non fanno gli esterni: quattro o cinque centrali restano stretti e lasciano le fasce.
+    5. Niente tre uomini in colonna: mezzala e mediano (o trequartista) soli si sfalsano di lato.
+  Provate e scartate perche' senza effetto o dannose: la corsa anche su chi riceve, cross migliori per chi e' libero,
+  tre punte piu' strette, il blocco che scivola meno verso la palla.
 
-  Mafiester Utd (4-4-2 col CAM) – Fc Riskmond (4-3-3 offensivo), 600 partite: 2.10–1.45, 17 tiri a 16, 53/18/29
+  Che cosa resta (per numero di uomini nel ruolo, campione 12345: punti, gol fatti–subiti):
+    - un mediano solo davanti alla difesa rende: CDM 0: 1.29 (1.36–1.52)   1: 1.44 (1.32–1.20)   2: 1.34   3: 1.25
+    - senza mediani ne' mezzali si subisce troppo: CDM+CM 0: 1.16 (1.46–1.89)
+    - quattro esterni di centrocampo: 0.99;  quattro punte: 1.24 (1.54–1.85);  due o tre trequartisti: 1.28–1.25
+    - le mediane centrali affollate con un mediano e un trequartista restano le piu' forti (1.6): le fasce scoperte
+      costano poco perche' il blocco di chi difende segue la palla senza ritardo e i cambi di gioco non lo puniscono.
+  Sono scelte sbagliate o giuste come nel calcio; anche il motore attuale ha schemi a 0.85–0.92.
+
+  I 24 schemi di prova (SCHEMI=1 node tools/validazione/prova-moduli-live.mjs, 100 partite per avversario):
+  da 1.11 (4-2-4 due CAM) a 1.62 (Serie F: 3-4-3 CDM e CAM); gli altri cinque usati in Serie F: 1.28–1.53.
+  Prima andavano da 1.00 a 1.65, col 4-4-2 a quattro CM in testa (ora 1.35).
+
+  Insieme a queste regole sono stati ritoccati, per restare nei bersagli:
+    - P_GIALLO 0.15 -> 0.135: con la corsa i contrasti (e i falli: 10.4 -> 11.3) sono di piu', i rossi erano saliti a 0.32
+    - SLANCIO_MENTALITA 0.25 -> 0.15: "tutti all'attacco" era sceso a 1.21 punti contro 1.57; ora 1.36 contro 1.41
+
+  Mafiester Utd (4-4-2 col CAM) – Fc Riskmond (4-3-3 offensivo), 600 partite: 1.96–1.38, 16 tiri a 17, 51/20/29

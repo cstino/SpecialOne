@@ -4,14 +4,15 @@
 //   SOLO=insieme|curva|tattiche|ripresa node ...            una prova sola
 import { readFileSync } from 'fs';
 import { creaPartita, avanza, ordina, riepilogo, CFG } from '../../motore-live/motore.js';
-import { REP } from '../../motore-live/campo.js';
+import { REP, GEO } from '../../motore-live/campo.js';
 import { MODULI } from '../../engine/config.js';
 
 const pool = JSON.parse(readFileSync(new URL('./pool-reale.json', import.meta.url)));
 const N = Number(process.env.N || 2000);
 const SOLO = process.env.SOLO || '';
-// per provare una taratura senza toccare il motore: CFG='{"P_TIRO":1.5}' node ...
+// per provare una taratura senza toccare il motore: CFG='{"P_TIRO":1.5}' GEO='{"RIENTRO":0}' node ...
 if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));
+if (process.env.GEO) Object.assign(GEO, JSON.parse(process.env.GEO));
 
 // generatore a parte per comporre le rose (non tocca quello delle partite)
 let _s = 20261110;
