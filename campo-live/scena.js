@@ -35,7 +35,8 @@ export function scenaA(reg, t) {
   const A = st.sq[st.poss];
   let port = palla.chi == null ? -1 : A.inCampo.findIndex((g) => g.id === palla.chi);
   const bx = Math.min(CAMPO.L, Math.max(0, palla.x)), by = Math.min(CAMPO.W, Math.max(0, palla.y));
-  const { pA, pD, linea } = schieramenti({ sq: st.sq, poss: st.poss, port, palla: [bx, by], slancio: st.slancio });
+  const { pA, pD, linea, bu } = schieramenti({ sq: st.sq, poss: st.poss, port, palla: [bx, by], slancio: st.slancio });
+  const limite = Math.max(linea - 0.8, bu);   // fin dove puo' stare chi attacca senza essere in fuorigioco
 
   const giocatori = [];
   for (let lato = 0; lato < 2; lato++) {
@@ -51,7 +52,14 @@ export function scenaA(reg, t) {
   for (const s of reg.gesti) {
     if (s.t0 > t || s.t1 < t || s.id == null) continue;
     const g = giocatori.find((x) => x.id === s.id);
-    if (g && !g.haPalla) { g.x = s.x; g.y = s.y; g.gesto = true; }
+    if (!g || g.haPalla) continue;
+    let x = s.x;
+    // chi aspetta un passaggio resta in gioco finche' la palla non lascia il piede del compagno: detta il passaggio
+    // sulla linea e scatta solo dopo (il motore non fischia, quindi in fuorigioco non lo si deve vedere)
+    if (s.inGioco != null && t < s.inGioco && g.lato === st.poss) {
+      if (st.poss === 0) x = Math.min(x, limite); else x = Math.max(x, CAMPO.L - limite);
+    }
+    g.x = x; g.y = s.y; g.gesto = true;
   }
   return {
     t, tm: st.tm, poss: st.poss, slancio: st.slancio, gol: q0.gol, pos: q0.pos, palla, giocatori,

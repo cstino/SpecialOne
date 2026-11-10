@@ -65,10 +65,14 @@ function traccia(reg, q1, evs) {
       const aria = PER_ARIA.has(e.tipo) || e.lungo || d > 30;
       const volo = Math.min(Math.max(0.25, e.dur - 0.15), Math.max(0.25, d / (aria ? 17 : 15)));
       punto(reg, e.t, da[0], da[1], e.g);
-      punto(reg, e.t + e.dur - volo, da[0], da[1], null, aria ? Math.min(1, d / 42) : 0);
+      punto(reg, e.t + e.dur - volo, da[0], da[1], null, aria ? Math.min(1, d / 42) : 0);   // qui la palla lascia il piede
       punto(reg, e.t + e.dur, a[0], a[1], e.ok ? e.g2 : null);
-      G.push({ t0: e.t, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1] });
-      F.push({ tipo: 'passaggio', t0: e.t + e.dur - volo, t1: e.t + e.dur, da, a, l: e.l, ok: e.ok, filtrante: e.tipo === 'filtrante', g: e.g, g2: e.g2 });
+      // chi riceve va incontro alla palla, ma il motore lo considera in gioco quando il compagno calcia: fino a
+      // quell'istante (inGioco) la scena lo tiene al di qua della linea, poi scatta sul punto d'arrivo. Nel
+      // fuorigioco fischiato e' partito un secondo troppo presto, e si vede.
+      const parte = e.t + e.dur - volo;
+      G.push({ t0: e.t, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte });
+      F.push({ tipo: 'passaggio', t0: parte, t1: e.t + e.dur, da, a, l: e.l, ok: e.ok, filtrante: e.tipo === 'filtrante', come: e.tipo, fg: e.fg ? 1 : 0, g: e.g, g2: e.g2 });
       continue;
     }
     if (e.tipo === 'conduzione' || e.tipo === 'dribbling') {

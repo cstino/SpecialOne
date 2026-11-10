@@ -38,6 +38,17 @@ const dati = JSON.parse(readFileSync(new URL('../../motore-live/dati/squadre-pro
 const squadra = (s) => ({ ...s, slots: s.disposizione ?? MODULI[s.modulo] });
 const [casa, ospite] = dati.map(squadra);
 
+// Il fuorigioco che si vede. Di quanti metri un attaccante e' oltre il penultimo difendente, oltre la palla e
+// nella meta' campo avversaria (sopra zero = in fuorigioco). lato = chi attacca, le x sono quelle del campo.
+function oltreLaLinea(lato, x, xPalla, xAvversari) {
+  const u = (v) => (lato === 0 ? v : 105 - v);
+  const us = xAvversari.map(u).sort((a, b) => b - a);
+  return u(x) - Math.max(52.5, us[1] ?? 105, u(xPalla));
+}
+const SENZA_FUORIGIOCO = new Set(['rimessa', 'rinvio', 'angolo']);   // da qui il fuorigioco non esiste
+let passaggi = 0, fgScena = 0, fgScenaMax = 0, fischiati = 0, fischiatiOltre = 0;
+const fgPerTipo = {};
+
 let quadri = 0, punti = 0, indietro = 0, fuori = 0, salti = 0, veloci = 0, gesti = 0, effetti = 0;
 let durate = [], azioni = 0, secAzione = 0, velMinAzione = 99, velMaxFlusso = 0, golVisti = 0, golVeri = 0;
 const tipiSalto = {};
@@ -60,6 +71,16 @@ for (let i = 0; i < N; i++) {
   quadri += reg.quadri.length; punti += reg.palla.length; gesti += reg.gesti.length; effetti += reg.effetti.length;
   golVeri += p.gol[0] + p.gol[1];
   golVisti += reg.effetti.filter((f) => f.tipo === 'gol').length;
+  // nell'istante in cui la palla lascia il piede, chi la ricevera' deve stare in gioco (a meno che il motore fischi)
+  for (const f of reg.effetti) {
+    if (f.tipo !== 'passaggio' || SENZA_FUORIGIOCO.has(f.come)) continue;
+    const sc = scenaA(reg, f.t0 - 0.02), chi = sc.giocatori.find((g) => g.id === f.g2);
+    if (!chi) continue;
+    const m = oltreLaLinea(f.l, chi.x, sc.palla.x, sc.giocatori.filter((g) => g.lato !== f.l).map((g) => g.x));
+    if (f.fg) { fischiati++; if (m > 1.5) fischiatiOltre++; continue; }
+    passaggi++;
+    if (m > 0.3) { fgScena++; fgPerTipo[f.come] = (fgPerTipo[f.come] ?? 0) + 1; if (m > fgScenaMax) fgScenaMax = m; }
+  }
   const K = reg.palla;
   for (let j = 1; j < K.length; j++) {
     const a = K[j - 1], b = K[j], dt = b.t - a.t, d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -73,6 +94,8 @@ for (let i = 0; i < N; i++) {
 
 // ---- il disegno, fotogramma per fotogramma, su un canvas finto (telefono in verticale e schermo largo) ----
 let fotogrammi = 0, fuoriPosto = 0, corsaMax = 0, senzaPalla = 0, errori = 0;
+let passVisti = 0, fgVisti = 0, fgVistiMax = 0, compagniOltre = 0;
+const inVolo = [], ritardi = [];
 let visti = new Map();
 const corse = [];
 for (const [W, H] of [[390, 560], [1100, 620]]) {
@@ -89,11 +112,31 @@ for (const [W, H] of [[390, 560], [1100, 620]]) {
       if (iF < 0) iF = reg.effetti.length;
       for (let r = 0; r <= regia.durata; r += 1 / 30) {
         const t = tempoMotore(regia, r), seg = segmentoA(regia, r), sc = scenaA(reg, t);
+        const partiti = [];
+        // chi riceve arriva sul pallone? quanto e' lontano il suo disco dal punto d'arrivo quando la palla ci arriva
+        if (seg.tipo === 'azione') for (let j = inVolo.length - 1; j >= 0; j--) {
+          const f = inVolo[j];
+          if (f.t1 > t) continue;
+          inVolo.splice(j, 1);
+          const chi = campo.posti().get(f.g2);
+          if (chi && f.ok && t - f.t1 < 0.2) ritardi.push(Math.hypot(chi.x - f.a[0], chi.y - f.a[1]));
+        }
         try {
-          while (iF < reg.effetti.length && reg.effetti[iF].t0 <= t) campo.effetto(reg.effetti[iF++]);
+          while (iF < reg.effetti.length && reg.effetti[iF].t0 <= t) { const f = reg.effetti[iF++]; campo.effetto(f); if (f.tipo === 'passaggio') { partiti.push(f); inVolo.push(f); } }
           campo.disegna(sc, 1 / 30, { azione: seg.tipo === 'azione' || seg.tipo === 'festa', salto: r === 0, vel: (seg.t1 - seg.t0) / (seg.r1 - seg.r0) });
         } catch (e) { if (!errori++) console.log('ERRORE nel disegno:', e.stack); }
         fotogrammi++;
+        // il fuorigioco sui dischi come si vedono, nel fotogramma in cui la palla parte (nelle occasioni, dove si guarda)
+        if (seg.tipo === 'azione') for (const f of partiti) {
+          if (f.fg || SENZA_FUORIGIOCO.has(f.come)) continue;
+          const dischi = [...campo.posti().values()], xAvv = dischi.filter((q) => q.g.lato !== f.l).map((q) => q.x);
+          const chi = campo.posti().get(f.g2);
+          if (!chi) continue;
+          passVisti++;
+          const m = oltreLaLinea(f.l, chi.x, sc.palla.x, xAvv);
+          if (m > 1.5) { fgVisti++; if (m > fgVistiMax) fgVistiMax = m; }
+          for (const q of dischi) if (q.g.lato === f.l && q.g.id !== f.g2 && q.g.id !== f.g && oltreLaLinea(f.l, q.x, sc.palla.x, xAvv) > 1.5) compagniOltre++;
+        }
         // quanto corrono davvero i dischi sullo schermo, nelle occasioni: metri per secondo di partita
         if (seg.tipo === 'azione' && r > 0) {
           const v = (seg.t1 - seg.t0) / (seg.r1 - seg.r0);
@@ -120,6 +163,12 @@ console.log(`errori nel disegno      ${errori}`);
 console.log(`numeri non validi       ${nonValidi}`);
 console.log(`giocatori fuori posto   ${fuoriPosto}`);
 console.log(`palla senza posizione   ${senzaPalla}`);
+console.log(`fuorigioco non fischiati, quando parte il passaggio (deve dare 0):`);
+console.log(`  nei posti della scena   ${fgScena} su ${passaggi} passaggi${fgScena ? `  (fino a ${fgScenaMax.toFixed(1)} m oltre la linea; ${Object.entries(fgPerTipo).map(([k, v]) => `${k} ${v}`).join(', ')})` : ''}`);
+console.log(`  nei dischi disegnati    ${fgVisti} su ${passVisti} passaggi nelle occasioni${fgVisti ? `  (fino a ${fgVistiMax.toFixed(1)} m)` : ''};  altri compagni oltre la linea: ${compagniOltre}`);
+ritardi.sort((x, y) => x - y);
+console.log(`  chi riceve, all'arrivo della palla nelle occasioni, e' a ${ritardi.length ? `${ritardi[ritardi.length >> 1].toFixed(1)} m dal punto (mediana), 90% ${ritardi[Math.floor(0.9 * (ritardi.length - 1))].toFixed(1)}, 99% ${ritardi[Math.floor(0.99 * (ritardi.length - 1))].toFixed(1)}, oltre 5 m ${ritardi.filter((x) => x > 5).length} su ${ritardi.length}, massimo ${ritardi[ritardi.length - 1].toFixed(1)}` : '—'}`);
+console.log(`fuorigioco fischiati     ${fischiati}, di cui col giocatore visibilmente oltre la linea ${fischiatiOltre}`);
 corse.sort((x, y) => x - y);
 const pc = (q) => corse[Math.floor(q * (corse.length - 1))].toFixed(1);
 console.log(`corsa dei dischi nelle occasioni (m/s di partita): mediana ${pc(0.5)}, 90% ${pc(0.9)}, 99% ${pc(0.99)}, 99,9% ${pc(0.999)}, massimo ${pc(1)}`);
