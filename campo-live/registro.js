@@ -90,7 +90,7 @@ function traccia(reg, q1, evs) {
       punto(reg, e.t + attesa, da[0], da[1], null, e.testa ? 0.25 : 0.08);
       punto(reg, e.t + attesa + volo, a[0] + dentro, a[1], null);
       F.push({ tipo: 'tiro', t0: e.t + attesa, l: e.l, g: e.g, rigore: e.tipo === 'rigore' });
-      F.push({ tipo: 'esito', t0: e.t + attesa + volo, a: [a[0] + dentro, a[1]], l: e.l, g: e.g, g2: e.g2, esito: e.esito });
+      F.push({ tipo: 'esito', t0: e.t + attesa + volo, a: [a[0] + dentro, a[1]], l: e.l, g: e.g, g2: e.g2, esito: e.esito, rigore: e.tipo === 'rigore' });
       if (e.g2) G.push({ t0: e.t, t1: e.t + attesa + volo + 0.8, id: e.g2, x: a[0], y: a[1] });
       continue;
     }

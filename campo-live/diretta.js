@@ -15,7 +15,7 @@ import { creaCampo, cognome } from './campo2d.js';
 const SEC_INTERVALLO = 4;
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
 
-export function avviaDiretta(radice, squadre, stemmi = []) {
+export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
   const el = (sel) => radice.querySelector(sel);
   const campo = creaCampo(el('#campo'));
   let p, reg, regia, seme = 0, iTempo = 0, r = 0, iF = 0, iE = 0;
@@ -82,11 +82,7 @@ export function avviaDiretta(radice, squadre, stemmi = []) {
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`);
-      if (!muto) {
-        const g = el('#gol');
-        el('#golChi').textContent = nome(f.g); el('#golRis').textContent = `${squadre[0].sigla} ${gol[0]} – ${gol[1]} ${squadre[1].sigla}`;
-        g.className = `gol lato${f.l}`; void g.offsetWidth; g.classList.add('su');
-      }
+      if (!muto) cardGol(f);
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0));
       if (!muto) avviso('PARATA', 'freddo');
@@ -97,6 +93,25 @@ export function avviaDiretta(radice, squadre, stemmi = []) {
   }
 
   const minutoA = (t) => minutoDi(iTempo + 1, t - regia.da);
+
+  // La card del gol: la stessa della cronaca di oggi (testata, foto, cognome, risultato, squadra e minuto).
+  // Entra un attimo dopo che la palla e' in rete e dura quanto la festa della regia.
+  function cardGol(f) {
+    const chi = nome(f.g), img = el('#golFoto'), g = el('#gol');
+    el('#golFiligrana').textContent = chi; el('#golChi').textContent = chi;
+    el('#golIniziale').textContent = chi.charAt(0);
+    img.hidden = !foto[f.g]; el('#golIniziale').hidden = !!foto[f.g];
+    if (foto[f.g]) img.src = foto[f.g];
+    el('#golSigla0').textContent = squadre[0].sigla; el('#golSigla1').textContent = squadre[1].sigla;
+    el('#golSigla0').className = f.l === 0 ? 'segna' : ''; el('#golSigla1').className = f.l === 1 ? 'segna' : '';
+    el('#golNum0').textContent = String(gol[0]); el('#golNum1').textContent = String(gol[1]);
+    el('#golStemma').hidden = !stemmi[f.l];
+    if (stemmi[f.l]) el('#golStemma').src = stemmi[f.l];
+    el('#golSquadra').textContent = squadre[f.l].nome;
+    el('#golQuando').textContent = `${minutoA(f.t0)} · ${iTempo ? '2º tempo' : '1º tempo'}${f.rigore ? ' · su rigore' : ''}`;
+    g.style.setProperty('--durata', `${(3 / vel).toFixed(2)}s`);
+    g.classList.remove('su'); void g.offsetWidth; g.classList.add('su');   // fa ripartire l'animazione
+  }
 
   // Un evento del motore: conta per i numeri e, se e' importante, va in cronaca
   function evento(e, muto) {

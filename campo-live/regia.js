@@ -13,7 +13,7 @@ export const REGIA = {
   SEC_TEMPO: 150,        // secondi veri per ogni tempo
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera
   VEL_MEZZA: 4,          // i tiri fuori o murati
-  SEC_FESTA: 2.8,        // secondi veri dopo un gol, prima che si riparta
+  SEC_FESTA: 3.2,        // secondi veri dopo un gol, prima che si riparta
   PESO_MORTO: 0.2,       // un secondo a palla ferma dura un quinto di uno giocato
   PRIMA: 13,             // di quanti secondi di partita al massimo si torna indietro prima del tiro
   EVENTI_PRIMA: 5,       // ... e di quanti tocchi

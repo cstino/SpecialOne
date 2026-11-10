@@ -2,7 +2,8 @@
 //  PAGINA DI PROVA DEL CAMPO 2D — costruzione
 //
 //  Mette in un unico file HTML la pagina, il codice (motore + campo, impacchettati
-//  con rolldown, che arriva insieme a vite), le due squadre di prova e i loro stemmi.
+//  con rolldown, che arriva insieme a vite), le due squadre di prova, i loro stemmi
+//  e le foto dei giocatori (scaricate dall'archivio pubblico delle foto).
 //
 //  node campo-live/prova/costruisci.mjs /percorso/di/uscita.html
 // ============================================================
@@ -27,7 +28,8 @@ execFileSync(rolldown, [join(qui, 'avvio.js'), '--format', 'iife', '--platform',
 const codice = readFileSync(join(lavoro, 'codice.js'), 'utf8').replaceAll('</script', '<\\/script');
 
 // le squadre: gli slot vengono dalla disposizione salvata o, se manca, dal modulo
-const squadre = JSON.parse(readFileSync(join(radice, 'motore-live/dati/squadre-prova.json'), 'utf8')).map((s) => ({
+const origine = JSON.parse(readFileSync(join(radice, 'motore-live/dati/squadre-prova.json'), 'utf8'));
+const squadre = origine.map((s) => ({
   nome: s.nome, sigla: s.sigla, slots: s.disposizione ?? MODULI[s.modulo], titolari: s.titolari, panchina: s.panchina, stemma: s.stemma,
 }));
 
@@ -40,7 +42,18 @@ const stemmi = squadre.map((s) => {
   return `data:image/png;base64,${readFileSync(piccolo).toString('base64')}`;
 });
 
-const dati = JSON.stringify({ squadre, stemmi }).replaceAll('<', '\\u003c');
+// le foto dei giocatori (160x160, pochi KB l'una): servono alla card del gol
+const ARCHIVIO_FOTO = process.env.FOTO ?? 'https://db.specialonegame.com/storage/v1/object/public/player-photos/';
+const foto = {};
+await Promise.all(origine.flatMap((s) => [...s.titolari, ...s.panchina]).filter((g) => g.foto).map(async (g) => {
+  try {
+    const r = await fetch(ARCHIVIO_FOTO + g.foto);
+    if (!r.ok) return;
+    foto[g.id] = `data:${r.headers.get('content-type') ?? 'image/webp'};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+  } catch { /* senza foto la card mostra l'iniziale */ }
+}));
+
+const dati = JSON.stringify({ squadre, stemmi, foto }).replaceAll('<', '\\u003c');
 const pagina = readFileSync(join(qui, 'pagina.html'), 'utf8').replace('/*DATI*/', () => dati).replace('/*CODICE*/', () => codice);
 writeFileSync(uscita, pagina);
-console.log(`${uscita}: ${(pagina.length / 1024).toFixed(0)} KB (codice ${(codice.length / 1024).toFixed(0)} KB, dati ${(dati.length / 1024).toFixed(0)} KB)`);
+console.log(`${uscita}: ${(pagina.length / 1024).toFixed(0)} KB (codice ${(codice.length / 1024).toFixed(0)} KB, dati ${(dati.length / 1024).toFixed(0)} KB, foto ${Object.keys(foto).length})`);

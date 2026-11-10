@@ -2,4 +2,4 @@
 import { avviaDiretta } from '../diretta.js';
 
 const dati = JSON.parse(document.getElementById('dati').textContent);
-avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi);
+avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto);

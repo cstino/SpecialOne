@@ -1,12 +1,13 @@
 <!-- Senza doctype, head e body: li aggiunge chi pubblica la pagina (vedi costruisci.mjs) -->
 <title>Partita Live SpecialOne</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:ital,wght@0,600;0,700;1,700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap">
 <style>
   :root {
     color-scheme: dark;
     --fondo: #0a0812; --pannello: #14101f; --bordo: #2b2142; --testo: #f3eefc; --tenue: #9d92b8;
     --accento: #e29bff; --viola: #a66bff; --casa: #b78bff; --ospite: #ffbe55; --diretta: #ff4d6a;
+    --carattere-card: "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --carattere: "Barlow Condensed", "Aptos Narrow", "Avenir Next Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
@@ -41,19 +42,45 @@
   #possBarra { height: 100%; width: 50%; background: var(--casa); border-right: 2px solid var(--fondo); transition: width .5s ease; }
 
   /* ---------- campo ---------- */
-  .palco { position: relative; min-height: 0; overflow: hidden; }
+  .palco { position: relative; min-height: 0; overflow: hidden; container-type: size; }
   #campo { display: block; width: 100%; height: 100%; }
   .ritmo { position: absolute; top: 8px; right: 12px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--tenue); background: rgba(10, 8, 18, .6); padding: 2px 6px; border-radius: 3px; font-variant-numeric: tabular-nums; }
   .avviso { position: absolute; top: 14%; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 800; font-style: italic; letter-spacing: .1em; padding: 2px 16px;
     background: rgba(10, 8, 18, .78); border-bottom: 3px solid currentColor; opacity: 0; pointer-events: none; white-space: nowrap; }
   .avviso.freddo { color: #7df0ff; } .avviso.chiaro { color: #ffffff; } .avviso.giallo { color: #ffd23a; } .avviso.rosso { color: #ff5a6c; }
   .avviso.su { animation: avviso 1.4s ease-out both; }
-  .gol { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; opacity: 0; pointer-events: none; text-align: center; }
-  .gol.lato0 { color: var(--casa); } .gol.lato1 { color: var(--ospite); }
-  .golTitolo { font-size: clamp(84px, 30vw, 170px); font-weight: 900; font-style: italic; line-height: .85; letter-spacing: .02em; text-shadow: 0 0 34px currentColor, 0 6px 0 rgba(10, 8, 18, .85); }
-  #golChi { font-size: 30px; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: .06em; background: rgba(10, 8, 18, .82); padding: 0 14px; }
-  #golRis { font-size: 18px; font-weight: 700; color: #fff; background: rgba(10, 8, 18, .82); padding: 0 12px; font-variant-numeric: tabular-nums; }
-  .gol.su { animation: gol 2.7s cubic-bezier(.2, .9, .25, 1) both; }
+  /* La card del gol: gli stessi pezzi della card della cronaca (testata, foto, cognome, risultato, squadra).
+     Le misure seguono l'altezza del campo (cqh) e i tempi la durata della festa (--durata). */
+  .gol { --durata: 3s; position: absolute; inset: 0; display: grid; place-items: center; padding: 12px 16px; background: rgba(6, 4, 12, .6); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); opacity: 0; pointer-events: none; }
+  .gol.su { animation: golSfondo var(--durata) linear both; }
+  .golCard { --acc: #34e0a1; position: relative; display: grid; justify-items: center; gap: clamp(6px, 2.2cqh, 12px); width: min(100%, 320px); padding: 0 16px clamp(10px, 3cqh, 18px); overflow: hidden;
+    border: 1px solid rgba(52, 224, 161, .5); border-radius: 24px; background: linear-gradient(165deg, rgba(20, 92, 70, .88), rgba(12, 10, 24, .97) 62%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); text-align: center; font-family: var(--carattere-card); }
+  .golCard > * { position: relative; z-index: 1; }
+  .golCard > .golFiligrana { position: absolute; z-index: 0; left: 50%; top: 47%; color: transparent; font: 700 italic clamp(64px, 22cqh, 120px)/1 var(--carattere-card); letter-spacing: .02em; text-transform: uppercase;
+    white-space: nowrap; -webkit-text-stroke: 1px rgba(52, 224, 161, .18); transform: translate(-50%, -50%) skewX(-8deg); }
+  .golTesta { display: grid; place-items: center; width: calc(100% + 36px); margin: -10px -18px clamp(2px, 1cqh, 8px); padding: clamp(18px, 5cqh, 26px) 0 clamp(8px, 2.6cqh, 14px);
+    background: linear-gradient(90deg, #1fb57c, #34e0a1 30%, #34e0a1 70%, #1fb57c); transform: skewY(-4deg); transform-origin: left; }
+  .golTesta strong { color: #fff; font: 700 italic clamp(34px, 10.5cqh, 56px)/1 var(--carattere-card); letter-spacing: .03em; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 24px rgba(0, 0, 0, .35); transform: skewX(-8deg); }
+  .golFoto { display: grid; place-items: center; width: clamp(84px, 25cqh, 132px); aspect-ratio: 1; padding: 4px; border-radius: 50%; background: conic-gradient(from 0deg, var(--acc), #6f3bff, var(--acc)); box-shadow: 0 0 34px rgba(52, 224, 161, .45); }
+  .golFoto > img, .golFoto > span { display: block; width: 100%; height: 100%; border-radius: 50%; background: #1d1430; }
+  .golFoto > img { object-fit: cover; object-position: 50% 15%; }
+  .golFoto > span { display: grid; place-items: center; color: rgba(255, 255, 255, .5); font: 700 44px/1 var(--carattere-card); }
+  .golNome { max-width: 100%; color: #fff; font: 700 clamp(26px, 8cqh, 44px)/1 var(--carattere-card); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .golRisultato { display: flex; align-items: center; gap: 14px; color: rgba(255, 255, 255, .55); font-size: 13px; font-weight: 700; letter-spacing: .14em; }
+  .golRisultato > .segna { color: #7dffc9; }
+  .golRisultato b { color: #fff; font: 700 clamp(26px, 7.5cqh, 38px)/1 var(--carattere-card); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+  .golRisultato b i { margin: 0 .1em; color: rgba(255, 255, 255, .3); font-style: normal; }
+  .golSquadra { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; width: 100%; padding-top: clamp(6px, 2cqh, 12px); border-top: 1px solid rgba(255, 255, 255, .1); color: #fff; font-size: 13px; font-weight: 700; }
+  .golSquadra img { width: 26px; height: 26px; object-fit: contain; }
+  .golSquadra em { flex-basis: 100%; color: rgba(255, 255, 255, .55); font-size: 11.5px; font-style: normal; font-weight: 600; }
+  .gol.su .golCard { animation: golCard calc(var(--durata) * .17) calc(var(--durata) * .1) cubic-bezier(.2, .8, .2, 1) both; }
+  .gol.su .golTesta { animation: golTesta calc(var(--durata) * .15) calc(var(--durata) * .12) cubic-bezier(.2, .9, .25, 1.2) both; }
+  .gol.su .golTesta strong { animation: golScritta calc(var(--durata) * .23) calc(var(--durata) * .15) cubic-bezier(.2, .9, .25, 1.25) both; }
+  .gol.su .golFoto { animation: golEntra calc(var(--durata) * .13) calc(var(--durata) * .2) cubic-bezier(.2, .8, .2, 1.3) both; }
+  .gol.su .golNome { animation: golEntra calc(var(--durata) * .12) calc(var(--durata) * .25) ease-out both; }
+  .gol.su .golRisultato { animation: golEntra calc(var(--durata) * .12) calc(var(--durata) * .3) ease-out both; }
+  .gol.su .golSquadra { animation: golEntra calc(var(--durata) * .12) calc(var(--durata) * .33) ease-out both; }
   .sipario { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px;
     background: rgba(10, 8, 18, .8); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
   #siparioTitolo { font-size: 15px; font-weight: 700; letter-spacing: .3em; color: var(--accento); }
@@ -91,7 +118,11 @@
   @keyframes batte { 50% { opacity: .25; } }
   @keyframes entra { from { opacity: 0; transform: translateY(-6px); } }
   @keyframes avviso { 0% { opacity: 0; transform: translateX(-50%) scale(.7); } 12% { opacity: 1; transform: translateX(-50%) scale(1.06); } 22% { transform: translateX(-50%) scale(1); } 78% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
-  @keyframes gol { 0% { opacity: 0; transform: scale(.5) rotate(-4deg); } 10% { opacity: 1; transform: scale(1.12) rotate(-2deg); } 18% { transform: scale(1) rotate(-2deg); } 82% { opacity: 1; transform: scale(1.03) rotate(-2deg); } 100% { opacity: 0; transform: scale(1.08) rotate(-2deg); } }
+  @keyframes golSfondo { 0%, 8% { opacity: 0; } 15%, 90% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes golCard { from { opacity: 0; transform: translateY(24px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes golTesta { from { opacity: 0; transform: skewY(-4deg) scaleX(0); } to { opacity: 1; transform: skewY(-4deg) scaleX(1); } }
+  @keyframes golScritta { 0% { opacity: 0; transform: skewX(-8deg) scale(2.2); } 60% { opacity: 1; transform: skewX(-8deg) scale(.95); } 100% { opacity: 1; transform: skewX(-8deg) scale(1); } }
+  @keyframes golEntra { from { opacity: 0; transform: translateY(12px) scale(.92); } to { opacity: 1; transform: none; } }
 
   @media (min-width: 900px) {
     #diretta { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr); }
@@ -103,7 +134,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .stato.diretta::before, .cronaca li.nuova { animation: none; }
-    .gol.su { animation: sfuma 2.7s linear both; } .avviso.su { animation: sfumaAvviso 1.4s linear both; }
+    .gol.su { animation: sfuma var(--durata) linear both; } .gol.su .golCard, .gol.su .golCard * { animation: none; } .avviso.su { animation: sfumaAvviso 1.4s linear both; }
     #possBarra { transition: none; }
   }
   @keyframes sfuma { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
@@ -124,7 +155,16 @@
     <canvas id="campo" aria-label="Campo di gioco in diretta"></canvas>
     <div id="ritmo" class="ritmo"></div>
     <div id="avviso" class="avviso" aria-hidden="true"></div>
-    <div id="gol" class="gol" aria-hidden="true"><span class="golTitolo">GOL</span><span id="golChi"></span><span id="golRis"></span></div>
+    <div id="gol" class="gol" aria-hidden="true">
+      <div class="golCard">
+        <span id="golFiligrana" class="golFiligrana"></span>
+        <div class="golTesta"><strong>GOOOL!</strong></div>
+        <div class="golFoto"><img id="golFoto" alt="" hidden><span id="golIniziale"></span></div>
+        <strong id="golChi" class="golNome"></strong>
+        <div class="golRisultato"><span id="golSigla0"></span><b><span id="golNum0"></span><i>–</i><span id="golNum1"></span></b><span id="golSigla1"></span></div>
+        <div class="golSquadra"><img id="golStemma" alt="" hidden><span id="golSquadra"></span><em id="golQuando"></em></div>
+      </div>
+    </div>
     <div id="sipario" class="sipario" hidden>
       <div id="siparioTitolo"></div>
       <div id="siparioRis"></div>
