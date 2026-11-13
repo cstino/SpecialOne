@@ -14,7 +14,7 @@ export const PILOTA = {
   MINUTI_FINESTRE: [58, 68, 78],   // da che minuto si apre ciascuna finestra (piu' lo scarto della squadra)
   SCARTO_OVR: 7,                   // chi entra puo' valere al massimo tanti punti in meno di chi esce
   FATICA_MINIMA: 0.30,             // sotto questa stanchezza non si cambia nessuno
-  MENTALITA: false,                // si sbilancia se perde nel finale, si copre se vince: da accendere dopo la misura
+  MENTALITA: true,                 // si sbilancia se perde nel finale, si copre se vince (acceso il 14/11/2026, dopo la ritaratura)
 };
 
 // Chi ha piu' bisogno di uscire: i piu' stanchi, e fra pari chi e' ammonito

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 const R = '/Users/cristianobraccili/SpecialOne-s4/';
 const { creaPartita, avanza } = await import(R + 'motore-live/motore.js');
 const { MODULI } = await import(R + 'engine/config.js');
+if (process.env.CFG) Object.assign((await import(R + 'motore-live/base.js')).CFG, JSON.parse(process.env.CFG));   // per provare una taratura senza toccare il motore
 const dati = JSON.parse(readFileSync(R + 'motore-live/dati/squadre-prova.json'));
 const sq = dati.map((s) => ({ ...s, slots: s.disposizione ?? MODULI[s.modulo] }));
 const N = Number(process.argv[2] ?? 60);

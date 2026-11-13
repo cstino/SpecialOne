@@ -107,7 +107,7 @@ function quadro(p) {
 // ------------------------------------------------------------
 function passaggio(p, k, o = {}) {
   const { L, A, D, c, bu, bv, pA, pD } = k;
-  const spinta = Math.max(0.2, 1 + (A.tattica.mentalita < 0 ? 0.15 : 0.3) * A.tattica.mentalita + 1.5 * p.slancio + ((c.a.mentality_vision ?? 60) - 60) / 80);
+  const spinta = Math.max(0.2, 1 + (A.tattica.mentalita < 0 ? 0.15 : CFG.MENT_SPINTA) * A.tattica.mentalita + 1.5 * p.slancio + ((c.a.mentality_vision ?? 60) - 60) / 80);
   const pesi = pA.map((q, i) => {
     if (i === p.port) return 0;
     const g = A.inCampo[i];
@@ -253,7 +253,7 @@ function azione(p) {
     const ang = clamp(1 - (Math.abs(bv - 34) - 9) / 26, 0.2, 1);
     const pTiro = CFG.P_TIRO * Math.exp(-dPorta / CFG.DIST_TIRO) * ang
       * (0.55 + (voto(c, dPorta > 20 ? 'lungo' : 'conclusione') - p.liv) / 140)
-      * (1 + 0.08 * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio);
+      * (1 + CFG.MENT_TIRO * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio);
     if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr });
   }
 

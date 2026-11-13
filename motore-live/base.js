@@ -36,7 +36,7 @@ export const CFG = {
   RAGGIO_PRESSIONE: 8,       // metri: quanto conta un avversario in base alla distanza
   INT_RIF: 1.0,              // affollamento "normale" intorno alla palla
   PESO_INT: 9,               // punti in piu' per chi difende quando la zona e' affollata
-  BONUS_PRESSING: 3,         // punti del pressing alto nella meta' campo avversaria
+  BONUS_PRESSING: 4.5,         // punti del pressing alto nella meta' campo avversaria
   PESO_SLANCIO: 12,          // punti in meno per chi difende mentre l'avversario riparte
   CORSA: 0.5,                // chi porta palla e' disturbato per meta' dal mestiere di chi difende e per meta' dalla sua corsa (vedi PESI.corsa)
 
@@ -71,7 +71,7 @@ export const CFG = {
   MALUS_BARRIERA: 8,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
-  VANTAGGIO_PORTIERE: 5,     // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
+  VANTAGGIO_PORTIERE: 6.5,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
   PORTIERE_RIF: 75,          // voto di parata del portiere tipico in una partita di livello LIVELLO_RIF
   PESO_PORTIERE: 0.5,        // quanto conta lo scarto del portiere da quel riferimento (1 = tutto, com'era fino al 13/11)
 
@@ -89,6 +89,8 @@ export const CFG = {
   // --- ripartenza ---
   SLANCIO_UOMINI: 0.8,
   SLANCIO_SPAZIO: 0.6,
+  MENT_SPINTA: 0.5,          // quanto la mentalita' offensiva spinge in avanti la giocata (per ogni gradino)
+  MENT_TIRO: 0.16,           // e quanto fa tirare di piu'
   SLANCIO_MENTALITA: 0.08,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
   SLANCIO_SGANCIATI: 0.002,  // lo stesso per i singoli, per ogni metro di cui giocano piu' su del loro posto (ruoli.js). E' poco perche' chi
                              // sale si conta gia' fra gli uomini tagliati fuori: a 0,006 lo si pagava due volte
