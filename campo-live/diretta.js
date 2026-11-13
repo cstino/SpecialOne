@@ -6,17 +6,41 @@
 //  motore tutto in una volta e poi mostrato in due minuti e mezzo.
 // ============================================================
 
-import { creaPartita } from '../motore-live/motore.js';
-import { creaRegistro, registraTempo } from './registro.js';
+import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
+import { creaRegistro, registraAzione } from './registro.js';
 import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita } from './regia.js';
 import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
+import { scegliDivise, coloriPedine } from './divise.js';
 
-const SEC_INTERVALLO = 4;
+const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
 
-export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
+export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [], suoni = {}, loghi = [], casiDivise = [], frasi = []) {
   const el = (sel) => radice.querySelector(sel);
+  // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
+  // l'audio e' stato acceso con un tocco: il browser non lascia suonare niente prima di un gesto
+  const esultanza = suoni.golCasa && typeof Audio === 'function' ? new Audio(suoni.golCasa) : null;
+  let audio = false;
+  // il tifo in sottofondo: due lettori dello stesso suono sfasati di due secondi, come nella cronaca di oggi
+  // (src/lib/sottofondoStadio.ts): il file entra ed esce in dissolvenza, quindi il giro non ha stacchi
+  const tifo = suoni.tifo && typeof Audio === 'function' ? [new Audio(suoni.tifo), new Audio(suoni.tifo)] : null;
+  let tifoAttivo = 0;
+  if (tifo) for (const [i, l] of tifo.entries()) {
+    l.preload = 'auto';
+    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].currentTime = 0; tifo[tifoAttivo].play().catch(() => {}); } };
+    l.addEventListener('timeupdate', avanza); l.addEventListener('ended', avanza);
+  }
+  const accendiTifo = (si) => { if (!tifo) return; if (si) tifo[tifoAttivo].play().catch(() => {}); else for (const l of tifo) l.pause(); };
+  const suonaEsultanza = () => { if (esultanza && audio) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); } };
+  for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
+    audio = !audio; b.setAttribute('aria-pressed', String(audio)); b.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio';
+    accendiTifo(audio);
+    if (!esultanza) return;
+    if (audio) { esultanza.muted = true; esultanza.play().then(() => { esultanza.pause(); esultanza.currentTime = 0; esultanza.muted = false; }).catch(() => { esultanza.muted = false; }); }
+    else esultanza.pause();
+  });
+  for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', 'true'); c.textContent = 'Audio acceso'; } accendiTifo(true); suonaEsultanza(); });
   const campo = creaCampo(el('#campo'));
   let p, reg, regia, seme = 0, iTempo = 0, r = 0, iF = 0, iE = 0;
   let fase = 'gioco', pausa = false, vel = 1, attesa = 0, salto = true, ultimo = 0;
@@ -35,10 +59,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
   });
 
   function nuova(nuovoSeme) {
-    seme = nuovoSeme;
-    p = creaPartita(squadre[0], squadre[1], { seme });
-    reg = creaRegistro(p);
-    campo.usaGiocatori(reg.giocatori); campo.azzera();
+    seme = nuovoSeme; ordini = []; ultimaTattica = -1e9; azzeraArbitro();
+    rigiocaFino(0); scriviGuida();
+    campo.azzera();
     iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; iF = 0; iE = 0;
     iniziaTempo();
     el('#sipario').hidden = true; el('#gol').classList.remove('su'); el('#avviso').classList.remove('su');
@@ -46,9 +69,79 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
     cronaca("Calcio d'inizio", '');
   }
 
-  function iniziaTempo() {
-    registraTempo(reg);
+  // ---- gli ordini dell'allenatore (sostituzioni e tattica) ----
+  // Ogni ordine si ricorda col secondo di partita in cui e' stato dato. A ogni ordine la partita si rigioca da capo
+  // con lo stesso seme e tutti gli ordini dati finora: quello che si e' gia' visto resta identico (verificato su 40
+  // partite), cambia solo il seguito. Rigiocare una partita intera costa qualche decina di millisecondi.
+  // Chi guarda ha la squadra di casa. Finche' non da' ordini la guida il secondo (il pilota automatico), come per chi
+  // non e' collegato; al primo ordine passa a guidare lui, e puo' ridare la squadra al secondo quando vuole. Il
+  // passaggio e' un ordine come gli altri ({ tipo: 'pilota', attivo }), cosi' rigiocando la partita torna tutto uguale.
+  let ordini = [], ultimaTattica = -1e9;
+  const SEC_FRA_TATTICHE = 15;   // secondi veri fra un ordine tattico e il successivo
+  // ---- le frasi veloci e la pazienza dell'arbitro (diario Season 4, §5) ----
+  // Ogni frase muove la barra della pazienza: sale subito, scende piano da sola. Sopra la prima soglia l'arbitro
+  // ammonisce l'allenatore; se la barra resta nella zona rossa per qualche secondo lo espelle: fuori dalla live, e la
+  // squadra torna al secondo. Le frasi non toccano mai la partita. In questa prova la barra la tiene la pagina; nel
+  // gioco vero la terra' il server. I numeri sono una prima taratura.
+  const ARBITRO = { attesa: 5, giallo: 60, rosso: 80, secRosso: 10, calo: 0.5, calma: 0.5 };
+  const arb = { paz: 0, ammonito: false, inRosso: 0, espulso: false, ultima: -1e9, carattere: 1 };
+  const umoreArbitro = () => (arb.espulso ? 'Ti ha espulso' : arb.paz >= ARBITRO.rosso ? 'Sta per cacciarti' : arb.ammonito ? 'Ti ha ammonito: ti tiene d\u2019occhio' : arb.paz >= 30 ? 'Infastidito' : 'Tranquillo');
+  const tipoArbitro = () => (arb.carattere <= 0.9 ? 'permissivo' : arb.carattere >= 1.2 ? 'permaloso' : 'nella norma');
+  function scriviArbitro() {
+    for (const x of radice.ownerDocument?.querySelectorAll?.('[data-paz]') ?? []) { x.style.width = `${arb.paz.toFixed(0)}%`; x.dataset.zona = arb.paz >= ARBITRO.rosso ? 'rossa' : arb.paz >= ARBITRO.giallo ? 'gialla' : 'verde'; }
+    for (const x of radice.ownerDocument?.querySelectorAll?.('[data-umore]') ?? []) x.textContent = umoreArbitro();
+  }
+  function azzeraArbitro() {
+    Object.assign(arb, { paz: 0, ammonito: false, inRosso: 0, espulso: false, ultima: -1e9, carattere: 0.8 + (Math.abs(seme) % 6) / 10 });
+    const e = radice.querySelector('#espulso'); if (e) e.hidden = true;
+    for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = false;
+    radice.querySelector('#fumetti')?.replaceChildren();
+    scriviArbitro();
+  }
+  const inGara = () => squadre;
+  const inCoda = (q) => { const coda = [...ordini].sort((a, b) => a.t - b.t); let k = 0; return () => { while (k < coda.length && coda[k].t <= q.t) { const o = coda[k++]; if (o.ordine.tipo === 'pilota') q.sq[o.lato].pilota = o.ordine.attivo; else ordina(q, o.lato, o.ordine); } }; };
+  const guidoIo = () => { const u = [...ordini].filter((o) => o.ordine.tipo === 'pilota').pop(); return u ? !u.ordine.attivo : false; };
+  function rigiocaFino(finoTempo) {
+    const due = inGara();
+    p = creaPartita(due[0], due[1], { seme }); reg = creaRegistro(p);
+    const applica = inCoda(p);
+    for (let tm = 0; tm <= finoTempo; tm++) { const n = reg.tempi.length; let va = true; while (va && reg.tempi.length === n) { applica(); va = registraAzione(reg); } }
     reg.effetti.sort((a, b) => a.t0 - b.t0);
+    campo.usaGiocatori(reg.giocatori);
+  }
+  // la partita com'e' in questo momento (chi e' in campo, stanchezza, cambi fatti): serve al pannello degli ordini
+  function statoOra() {
+    const due = inGara(), q = creaPartita(due[0], due[1], { seme }), applica = inCoda(q), t = oraDiGioco();
+    while (!q.finita && q.t < t) { applica(); unaAzione(q); }
+    applica();   // anche gli ordini dati proprio adesso (o all'intervallo), che aspettano la prossima azione
+    return q;
+  }
+  const oraDiGioco = () => (fase === 'gioco' ? tempoMotore(regia, r) : fase === 'intervallo' ? reg.tempi[0].a - 0.001 : regia.a);
+  function ordina0(o) {
+    if (fase === 'fine') return false;
+    const t = oraDiGioco();
+    if (o.tipo !== 'pilota' && !guidoIo()) ordini.push({ t, lato: 0, ordine: { tipo: 'pilota', attivo: false } });   // al primo ordine si prende la squadra
+    ordini.push({ t, lato: 0, ordine: o });
+    scriviGuida();
+    if (fase === 'gioco') {
+      rigiocaFino(iTempo); regia = creaRegia(reg, iTempo);
+      // si riprende dallo stesso istante di partita: nella regia nuova puo' cadere in un altro punto del tempo vero
+      const s = regia.segmenti.find((x) => x.t0 <= t && t < x.t1) ?? regia.segmenti[regia.segmenti.length - 1];
+      r = s.r0 + (s.r1 - s.r0) * Math.min(1, Math.max(0, (t - s.t0) / Math.max(1e-9, s.t1 - s.t0)));
+    }
+    return true;
+  }
+
+  function scriviGuida() {
+    const s = radice.querySelector('#guida'); if (!s) return;
+    const io = guidoIo();
+    s.querySelector('span').textContent = io ? 'Guidi tu: il secondo non fa pi\u00f9 cambi n\u00e9 tattica.' : 'Guida il secondo: fa lui i cambi. Al tuo primo ordine la squadra passa a te.';
+    s.querySelector('button').hidden = !io;
+  }
+  radice.querySelector('#guida button')?.addEventListener('click', () => { if (guidoIo() && ordina0({ tipo: 'pilota', attivo: true })) avviso('TORNA IL SECONDO', 'chiaro'); });
+
+  function iniziaTempo() {
+    rigiocaFino(iTempo);
     regia = creaRegia(reg, iTempo);
     r = 0; fase = 'gioco'; salto = true;
   }
@@ -82,34 +175,53 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`);
-      if (!muto) cardGol(f);
+      if (!muto) { card(f, 'gol'); if (f.l === 0) suonaEsultanza(); }
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0));
-      if (!muto) avviso('PARATA', 'freddo');
+      if (!muto) card(f, 'parata');
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)}`, minutoA(f.t0), 'forte');
-      if (!muto) avviso('PALO', 'chiaro');
+      if (!muto) card(f, 'palo');
+    } else if (f.esito === 'fuori') {
+      if (!muto) card(f, 'fuori');
     }
   }
 
   const minutoA = (t) => minutoDi(iTempo + 1, t - regia.da);
 
-  // La card del gol: la stessa della cronaca di oggi (testata, foto, cognome, risultato, squadra e minuto).
-  // Entra un attimo dopo che la palla e' in rete e dura quanto la festa della regia.
-  function cardGol(f) {
-    const chi = nome(f.g), img = el('#golFoto'), g = el('#gol');
+  // Le card degli esiti: la stessa della cronaca di oggi (testata, foto, cognome, squadra e minuto), verde sul gol
+  // (col risultato), rossa sulla parata (in foto il portiere), ambra sul palo, grigia sul tiro fuori (con una riga
+  // che dice com'e' andata). Entra un attimo dopo l'esito; quella del gol dura quanto la festa della regia.
+  const CARD = {
+    gol: { titolo: 'GOOOL!', durata: 3 },
+    parata: { titolo: 'PARATA!', durata: 2 },
+    palo: { titolo: 'PALO!', durata: 2 },
+    fuori: { titolo: 'FUORI!', durata: 1.7 },
+  };
+  function card(f, tipo) {
+    const chiId = tipo === 'parata' && f.g2 ? f.g2 : f.g, lato = chiId === f.g ? f.l : 1 - f.l;
+    const chi = nome(chiId), img = el('#golFoto'), g = el('#gol'), eGol = tipo === 'gol';
+    el('#golCard').className = `golCard ${tipo}`;
+    el('#golTitolo').textContent = CARD[tipo].titolo;
     el('#golFiligrana').textContent = chi; el('#golChi').textContent = chi;
     el('#golIniziale').textContent = chi.charAt(0);
-    img.hidden = !foto[f.g]; el('#golIniziale').hidden = !!foto[f.g];
-    if (foto[f.g]) img.src = foto[f.g];
-    el('#golSigla0').textContent = squadre[0].sigla; el('#golSigla1').textContent = squadre[1].sigla;
-    el('#golSigla0').className = f.l === 0 ? 'segna' : ''; el('#golSigla1').className = f.l === 1 ? 'segna' : '';
-    el('#golNum0').textContent = String(gol[0]); el('#golNum1').textContent = String(gol[1]);
-    el('#golStemma').hidden = !stemmi[f.l];
-    if (stemmi[f.l]) el('#golStemma').src = stemmi[f.l];
-    el('#golSquadra').textContent = squadre[f.l].nome;
-    el('#golQuando').textContent = `${minutoA(f.t0)} · ${iTempo ? '2º tempo' : '1º tempo'}${f.rigore ? ' · su rigore' : ''}`;
-    g.style.setProperty('--durata', `${(3 / vel).toFixed(2)}s`);
+    img.hidden = !foto[chiId]; el('#golIniziale').hidden = !!foto[chiId];
+    if (foto[chiId]) img.src = foto[chiId];
+    el('#golRisultato').hidden = !eGol; el('#golFrase').hidden = eGol;
+    if (eGol) {
+      el('#golSigla0').textContent = squadre[0].sigla; el('#golSigla1').textContent = squadre[1].sigla;
+      el('#golSigla0').className = f.l === 0 ? 'segna' : ''; el('#golSigla1').className = f.l === 1 ? 'segna' : '';
+      el('#golNum0').textContent = String(gol[0]); el('#golNum1').textContent = String(gol[1]);
+    } else {
+      const tiro = f.rigore ? 'Rigore' : 'Tiro';
+      el('#golFrase').textContent = tipo === 'parata' ? `${f.rigore ? 'Rigore parato a' : 'Dice di no a'} ${nome(f.g)}`
+        : tipo === 'palo' ? `${tiro} sul legno, ${squadre[1 - f.l].sigla} si salva` : `${tiro} che non trova la porta`;
+    }
+    el('#golStemma').hidden = !stemmi[lato];
+    if (stemmi[lato]) el('#golStemma').src = stemmi[lato];
+    el('#golSquadra').textContent = squadre[lato].nome;
+    el('#golQuando').textContent = `${minutoA(f.t0)} · ${iTempo ? '2º tempo' : '1º tempo'}${eGol && f.rigore ? ' · su rigore' : ''}`;
+    g.style.setProperty('--durata', `${(CARD[tipo].durata / vel).toFixed(2)}s`);
     g.classList.remove('su'); void g.offsetWidth; g.classList.add('su');   // fa ripartire l'animazione
   }
 
@@ -125,12 +237,27 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo');
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso'); if (!muto) avviso('ROSSO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m);
+    else if (e.tipo === 'tattica' && l === 0) cronaca(`${sq} cambia tattica`, m);
   }
 
   function sipario(titolo, finale) {
     el('#siparioTitolo').textContent = titolo;
-    el('#siparioRis').textContent = `${squadre[0].sigla} ${gol[0]} – ${gol[1]} ${squadre[1].sigla}`;
-    el('#siparioMarcatori').textContent = finale || gol[0] + gol[1] ? [marcatori[0].join(', '), marcatori[1].join(', ')].filter(Boolean).join('  ·  ') : '';
+    // ogni squadra dalla sua parte: stemma, nome, gol e sotto i suoi marcatori (chi ne ha fatti due sta su una riga sola)
+    for (const l of [0, 1]) {
+      el(`#sipNome${l}`).textContent = squadre[l].nome; el(`#sipGol${l}`).textContent = String(gol[l]);
+      const st = el(`#sipStemma${l}`); st.hidden = !stemmi[l]; if (stemmi[l]) st.src = stemmi[l];
+      const per = new Map(); for (const m of marcatori[l]) { const k = m.lastIndexOf(' '); per.set(m.slice(0, k), [...(per.get(m.slice(0, k)) ?? []), m.slice(k + 1)]); }
+      const ul = el(`#sipMarc${l}`); ul.textContent = '';
+      for (const [chi, minuti] of per) { const li = document.createElement('li'), s = document.createElement('span'); li.textContent = chi + ' '; s.textContent = minuti.join(', '); li.append(s); ul.append(li); }
+    }
+    el('#sipMarc').hidden = gol[0] + gol[1] === 0;
+    const voci = [['Tiri', num.tiri], ['In porta', num.porta], ['Possesso', [parseInt(el('#poss0').textContent, 10) || 50, parseInt(el('#poss1').textContent, 10) || 50], '%']];
+    const box = el('#sipNumeri'); box.textContent = '';
+    for (const [nome, [a, b], unita = ''] of voci) {
+      const r = document.createElement('div'); r.className = 'sipRiga';
+      r.innerHTML = `<b>${a}${unita}</b><div><small>${nome}</small><em><i style="width:${a + b ? Math.round(100 * a / (a + b)) : 50}%"></i></em></div><b>${b}${unita}</b>`;
+      box.append(r);
+    }
     el('#siparioTasti').hidden = !finale;
     el('#sipario').hidden = false;
   }
@@ -155,15 +282,15 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
     if (fase === 'gioco' && r >= regia.durata) {
       r = regia.durata;
       passa(regia.a, salto);
-      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('INTERVALLO', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a)); sipario('FINALE', true); }
+      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a)); sipario('Finale', true); }
     }
     const t = fase === 'gioco' ? tempoMotore(regia, r) : regia.a;
     const seg = segmentoA(regia, Math.min(r, regia.durata - 1e-6));
     if (fase === 'gioco') passa(t, salto);
     const sc = scenaA(reg, t);
     const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
-    campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel });
+    campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel, fermo: fase !== 'gioco' });
     salto = false;
 
     scrivi('#ris0', String(gol[0])); scrivi('#ris1', String(gol[1]));
@@ -180,6 +307,153 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
     while (iE < reg.eventi.length && reg.eventi[iE].t <= t) evento(reg.eventi[iE++], muto);
   }
 
+  // ---- il pannello degli ordini: sostituzioni e tattica ----
+  const nelDoc = (s) => (typeof document !== 'undefined' ? document.querySelector(s) : null);
+  const foglio = nelDoc('#foglio');
+  if (foglio) {
+    const TATTICA = [
+      ['mentalita', 'Mentalità', [[-1, 'Difensiva'], [0, 'Equilibrata'], [1, 'Offensiva'], [2, 'Tutti avanti']]],
+      ['pressing', 'Pressing', [[-1, 'Basso'], [0, 'Medio'], [1, 'Alto']]],
+      ['linea', 'Linea difensiva', [[-1, 'Bassa'], [0, 'Media'], [1, 'Alta']]],
+    ];
+    const RUOLO = { GK: 'POR', DEF: 'DIF', MID: 'CEN', ATT: 'ATT' };
+    let scelta = { esce: null, entra: null, tattica: null }, quale = null, vista = 'squadre', latoAnalisi = 0;
+    const VERSO = { avversario: 'All\u2019avversario', arbitro: 'All\u2019arbitro', giocatori: 'Ai tuoi', tutti: 'A tutti' };
+    const RARITA = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' };
+    const pc = (a, b) => (b ? Math.round((100 * a) / b) : 0);
+    // il fumetto della frase, sopra il campo: resta quanto basta per leggerlo
+    function fumetto(f) {
+      const casa = radice.querySelector('#fumetti'); if (!casa) return;
+      const d = document.createElement('div'); d.className = 'fumetto'; d.style.setProperty('--col', RARITA[f.rarita] ?? '#b78bff');
+      const a = document.createElement('small'); a.textContent = `${squadre[0].sigla} \u00b7 ${VERSO[f.verso] ?? ''}`.toLowerCase().replace(squadre[0].sigla.toLowerCase(), squadre[0].sigla);
+      const b = document.createElement('b'); b.textContent = f.nome;
+      d.append(a, b); casa.replaceChildren(d);
+      setTimeout(() => { if (d.isConnected) d.remove(); }, 2800);
+    }
+    function espelli() {
+      arb.espulso = true; arb.paz = 100;
+      if (guidoIo()) ordina0({ tipo: 'pilota', attivo: true });
+      cronaca(`Espulso l\u2019allenatore di ${squadre[0].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso'); avviso('ESPULSO', 'rosso');
+      for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = true;
+      const e = radice.querySelector('#espulso'); if (e) e.hidden = false;
+      chiudi(); scriviArbitro();
+    }
+    function diFrase(f) {
+      if (arb.espulso || fase === 'fine') return;
+      if ((performance.now() - arb.ultima) / 1000 < ARBITRO.attesa) return;
+      arb.ultima = performance.now();
+      arb.paz = Math.min(100, Math.max(0, arb.paz + (f.barra > 0 ? f.barra * arb.carattere : f.barra * ARBITRO.calma)));
+      fumetto(f); chiudi();
+      if (arb.paz >= 100) return espelli();
+      if (!arb.ammonito && arb.paz >= ARBITRO.giallo) {
+        arb.ammonito = true; avviso('AMMONITO', 'giallo');
+        cronaca(`Ammonito l\u2019allenatore di ${squadre[0].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'giallo');
+      }
+      scriviArbitro();
+    }
+    // la barra scende da sola, piano; il tempo passato in zona rossa si accumula e si smaltisce a meta' velocita'
+    setInterval(() => {
+      if (arb.espulso || fase === 'fine' || pausa) return;
+      arb.paz = Math.max(0, arb.paz - ARBITRO.calo * 0.25);
+      arb.inRosso = arb.paz >= ARBITRO.rosso ? arb.inRosso + 0.25 : Math.max(0, arb.inRosso - 0.125);
+      if (arb.inRosso >= ARBITRO.secRosso) espelli(); else scriviArbitro();
+    }, 250);
+    const chiudi = () => { foglio.hidden = true; quale = null; };
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function apri(tipo) {
+      if (arb.espulso || (fase === 'fine' && tipo !== 'analisi')) return;
+      quale = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
+    }
+    function disegnaFoglio() {
+      const q = statoOra(), sq = q.sq[0], corpo = nelDoc('#foglioCorpo');
+      const inAttesa = sq.ordini.filter((o) => o.tipo === 'cambio');
+      nelDoc('#foglioOk').hidden = quale === 'analisi' || quale === 'frasi';
+      if (quale === 'analisi') {
+        nelDoc('#foglioTitolo').textContent = 'Analisi della partita'; nelDoc('#foglioSotto').textContent = `${squadre[0].sigla} ${gol[0]}\u2013${gol[1]} ${squadre[1].sigla} \u00b7 si aggiorna da sola`;
+        const schede = `<div class="gruppo">${[['squadre', 'Squadre'], ['giocatori', 'Giocatori']].map(([k, n]) => `<button data-vista="${k}" aria-pressed="${vista === k}">${n}</button>`).join('')}</div>`;
+        if (vista === 'squadre') {
+          const [A, B] = q.sq.map((x) => x.stat), tot = q.possSec[0] + q.possSec[1], pA = tot > 0 ? Math.round((100 * q.possSec[0]) / tot) : 50;
+          const voci = [['Possesso palla', pA, 100 - pA, '%'], ['Tiri', A.tiri, B.tiri], ['Tiri in porta', A.inPorta, B.inPorta],
+            ['Passaggi riusciti', pc(A.passR, A.passT), pc(B.passR, B.passT), '%'], ['Passaggi tentati', A.passT, B.passT], ['Dribbling riusciti', A.dribR, B.dribR],
+            ['Palloni recuperati', A.contrasti + A.intercetti, B.contrasti + B.intercetti], ['Parate', A.parate, B.parate], ['Calci d\u2019angolo', A.angoli, B.angoli],
+            ['Falli commessi', A.falli, B.falli], ['Fuorigioco', A.fuorigioco, B.fuorigioco], ['Cartellini', A.gialli + A.rossi, B.gialli + B.rossi]];
+          corpo.innerHTML = schede + `<div class="anTesta"><b>${esc(squadre[0].nome)}</b><b>${esc(squadre[1].nome)}</b></div>`
+            + voci.map(([n, a, b, u = '']) => { const s = a + b, w = s ? (100 * a) / s : 50;
+              return `<div class="anRiga"><b>${a}${u}</b><span>${n}</span><b>${b}${u}</b><em><i style="width:${w.toFixed(1)}%"></i></em></div>`; }).join('');
+          nelDoc('#foglioNota').textContent = 'Gli stessi numeri li usa anche il secondo quando guida lui.';
+        } else {
+          const S = q.sq[latoAnalisi], lista = [...S.inCampo, ...S.usciti];
+          corpo.innerHTML = schede + `<div class="gruppo anLato">${[0, 1].map((l) => `<button data-lato="${l}" aria-pressed="${latoAnalisi === l}">${esc(squadre[l].nome)}</button>`).join('')}</div>`
+            + '<div class="anGio anCapo"><i></i><b>Giocatore</b><span>Energia</span><u>Pass.</u><u>Tiri</u><u>Rec.</u></div>'
+            + lista.map((g) => { const en = Math.round(100 * (1 - Math.min(1, g.fatica))), fuori = S.usciti.includes(g), st = g.st;
+              return `<div class="anGio ${fuori ? 'fuori' : ''}"><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i><b>${esc(cognome(g.nome))}${st.gol ? ` <s>${'\u26bd'.repeat(Math.min(3, st.gol))}</s>` : ''}${g.gialli ? ' <s class="amm"></s>' : ''}${g.espulso ? ' <s class="esp"></s>' : ''}</b>`
+                + `<span class="energia"><em style="width:${en}%;background:${en > 60 ? '#34e0a1' : en > 35 ? '#ffc24a' : '#ff5a6c'}"></em></span>`
+                + `<u>${st.passR}/${st.passT}</u><u>${st.tiri}</u><u>${st.contrasti + st.intercetti}</u></div>`; }).join('');
+          nelDoc('#foglioNota').textContent = 'Pass.: passaggi riusciti su tentati. Rec.: palloni recuperati. In grigio chi è uscito.';
+        }
+        return;
+      }
+      if (quale === 'frasi') {
+        const manca = Math.ceil(ARBITRO.attesa - (performance.now() - arb.ultima) / 1000);
+        nelDoc('#foglioTitolo').textContent = 'Frasi veloci'; nelDoc('#foglioSotto').textContent = `Arbitro ${tipoArbitro()} \u00b7 le frasi non cambiano la partita`;
+        corpo.innerHTML = `<div class="paz"><div><span>Pazienza dell\u2019arbitro</span><b data-umore>${umoreArbitro()}</b></div>`
+          + `<div class="pazBarra"><i data-paz style="width:${arb.paz.toFixed(0)}%" data-zona="${arb.paz >= ARBITRO.rosso ? 'rossa' : arb.paz >= ARBITRO.giallo ? 'gialla' : 'verde'}"></i><u style="left:${ARBITRO.giallo}%"></u><u style="left:${ARBITRO.rosso}%"></u></div>`
+          + '<div class="pazScala"><span>Giallo</span><span>Zona rossa</span></div></div>'
+          + (frasi.length ? `<div class="frasi">${frasi.map((x, i) => `<button class="frase" data-frase="${i}" style="--col:${RARITA[x.rarita] ?? '#8f86a8'}" ${manca > 0 || arb.espulso ? 'disabled' : ''}><b>${esc(x.nome)}</b><small>${VERSO[x.verso] ?? ''}</small></button>`).join('')}</div>` : '<p>Non hai portato frasi: si scelgono nel Prepartita.</p>');
+        nelDoc('#foglioNota').textContent = manca > 0 ? `Puoi parlare di nuovo fra ${manca} second${manca === 1 ? 'o' : 'i'}.` : `Fra una frase e l\u2019altra passano ${ARBITRO.attesa} secondi. Le frasi si scelgono nel Prepartita.`;
+        return;
+      }
+      if (quale === 'cambi') {
+        const rimasti = 5 - sq.cambi - inAttesa.length, finestre = fase === 'intervallo' ? 'all’intervallo non consumano finestre' : `${3 - sq.finestre} finestre rimaste`;
+        nelDoc('#foglioTitolo').textContent = 'Sostituzioni';
+        nelDoc('#foglioSotto').textContent = rimasti > 0 ? `${rimasti} cambi rimasti · ${finestre}` : 'Cambi finiti';
+        const riga = (g, lato, dove) => {
+          const energia = Math.round(100 * (1 - Math.min(1, g.fatica))), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
+          return `<button class="gio ${sel ? 'sel' : ''}" data-${dove}="${g.id}" ${attesa || rimasti <= 0 ? 'disabled' : ''}><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i><b>${esc(cognome(g.nome))}</b>`
+            + `<small>${dove === 'esce' ? (RUOLO[g.rep] ?? '') : esc(g.posizioni[0] ?? '')}${g.gialli ? ' · ammonito' : ''}${attesa ? ' · in attesa' : ''}</small>`
+            + (dove === 'esce' ? `<span class="energia"><em style="width:${energia}%;background:${energia > 60 ? '#34e0a1' : energia > 35 ? '#ffc24a' : '#ff5a6c'}"></em></span><u>${energia}%</u>` : `<u>${g.ovr ?? ''}</u>`) + '</button>';
+        };
+        corpo.innerHTML = `<h3>Chi esce</h3><div class="lista">${sq.inCampo.map((g) => riga(g, 0, 'esce')).join('')}</div>`
+          + `<h3>Chi entra</h3><div class="lista">${sq.panchina.length ? sq.panchina.map((g) => riga(g, 0, 'entra')).join('') : '<p>Panchina vuota.</p>'}</div>`;
+        const ok = nelDoc('#foglioOk'), a = sq.inCampo.find((g) => g.id === scelta.esce), b = sq.panchina.find((g) => g.id === scelta.entra);
+        ok.disabled = !(a && b); ok.textContent = a && b ? `Entra ${cognome(b.nome)} per ${cognome(a.nome)}` : 'Scegli chi esce e chi entra';
+        nelDoc('#foglioNota').textContent = fase === 'intervallo' ? 'Il cambio entra all’inizio del secondo tempo.' : 'Il cambio entra alla prima palla ferma.';
+      } else {
+        const ora = scelta.tattica ?? { ...sq.tatticaBase };
+        scelta.tattica = ora;
+        nelDoc('#foglioTitolo').textContent = 'Tattica'; nelDoc('#foglioSotto').textContent = 'Vale dall’azione successiva';
+        corpo.innerHTML = TATTICA.map(([k, nome, voci]) => `<h3>${nome}</h3><div class="gruppo">${voci.map(([v, n]) => `<button data-t="${k}" data-v="${v}" aria-pressed="${ora[k] === v}">${n}</button>`).join('')}</div>`).join('');
+        const manca = Math.ceil(SEC_FRA_TATTICHE - (performance.now() - ultimaTattica) / 1000), uguale = TATTICA.every(([k]) => ora[k] === sq.tatticaBase[k]);
+        const ok = nelDoc('#foglioOk'); ok.disabled = manca > 0 || uguale;
+        ok.textContent = manca > 0 ? `Aspetta ${manca} secondi` : uguale ? 'Cambia qualcosa per dare l’ordine' : 'Dai l’ordine';
+        nelDoc('#foglioNota').textContent = `Fra un ordine tattico e l’altro devono passare ${SEC_FRA_TATTICHE} secondi.`;
+      }
+    }
+    foglio.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) { if (e.target === foglio) chiudi(); return; }
+      if (b.dataset.chiudi != null) return chiudi();
+      if (b.dataset.vista) vista = b.dataset.vista;
+      else if (b.dataset.lato) latoAnalisi = Number(b.dataset.lato);
+      else if (b.dataset.frase) return diFrase(frasi[Number(b.dataset.frase)]);
+      else
+      if (b.dataset.esce) scelta.esce = Number(b.dataset.esce) === scelta.esce ? null : Number(b.dataset.esce);
+      else if (b.dataset.entra) scelta.entra = Number(b.dataset.entra) === scelta.entra ? null : Number(b.dataset.entra);
+      else if (b.dataset.t) scelta.tattica = { ...scelta.tattica, [b.dataset.t]: Number(b.dataset.v) };
+      else if (b.id === 'foglioOk') {
+        if (quale === 'cambi' && scelta.esce != null && scelta.entra != null) {
+          if (ordina0({ tipo: 'cambio', esce: scelta.esce, entra: scelta.entra })) avviso('CAMBIO IN ARRIVO', 'chiaro');
+        } else if (quale === 'tattica') {
+          if (ordina0({ tipo: 'tattica', ...scelta.tattica })) { ultimaTattica = performance.now(); avviso('ORDINE DATO', 'chiaro'); }
+        }
+        return chiudi();
+      }
+      disegnaFoglio();
+    });
+    for (const b of radice.querySelectorAll('[data-ordini]')) b.addEventListener('click', () => apri(b.dataset.ordini));
+    // il conto alla rovescia dell'ordine tattico si aggiorna mentre il foglio e' aperto
+    setInterval(() => { if (!foglio.hidden && (quale === 'tattica' || quale === 'analisi' || quale === 'frasi')) disegnaFoglio(); }, 1000);
+  }
+
   // ---- i comandi di prova ----
   el('#pausa').addEventListener('click', () => { pausa = !pausa; el('#pausa').textContent = pausa ? 'Riprendi' : 'Pausa'; });
   for (const b of radice.querySelectorAll('[data-vel]')) {
@@ -194,6 +468,70 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}) {
     r = dove ?? regia.durata; salto = true;
   });
   const rigioca = () => nuova(seme), altra = () => nuova(1 + Math.floor(Math.random() * 999999));
+  // prova dei prati da immagine: data-prato="0" e' quello disegnato, da 1 in su le immagini; data-linee le righe del gioco sopra
+  let prato = 0, linee = false;
+  const immagini = sfondi.map((x) => { const img = new Image(); img.src = x.src; img.onload = () => { if (sfondi[prato - 1] === x) cambiaPrato(); }; return img; });
+  const filmati = new Map();
+  // Le divise: casa con la sua divisa di casa, ospite con quella che si distingue di piu' (vedi divise.js).
+  // casiDivise serve solo alla pagina di prova, per far vedere la scelta in situazioni diverse (tasto data-divise).
+  let casoDivise = 0;
+  function mettiDivise() {
+    const caso = casiDivise[casoDivise] ?? (squadre[0].divise && squadre[1].divise ? { casa: squadre[0].divise, ospite: squadre[1].divise } : null);
+    if (!caso) return;
+    const s = scegliDivise(caso.casa, caso.ospite), col = coloriPedine(s.casa, s.ospite);
+    campo.usaColori(col);
+    radice.style.setProperty('--casa', col[0].scritta); radice.style.setProperty('--ospite', col[1].scritta);
+    const nota = radice.querySelector('#divise');
+    if (nota) {
+      const nomi = { casa: 'la divisa di casa', trasferta: 'la divisa da trasferta', terza: 'una terza divisa neutra data dal gioco' };
+      nota.textContent = `${caso.nome ? caso.nome + '. ' : ''}${squadre[0].nome} gioca con la divisa di casa, ${squadre[1].nome} con ${nomi[s.quale]}`
+        + (s.quale === 'terza' ? ': le sue due divise si confondevano con quella di casa.' : s.scartate.length ? `: ${nomi[s.scartate[0]]} si confondeva con quella di casa.` : '.');
+    }
+  }
+  mettiDivise();
+  for (const b of radice.querySelectorAll('[data-divise]')) b.addEventListener('click', () => { casoDivise = (casoDivise + 1) % Math.max(1, casiDivise.length); mettiDivise(); });
+  // sponsor e stemma disegnati dal gioco sopra lo stadio (data-arredi li accende e li spegne)
+  let conArredi = true;
+  const figura = (src) => { const img = new Image(); img.onload = () => mettiArredi(); img.src = src; return img; };
+  const sponsor = typeof Image === 'function' ? loghi.map((x) => ({ img: figura(x.src), col: x.col })) : [], stemmaCasa = typeof Image === 'function' && stemmi[0] ? figura(stemmi[0]) : null;
+  function mettiArredi() {
+    campo.usaArredi(conArredi && (sponsor.length || stemmaCasa) ? { sponsor, stemma: stemmaCasa } : null);
+    for (const b of radice.querySelectorAll('[data-arredi]')) b.setAttribute('aria-pressed', String(conArredi));
+  }
+  mettiArredi();
+  for (const b of radice.querySelectorAll('[data-arredi]')) b.addEventListener('click', () => { conArredi = !conArredi; mettiArredi(); });
+  function cambiaPrato() {
+    const x = sfondi[prato - 1];
+    // stadio animato: due copie mute dello stesso filmato, create la prima volta che lo si sceglie
+    for (const v of filmati.values()) for (const f of v) { f.pause(); if (f.readyState > 0) f.currentTime = 0; }   // ogni stadio riparte dall'inizio, col primo dei due lettori
+    let video = null;
+    if (x?.video && typeof document !== 'undefined') {
+      if (!filmati.has(x)) {
+        // Su iPhone un filmato parte da solo soltanto se e' muto, "in linea", dentro la pagina e letto da un indirizzo
+        // locale (blob): per questo lo si scarica intero e lo si passa ai due lettori, tenuti nella pagina ma invisibili.
+        const due = [0, 1].map(() => {
+          const f = document.createElement('video');
+          f.muted = true; f.defaultMuted = true; f.playsInline = true; f.preload = 'auto';
+          f.setAttribute('muted', ''); f.setAttribute('playsinline', ''); f.setAttribute('webkit-playsinline', '');
+          f.style.cssText = 'position:absolute;width:2px;height:2px;opacity:0;pointer-events:none;left:0;top:0';
+          // se l'indirizzo locale non e' ammesso dalla pagina, si torna a quello diretto (una volta sola)
+          f.addEventListener('error', () => { if (f.src.startsWith('blob:')) { f.src = x.video; f.play().catch(() => {}); } });
+          radice.append(f); return f;
+        });
+        filmati.set(x, due);
+        fetch(x.video).then((r) => r.blob()).then((b) => { const u = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); for (const f of due) f.src = u; if (sfondi[prato - 1] === x) due[0].play().catch(() => {}); })
+          .catch(() => { for (const f of due) f.src = x.video; });
+      }
+      video = filmati.get(x); if (video[0].src) video[0].play().catch(() => {});
+    }
+    campo.usaSfondo(x && immagini[prato - 1].complete ? { img: immagini[prato - 1], box: x.box, linee, video, sposta: x.sposta } : null);
+    for (const b of radice.querySelectorAll('[data-prato]')) b.setAttribute('aria-pressed', String(+b.dataset.prato === prato));
+    for (const b of radice.querySelectorAll('[data-linee]')) b.setAttribute('aria-pressed', String(linee));
+  }
+  // se il telefono ha rifiutato la partenza automatica (risparmio energetico), il filmato parte al primo tocco
+  radice.addEventListener('pointerdown', () => { const v = filmati.get(sfondi[prato - 1]); if (v && v[0].src && v[0].paused && v[1].paused) v[0].play().catch(() => {}); }, { passive: true });
+  for (const b of radice.querySelectorAll('[data-prato]')) b.addEventListener('click', () => { prato = +b.dataset.prato; cambiaPrato(); });
+  for (const b of radice.querySelectorAll('[data-linee]')) b.addEventListener('click', () => { linee = !linee; cambiaPrato(); });
   for (const b of radice.querySelectorAll('[data-fa="rigioca"]')) b.addEventListener('click', rigioca);
   for (const b of radice.querySelectorAll('[data-fa="nuova"]')) b.addEventListener('click', altra);
 

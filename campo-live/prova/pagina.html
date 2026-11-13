@@ -11,12 +11,12 @@
     --carattere: "Barlow Condensed", "Aptos Narrow", "Avenir Next Condensed", "Arial Narrow", sans-serif-condensed, system-ui, sans-serif;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--testo); font-family: var(--carattere); -webkit-text-size-adjust: 100%; }
+  html, body { margin: 0; height: 100%; overflow-x: hidden; background: var(--fondo); color: var(--testo); font-family: var(--carattere); -webkit-text-size-adjust: 100%; }
   button { font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   ul { list-style: none; margin: 0; padding: 0; }
   [hidden] { display: none !important; }
 
-  #diretta { height: 100%; min-height: 540px; max-width: 1180px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+  #diretta { height: 100%; min-height: 540px; max-width: 1180px; margin: 0 auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
 
   /* ---------- tabellone ---------- */
   .tabellone { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 4px 10px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px));
@@ -59,7 +59,7 @@
   .golCard > * { position: relative; z-index: 1; }
   .golCard > .golFiligrana { position: absolute; z-index: 0; left: 50%; top: 47%; color: transparent; font: 700 italic clamp(64px, 22cqh, 120px)/1 var(--carattere-card); letter-spacing: .02em; text-transform: uppercase;
     white-space: nowrap; -webkit-text-stroke: 1px rgba(52, 224, 161, .18); transform: translate(-50%, -50%) skewX(-8deg); }
-  .golTesta { display: grid; place-items: center; width: calc(100% + 36px); margin: -10px -18px clamp(2px, 1cqh, 8px); padding: clamp(18px, 5cqh, 26px) 0 clamp(8px, 2.6cqh, 14px);
+  .golTesta { display: grid; place-items: center; width: calc(100% + 36px); margin: -10px -18px clamp(2px, 1cqh, 8px); padding: clamp(34px, 9cqh, 44px) 0 clamp(8px, 2.6cqh, 14px);
     background: linear-gradient(90deg, #1fb57c, #34e0a1 30%, #34e0a1 70%, #1fb57c); transform: skewY(-4deg); transform-origin: left; }
   .golTesta strong { color: #fff; font: 700 italic clamp(34px, 10.5cqh, 56px)/1 var(--carattere-card); letter-spacing: .03em; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 24px rgba(0, 0, 0, .35); transform: skewX(-8deg); }
   .golFoto { display: grid; place-items: center; width: clamp(84px, 25cqh, 132px); aspect-ratio: 1; padding: 4px; border-radius: 50%; background: conic-gradient(from 0deg, var(--acc), #6f3bff, var(--acc)); box-shadow: 0 0 34px rgba(52, 224, 161, .45); }
@@ -67,6 +67,14 @@
   .golFoto > img { object-fit: cover; object-position: 50% 15%; }
   .golFoto > span { display: grid; place-items: center; color: rgba(255, 255, 255, .5); font: 700 44px/1 var(--carattere-card); }
   .golNome { max-width: 100%; color: #fff; font: 700 clamp(26px, 8cqh, 44px)/1 var(--carattere-card); letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+  .golFrase { margin: 0; max-width: 100%; color: rgba(255, 255, 255, .78); font-size: 14px; font-weight: 600; line-height: 1.3; text-wrap: balance; }
+  .golCard.parata { --acc: #ff5a6c; border-color: rgba(255, 90, 108, .5); background: linear-gradient(165deg, rgba(112, 22, 40, .9), rgba(12, 10, 24, .97) 62%); }
+  .golCard.parata .golTesta { background: linear-gradient(90deg, #c22f49, #ff5a6c 30%, #ff5a6c 70%, #c22f49); } .golCard.parata .golFoto { box-shadow: 0 0 34px rgba(255, 90, 108, .45); }
+  .golCard.palo { --acc: #ffc24a; border-color: rgba(255, 194, 74, .5); background: linear-gradient(165deg, rgba(104, 72, 14, .9), rgba(12, 10, 24, .97) 62%); }
+  .golCard.palo .golTesta { background: linear-gradient(90deg, #c98d1c, #ffc24a 30%, #ffc24a 70%, #c98d1c); } .golCard.palo .golFoto { box-shadow: 0 0 34px rgba(255, 194, 74, .45); }
+  .golCard.fuori { --acc: #9fb0d4; border-color: rgba(159, 176, 212, .45); background: linear-gradient(165deg, rgba(52, 62, 92, .9), rgba(12, 10, 24, .97) 62%); }
+  .golCard.fuori .golTesta { background: linear-gradient(90deg, #5d6c93, #9fb0d4 30%, #9fb0d4 70%, #5d6c93); } .golCard.fuori .golFoto { box-shadow: 0 0 34px rgba(159, 176, 212, .35); }
+  .gol.su .golFrase { animation: golEntra calc(var(--durata) * .12) calc(var(--durata) * .3) ease-out both; }
   .golRisultato { display: flex; align-items: center; gap: 14px; color: rgba(255, 255, 255, .55); font-size: 13px; font-weight: 700; letter-spacing: .14em; }
   .golRisultato > .segna { color: #7dffc9; }
   .golRisultato b { color: #fff; font: 700 clamp(26px, 7.5cqh, 38px)/1 var(--carattere-card); letter-spacing: .02em; font-variant-numeric: tabular-nums; }
@@ -83,9 +91,28 @@
   .gol.su .golSquadra { animation: golEntra calc(var(--durata) * .12) calc(var(--durata) * .33) ease-out both; }
   .sipario { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 16px;
     background: rgba(10, 8, 18, .8); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
-  #siparioTitolo { font-size: 15px; font-weight: 700; letter-spacing: .3em; color: var(--accento); }
-  #siparioRis { font-size: 46px; font-weight: 800; font-style: italic; font-variant-numeric: tabular-nums; line-height: 1; }
-  #siparioMarcatori { font-size: 15px; color: var(--tenue); max-width: 34ch; text-wrap: balance; }
+  .sipCard { width: min(100%, 400px); display: grid; gap: clamp(8px, 2.6cqh, 16px); padding: clamp(12px, 3.6cqh, 20px) 16px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .12);
+    background: linear-gradient(180deg, rgba(38, 28, 66, .94), rgba(16, 12, 30, .96)); box-shadow: 0 18px 50px rgba(0, 0, 0, .55); font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .sipTitolo { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .62); }
+  .sipTesta { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
+  .sipSq { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+  .sipSq img { width: clamp(34px, 11cqh, 52px); height: clamp(34px, 11cqh, 52px); object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .6)); }
+  .sipSq b { max-width: 100%; font-size: 14px; font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+  .sipSq:first-child b { color: var(--casa); } .sipSq:last-child b { color: var(--ospite); }
+  .sipRis { display: flex; align-items: baseline; gap: 8px; font-size: clamp(38px, 13cqh, 56px); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #fff; }
+  .sipRis i { font-style: normal; color: rgba(255, 255, 255, .4); font-size: .6em; }
+  .sipMarc { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr); gap: 10px; align-items: start; padding-top: clamp(6px, 2cqh, 12px); border-top: 1px solid rgba(255, 255, 255, .1); }
+  .sipMarc[hidden] { display: none; }
+  .sipMarc svg { width: 18px; height: 18px; color: rgba(255, 255, 255, .5); margin-top: 1px; }
+  .sipMarc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 14px; font-weight: 500; line-height: 1.25; color: #fff; }
+  .sipMarc ul:first-child { text-align: right; } .sipMarc ul:last-child { text-align: left; }
+  .sipMarc li span { color: rgba(255, 255, 255, .55); font-variant-numeric: tabular-nums; }
+  .sipNumeri { display: grid; gap: 6px; padding-top: clamp(6px, 2cqh, 12px); border-top: 1px solid rgba(255, 255, 255, .1); }
+  .sipRiga { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sipRiga b:first-child { color: var(--casa); text-align: right; } .sipRiga b:last-child { color: var(--ospite); text-align: left; }
+  .sipRiga div { display: grid; gap: 3px; } .sipRiga small { font-size: 12px; font-weight: 500; color: rgba(255, 255, 255, .6); }
+  .sipRiga em { display: block; height: 4px; border-radius: 2px; background: var(--ospite); overflow: hidden; }
+  .sipRiga em i { display: block; height: 100%; background: var(--casa); border-right: 2px solid #171226; }
   #siparioTasti { display: flex; gap: 10px; margin-top: 10px; }
 
   /* ---------- sotto il campo ---------- */
@@ -99,7 +126,78 @@
   .cronaca .rete.lato0 span:last-child { color: var(--casa); } .cronaca .rete.lato1 span:last-child { color: var(--ospite); }
   .cronaca .giallo span:last-child { color: #ffd23a; } .cronaca .rosso span:last-child { color: #ff5a6c; } .cronaca .forte span:last-child { color: #fff; }
   .cronaca li.nuova { animation: entra .35s ease-out both; }
-  .numeri { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+  /* il pannello degli ordini: carattere dell'app, niente maiuscole */
+  .ordini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .ordini button { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; padding: 6px 2px 8px; border: 1px solid var(--viola); border-radius: 12px; background: linear-gradient(180deg, #2a1f4d, #1d1630); color: #fff; font: 600 13px/1.1 var(--carattere-card); letter-spacing: 0; text-transform: none; text-align: center; cursor: pointer; }
+  .ordini button svg { color: #cdb2ff; } .ordini button:disabled { opacity: .4; cursor: not-allowed; }
+  /* la pazienza dell'arbitro in piccolo, sul tasto delle frasi */
+  .pazMini { position: absolute; left: 10px; right: 10px; bottom: 4px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .14); overflow: hidden; }
+  [data-paz] { display: block; height: 100%; width: 0; border-radius: inherit; background: #34e0a1; transition: width .25s linear, background .2s; } [data-paz][data-zona="gialla"] { background: #ffc24a; } [data-paz][data-zona="rossa"] { background: #ff5a6c; }
+  /* il fumetto della frase, in basso a sinistra sul campo */
+  .fumetti { position: absolute; left: 10px; bottom: 10px; z-index: 6; max-width: min(78%, 320px); pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .fumetto { display: grid; gap: 2px; padding: 8px 12px 9px; border-radius: 14px 14px 14px 4px; background: rgba(18, 13, 31, .94); box-shadow: 0 0 0 1.5px var(--col), 0 10px 26px rgba(0, 0, 0, .5); animation: fumetto 2.8s ease-out both; }
+  .fumetto small { font-size: 11px; font-weight: 600; color: var(--col); } .fumetto b { font-size: 17px; font-weight: 700; line-height: 1.15; color: #fff; overflow-wrap: anywhere; }
+  @keyframes fumetto { 0% { opacity: 0; transform: translateY(8px) scale(.94); } 7% { opacity: 1; transform: none; } 88% { opacity: 1; } 100% { opacity: 0; } }
+  .espulso { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 20px; background: rgba(10, 8, 18, .93); font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; text-align: center; }
+  .espulso[hidden] { display: none; } .espulso > div { max-width: 340px; display: grid; gap: 8px; padding: 20px 18px; border-radius: 18px; background: #1d1220; box-shadow: 0 0 0 1.5px #ff5a6c, 0 18px 50px rgba(0, 0, 0, .6); }
+  .espulso b { font-size: 24px; font-weight: 700; color: #ff7d8a; } .espulso p { margin: 0; font-size: 15px; line-height: 1.4; color: #e6dff2; }
+  /* analisi della partita */
+  .anTesta { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 4px; font-size: 14px; } .anTesta b:first-child { color: var(--casa); } .anTesta b:last-child { color: var(--ospite); text-align: right; }
+  .anRiga { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: baseline; gap: 2px 8px; padding: 8px 0; border-bottom: 1px solid #241c38; font-variant-numeric: tabular-nums; }
+  .anRiga b { font-size: 16px; font-weight: 700; color: #fff; } .anRiga b:nth-of-type(2) { text-align: right; } .anRiga span { text-align: center; font-size: 13px; color: #a59bbd; }
+  .anRiga em { grid-column: 1 / -1; display: block; height: 5px; border-radius: 3px; background: var(--ospite); overflow: hidden; } .anRiga em i { display: block; height: 100%; background: var(--casa); border-right: 2px solid #171226; }
+  .anLato { margin-top: 8px; } .anLato button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .anGio { display: grid; grid-template-columns: 24px minmax(0, 1fr) 56px 50px 30px 30px; align-items: center; gap: 8px; min-height: 40px; padding: 4px 0; border-bottom: 1px solid #241c38; font-size: 14px; color: #f0ecfa; font-variant-numeric: tabular-nums; }
+  .anGio i { font-style: normal; font-weight: 700; color: #a59bbd; text-align: center; } .anGio b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .anGio u { text-decoration: none; text-align: right; font-weight: 600; }
+  .anGio s { text-decoration: none; font-size: 11px; } .anGio s.amm, .anGio s.esp { display: inline-block; width: 8px; height: 11px; border-radius: 2px; background: #ffd23a; vertical-align: -1px; } .anGio s.esp { background: #ff5a6c; }
+  .anGio .energia { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; } .anGio .energia em { display: block; height: 100%; border-radius: 3px; }
+  .anGio.anCapo { min-height: 30px; margin-top: 10px; font-size: 12px; color: #a59bbd; } .anGio.anCapo b, .anGio.anCapo u { font-weight: 600; } .anGio.anCapo span { font-size: 12px; }
+  .anGio.fuori { opacity: .5; }
+  /* frasi veloci */
+  .paz { display: grid; gap: 6px; margin: 14px 0 4px; } .paz > div:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .paz span { font-size: 13px; color: #a59bbd; } .paz b { font-size: 14px; font-weight: 700; color: #fff; text-align: right; }
+  .pazBarra { position: relative; height: 10px; border-radius: 5px; background: rgba(255, 255, 255, .12); } .pazBarra i { border-radius: 5px; }
+  .pazBarra u { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #f0ecfa; opacity: .7; }
+  .pazScala { position: relative; height: 16px; } .pazScala span { position: absolute; font-size: 11px; color: #a59bbd; transform: translateX(-50%); white-space: nowrap; } .pazScala span:first-child { left: 60%; } .pazScala span:last-child { left: 80%; transform: translateX(-10%); }
+  .frasi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .frase { display: grid; gap: 3px; align-content: center; min-height: 58px; padding: 8px 12px; border: 0; border-radius: 14px 14px 14px 4px; background: color-mix(in srgb, var(--col) 13%, #1f1833); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--col) 60%, transparent); color: #fff; text-align: left; font-family: var(--carattere-card); cursor: pointer; }
+  .frase b { font-size: 15px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; } .frase small { font-size: 11px; font-weight: 600; color: var(--col); }
+  .frase:active { transform: scale(.97); } .frase:disabled { opacity: .45; cursor: not-allowed; }
+  .foglioPiede button[hidden] { display: none; }
+  .ordini button:active { background: #33265e; }
+  .guida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 13px var(--carattere-card); letter-spacing: 0; text-transform: none; color: #a59bbd; }
+  .guida span { flex: 1; min-width: 200px; } .guida button { border: 1px solid #2c2443; border-radius: 999px; background: transparent; color: #f0ecfa; padding: 7px 12px; font: 600 13px var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .foglio { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(6, 4, 12, .55); font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .foglio[hidden] { display: none; }
+  .foglioCarta { width: min(100%, 560px); max-height: 82vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: #171226; border: 1px solid #2c2443; border-bottom: 0; border-radius: 18px 18px 0 0; box-shadow: 0 -18px 50px rgba(0, 0, 0, .6); }
+  .foglioTesta { display: flex; align-items: center; gap: 12px; padding: 14px 16px 10px; border-bottom: 1px solid #2c2443; }
+  .foglioTesta div { flex: 1; min-width: 0; } .foglioTesta b { display: block; font-size: 19px; font-weight: 700; color: #fff; } .foglioTesta span { font-size: 13px; color: #a59bbd; }
+  .foglioTesta button { border: 1px solid #2c2443; background: transparent; color: #f0ecfa; border-radius: 999px; padding: 8px 14px; font: 600 14px var(--carattere-card); }
+  .foglioCorpo { overflow-y: auto; padding: 4px 16px 12px; -webkit-overflow-scrolling: touch; }
+  .foglioCorpo h3 { margin: 14px 0 8px; font-size: 13px; font-weight: 600; color: #a59bbd; }
+  .foglioCorpo p { margin: 0; color: #a59bbd; font-size: 14px; }
+  .lista { display: grid; gap: 6px; }
+  .gio { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto 64px 40px; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 6px 10px; border: 1px solid #2c2443; border-radius: 10px; background: #1f1833; color: #f0ecfa; text-align: left; font: 500 15px var(--carattere-card); }
+  .gio i { font-style: normal; font-weight: 700; color: #a59bbd; font-variant-numeric: tabular-nums; text-align: center; }
+  .gio b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gio small { font-size: 12px; color: #a59bbd; white-space: nowrap; }
+  .gio u { text-decoration: none; font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; grid-column: 5; }
+  .gio .energia { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .12); overflow: hidden; } .gio .energia em { display: block; height: 100%; border-radius: 3px; }
+  .gio.sel { border-color: var(--viola); box-shadow: 0 0 0 2px var(--viola) inset; background: #2a1f4d; }
+  .gio:disabled { opacity: .45; }
+  .gruppo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .gruppo button { min-height: 46px; padding: 6px 4px; border: 1px solid #2c2443; border-radius: 10px; background: #1f1833; color: #f0ecfa; font: 600 14px var(--carattere-card); }
+  .gruppo button[aria-pressed="true"] { border-color: var(--viola); background: var(--viola); color: #150a2a; }
+  .foglioPiede { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid #2c2443; display: grid; gap: 8px; }
+  .foglioPiede p { margin: 0; font-size: 13px; color: #a59bbd; }
+  .foglioPiede button { min-height: 50px; border: 0; border-radius: 12px; background: var(--viola); color: #150a2a; font: 700 16px var(--carattere-card); }
+  .foglioPiede button:disabled { opacity: .45; }
+  .foglio button:focus-visible, .ordini button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .numeri { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  /* niente nel fondo pagina puo' allargarlo oltre lo schermo: le righe vanno a capo, i numeri si stringono */
+  .fondo { min-width: 0; } .fondo > * { min-width: 0; max-width: 100%; }
+  /* sul telefono il campo ha un'altezza sua e la pagina scorre: i comandi sotto non gli rubano spazio */
+  @media (max-width: 560px) { html, body { height: auto; } #diretta { height: auto; min-height: 0; grid-template-rows: auto auto auto; } .palco { height: 92vw; min-height: 320px; } }
+  @media (max-width: 560px) { .numeri { grid-template-columns: repeat(3, minmax(0, 1fr)); } .comandi button { padding: 0 10px; } }
   .numero { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, .035); border-radius: 3px; padding: 2px 0 3px; }
   .numero span { grid-column: 1 / 3; grid-row: 1; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; }
   .numero b { font-size: 17px; font-weight: 700; line-height: 1.05; }
@@ -108,7 +206,10 @@
   .comandi button, #siparioTasti button { min-height: 38px; padding: 0 12px; border: 1px solid var(--bordo); border-radius: 4px; background: #1d1630; font-size: 15px; font-weight: 700; letter-spacing: .03em; white-space: nowrap; }
   .comandi button:active, #siparioTasti button:active { background: #2a2046; }
   .comandi button:focus-visible, #siparioTasti button:focus-visible { outline: 2px solid var(--accento); outline-offset: 2px; }
-  .vel { display: flex; }
+  .vel { display: flex; max-width: 100%; }
+  /* una fila lunga di tasti (gli stadi) scorre col dito invece di allargare tutta la pagina: sul telefono la
+     pagina diventava piu' larga dello schermo e si vedeva tagliata */
+  .vel.scorre { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; } .vel.scorre button { flex: none; }
   .vel button { border-radius: 0; margin-left: -1px; padding: 0 11px; }
   .vel button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; } .vel button:last-child { border-radius: 0 4px 4px 0; }
   .vel button[aria-pressed="true"] { background: var(--viola); border-color: var(--viola); color: #130726; position: relative; }
@@ -155,25 +256,37 @@
     <canvas id="campo" aria-label="Campo di gioco in diretta"></canvas>
     <div id="ritmo" class="ritmo"></div>
     <div id="avviso" class="avviso" aria-hidden="true"></div>
+    <div id="fumetti" class="fumetti" aria-live="polite"></div>
+    <div id="espulso" class="espulso" hidden><div><b>Sei stato espulso</b><p>L’arbitro ti ha mandato in tribuna. La partita la finisce il tuo secondo: risultato e cronaca li ritrovi a fine gara.</p></div></div>
     <div id="gol" class="gol" aria-hidden="true">
-      <div class="golCard">
+      <div id="golCard" class="golCard gol">
         <span id="golFiligrana" class="golFiligrana"></span>
-        <div class="golTesta"><strong>GOOOL!</strong></div>
+        <div class="golTesta"><strong id="golTitolo">GOOOL!</strong></div>
         <div class="golFoto"><img id="golFoto" alt="" hidden><span id="golIniziale"></span></div>
         <strong id="golChi" class="golNome"></strong>
-        <div class="golRisultato"><span id="golSigla0"></span><b><span id="golNum0"></span><i>–</i><span id="golNum1"></span></b><span id="golSigla1"></span></div>
+        <p id="golFrase" class="golFrase" hidden></p>
+        <div id="golRisultato" class="golRisultato"><span id="golSigla0"></span><b><span id="golNum0"></span><i>–</i><span id="golNum1"></span></b><span id="golSigla1"></span></div>
         <div class="golSquadra"><img id="golStemma" alt="" hidden><span id="golSquadra"></span><em id="golQuando"></em></div>
       </div>
     </div>
     <div id="sipario" class="sipario" hidden>
-      <div id="siparioTitolo"></div>
-      <div id="siparioRis"></div>
-      <div id="siparioMarcatori"></div>
+      <div class="sipCard">
+        <div id="siparioTitolo" class="sipTitolo"></div>
+        <div class="sipTesta">
+          <div class="sipSq"><img id="sipStemma0" alt="" hidden><b id="sipNome0"></b></div>
+          <div class="sipRis"><span id="sipGol0"></span><i>–</i><span id="sipGol1"></span></div>
+          <div class="sipSq"><img id="sipStemma1" alt="" hidden><b id="sipNome1"></b></div>
+        </div>
+        <div class="sipMarc" id="sipMarc"><ul id="sipMarc0"></ul><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.2l4.2 3-1.6 5H9.4l-1.6-5z" fill="currentColor"/></svg><ul id="sipMarc1"></ul></div>
+        <div class="sipNumeri" id="sipNumeri"></div>
+      </div>
       <div id="siparioTasti" hidden><button data-fa="rigioca">Rivedi la partita</button><button data-fa="nuova">Nuova partita</button></div>
     </div>
   </main>
 
   <footer class="fondo">
+    <div class="ordini"><button data-ordini="cambi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M7 4 3.5 7.500M7 4l3.500 3.500"/><path d="M17 20V7M17 20l-3.500-3.500M17 20l3.500-3.500"/></svg><span>Cambi</span></button><button data-ordini="tattica"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.500"/></svg><span>Tattica</span></button><button data-ordini="analisi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Analisi</span></button><button data-ordini="frasi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span>Frasi</span><em class="pazMini"><i data-paz></i></em></button></div>
+    <div class="guida" id="guida"><span></span><button hidden>Ridai la squadra al secondo</button></div>
     <ul id="cronaca" class="cronaca" aria-live="polite"></ul>
     <div id="numeri" class="numeri"></div>
     <div class="comandi">
@@ -182,8 +295,25 @@
       <button id="prossima">Prossima occasione</button>
       <button data-fa="nuova">Nuova partita</button>
     </div>
+    <div class="comandi" id="prati" hidden>
+      <div class="vel scorre" role="group" aria-label="Prato"><button data-prato="0" aria-pressed="true">Disegnato</button><button data-prato="1" aria-pressed="false">Campetto</button><button data-prato="2" aria-pressed="false">Provincia</button><button data-prato="3" aria-pressed="false">Inglese</button><button data-prato="4" aria-pressed="false">Arena</button><button data-prato="5" aria-pressed="false">Anello</button><button data-prato="6" aria-pressed="false">Catino · animato</button><button data-prato="7" aria-pressed="false">Neon · Special animato</button><button data-prato="8" aria-pressed="false">Oro</button><button data-prato="9" aria-pressed="false">Vulcano · animato</button><button data-prato="10" aria-pressed="false">Giungla · animato</button><button data-prato="11" aria-pressed="false">Nuvole · Special animato</button><button data-prato="12" aria-pressed="false">Spaziale · Special animato</button><button data-prato="13" aria-pressed="false">Sottomarino · Special animato</button><button data-prato="14" aria-pressed="false">Comunale · Comune</button><button data-prato="15" aria-pressed="false">Di quartiere · Comune</button><button data-prato="16" aria-pressed="false">Di provincia · Comune</button><button data-prato="17" aria-pressed="false">Di campagna · Comune</button><button data-prato="18" aria-pressed="false">Di periferia · Comune</button><button data-prato="19" aria-pressed="false">In centro città · Raro</button><button data-prato="20" aria-pressed="false">Nel deserto · Raro</button><button data-prato="21" aria-pressed="false">Sul mare · Raro</button><button data-prato="22" aria-pressed="false">Di montagna · Raro</button><button data-prato="23" aria-pressed="false">Sul porto · Raro</button></div>
+      <div class="vel"><button data-linee aria-pressed="false">Linee del gioco</button><button data-arredi aria-pressed="true">Sponsor e stemma</button></div>
+      <div class="vel" id="rigaDivise" hidden><button data-divise>Cambia divise</button></div>
+      <p id="divise" style="margin:0;font-size:13px;line-height:1.35;color:rgba(255,255,255,.7);letter-spacing:0;text-transform:none;font-family:var(--carattere-card)"></p>
+    </div>
+    <div class="comandi" id="suoni" hidden>
+      <button data-audio aria-pressed="false">Accendi l’audio</button>
+      <button data-senti>Senti l’esultanza</button>
+    </div>
     <p class="nota">Comandi di prova · <span id="seme"></span></p>
   </footer>
+</div>
+<div id="foglio" class="foglio" hidden>
+  <div class="foglioCarta" role="dialog" aria-modal="true" aria-labelledby="foglioTitolo">
+    <div class="foglioTesta"><div><b id="foglioTitolo"></b><span id="foglioSotto"></span></div><button data-chiudi aria-label="Chiudi">Chiudi</button></div>
+    <div id="foglioCorpo" class="foglioCorpo"></div>
+    <div class="foglioPiede"><p id="foglioNota"></p><button id="foglioOk"></button></div>
+  </div>
 </div>
 <script type="application/json" id="dati">/*DATI*/</script>
 <script>/*CODICE*/</script>

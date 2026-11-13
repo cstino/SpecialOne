@@ -53,7 +53,41 @@ await Promise.all(origine.flatMap((s) => [...s.titolari, ...s.panchina]).filter(
   } catch { /* senza foto la card mostra l'iniziale */ }
 }));
 
-const dati = JSON.stringify({ squadre, stemmi, foto }).replaceAll('<', '\\u003c');
+// prati da immagine in prova (facoltativi): PRATI=/cartella con prati.json = [{ file, box: [x0, y0, x1, y1] }]
+const sfondi = [];
+if (process.env.PRATI) {
+  for (const x of JSON.parse(readFileSync(join(process.env.PRATI, 'prati.json'), 'utf8'))) {
+    sfondi.push({ box: x.box, ...(x.sposta ? { sposta: x.sposta } : {}), src: `data:image/jpeg;base64,${readFileSync(join(process.env.PRATI, x.file)).toString('base64')}`,
+      ...(x.video ? { video: process.env.FILMATI_FUORI ? x.video : `data:video/mp4;base64,${readFileSync(join(process.env.PRATI, x.video)).toString('base64')}` } : {}) });
+  }
+}
+
+// suono del gol in casa in prova (facoltativo): CANZONE=/file.m4a, preparato con prepara-esultanza.py
+const suoni = process.env.CANZONE ? { golCasa: `data:audio/mp4;base64,${readFileSync(process.env.CANZONE).toString('base64')}` } : {};
+if (process.env.TIFO) suoni.tifo = `data:audio/mp4;base64,${readFileSync(process.env.TIFO).toString('base64')}`;
+// sponsor di prova (facoltativi): SPONSOR=nome,nome,... presi da public/loghi-sponsor, resi bianchi e con una misura
+// dichiarata (senza, alcuni browser non li disegnano sulla tela)
+const loghi = (process.env.SPONSOR ?? '').split(',').filter(Boolean).map((n) => {
+  const grezzo = readFileSync(join(radice, 'public/loghi-sponsor', `${n}.svg`), 'utf8'), col = /<svg fill="(#[0-9a-fA-F]{6})"/.exec(grezzo)?.[1] ?? '#888888';
+  const svg = grezzo.replace(/<svg fill="[^"]*"/, '<svg fill="#ffffff" width="96" height="96"');
+  return { col, src: `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}` };
+});
+// divise di prova: quattro situazioni per far vedere la scelta automatica (campo-live/divise.js)
+const D = (c1, c2, c3 = c2) => ({ c1, c2, c3 });
+const casiDivise = [
+  { nome: 'Caso 1', casa: { casa: D('#e0162b', '#111118'), trasferta: D('#ffffff', '#e0162b') }, ospite: { casa: D('#b3122a', '#ffb300'), trasferta: D('#ffb300', '#111118') } },
+  { nome: 'Caso 2', casa: { casa: D('#e0162b', '#111118'), trasferta: D('#ffffff', '#e0162b') }, ospite: { casa: D('#1647c9', '#ffffff'), trasferta: D('#ffffff', '#1647c9') } },
+  { nome: 'Caso 3', casa: { casa: D('#e0162b', '#111118'), trasferta: D('#ffffff', '#e0162b') }, ospite: { casa: D('#c8102e', '#ffffff'), trasferta: D('#ff3b1a', '#111118') } },
+  { nome: 'Caso 4', casa: { casa: D('#111118', '#ffe14a'), trasferta: D('#ffe14a', '#111118') }, ospite: { casa: D('#1fa64a', '#ffffff'), trasferta: D('#ffffff', '#1fa64a') } },
+];
+// le otto frasi che l'allenatore ha portato (nel gioco arrivano dal Prepartita): quattro di base e una per rarita'
+const frasi = [
+  { nome: 'Buona partita!', verso: 'tutti', barra: -2 }, { nome: 'Bel gol.', verso: 'avversario', barra: -2 },
+  { nome: 'Forza ragazzi!', verso: 'giocatori', barra: 0 }, { nome: 'Era fallo!', verso: 'arbitro', barra: 5 },
+  { nome: 'Arbitro, sei cieco?', verso: 'arbitro', barra: 11, rarita: 'comune' }, { nome: 'Venduto!', verso: 'arbitro', barra: 17, rarita: 'rara' },
+  { nome: 'Cazzo fischi?!', verso: 'arbitro', barra: 20, rarita: 'ultimate' }, { nome: 'Fischia sto cazzo!', verso: 'arbitro', barra: 26, rarita: 'special' },
+];
+const dati = JSON.stringify({ squadre, stemmi, foto, sfondi, suoni, loghi, casiDivise, frasi }).replaceAll('<', '\\u003c');
 const pagina = readFileSync(join(qui, 'pagina.html'), 'utf8').replace('/*DATI*/', () => dati).replace('/*CODICE*/', () => codice);
 writeFileSync(uscita, pagina);
 console.log(`${uscita}: ${(pagina.length / 1024).toFixed(0)} KB (codice ${(codice.length / 1024).toFixed(0)} KB, dati ${(dati.length / 1024).toFixed(0)} KB, foto ${Object.keys(foto).length})`);

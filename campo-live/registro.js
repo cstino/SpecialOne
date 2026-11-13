@@ -99,6 +99,17 @@ function traccia(reg, q1, evs) {
       F.push({ tipo: 'tiro', t0: e.t + attesa, l: e.l, g: e.g, rigore: e.tipo === 'rigore' });
       F.push({ tipo: 'esito', t0: e.t + attesa + volo, a: [a[0] + dentro, a[1]], l: e.l, g: e.g, g2: e.g2, esito: e.esito, rigore: e.tipo === 'rigore' });
       if (e.g2) G.push({ t0: e.t, t1: e.t + attesa + volo + 0.8, id: e.g2, x: a[0], y: a[1] });
+      // chi tira deve arrivare sulla palla prima di calciare: senza questo gesto la scena lo teneva al suo posto nel
+      // modulo fino all'ultimo quarto di secondo, e sulle punizioni e sulle ribattute la palla partiva da sola verso la
+      // porta con il tiratore a venti metri. Serve solo se la palla non era gia' sua li' vicino (chi riceve un passaggio e tira ha
+      // gia' il suo gesto, con la regola del fuorigioco); a palla ferma ci va durante il tempo morto.
+      const ultima = reg.palla[reg.palla.length - 4];   // l'ultimo punto della palla prima dei tre appena aggiunti dal tiro
+      if (!ultima || ultima.chi !== e.g || Math.hypot(ultima.x - da[0], ultima.y - da[1]) > 4) {
+        const rincorsa = prec.morto > 2 && e.t - prec.t < 0.1 ? Math.max(2.2, prec.morto * 0.4) : 2.2;
+        let da0 = e.t - rincorsa;
+        for (let k = G.length - 1; k >= 0 && k > G.length - 12; k--) if (G[k].id === e.g && G[k].t1 > da0) da0 = Math.min(e.t - 0.3, G[k].t1);
+        G.push({ t0: da0, t1: e.t + attesa + 0.15, id: e.g, x: da[0], y: da[1] });
+      }
       continue;
     }
     if (e.tipo === 'intercetto' || e.tipo === 'contrasto' || e.tipo === 'respinta') {
