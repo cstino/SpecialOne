@@ -50,6 +50,10 @@ import { ScegliRivale } from './components/ScegliRivale'
 import { BattezzaStadio } from './components/BattezzaStadio'
 import { BetOne } from './components/BetOne'
 import { PaginaAlbum } from './components/PaginaAlbum'
+import { PaginaLootOne } from './components/LootOne'
+import { PaginaShopOne } from './components/ShopOne'
+import { PaginaPrepartita } from './components/Prepartita'
+import { PaginaDivise } from './components/CreatoreDivise'
 import { PaginaQuizzone } from './components/Quizzone'
 import { NovitaBenvenuto, useNovitaBenvenuto } from './components/NovitaBenvenuto'
 import { Onboarding } from './components/Onboarding'
@@ -561,6 +565,10 @@ export default function App() {
       : gameView === 'salastampa' ? <PaginaSalaStampa membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} />
       : gameView === 'spogliatoio' ? <PaginaSpogliatoio membership={active} onNavigate={navigateGame} />
       : gameView === 'album' ? <PaginaAlbum membership={active} onNavigate={navigateGame} />
+      : gameView === 'lootone' ? <PaginaLootOne membership={active} onNavigate={navigateGame} />
+      : gameView === 'shopone' ? <PaginaShopOne membership={active} onNavigate={navigateGame} />
+      : gameView === 'prepartita' ? <PaginaPrepartita membership={active} onNavigate={navigateGame} />
+      : gameView === 'divise' ? <PaginaDivise membership={active} onNavigate={navigateGame} />
       : gameView === 'quizzone' ? <PaginaQuizzone membership={active} onNavigate={navigateGame} />
       : gameView === 'betone' ? <BetOne membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'betone' })} />
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />

@@ -134,12 +134,12 @@ const TAPPE: Tappa[] = [
   {
     id: 'sponsor', view: 'sponsor', percorso: ['Extra campo', 'Sponsor'], quando: (c) => novita(c) && !!c.league.stadio_attivo && inStagione(c),
     titolo: 'Sponsor',
-    testo: 'Le aziende ti propongono contratti a breve e a lungo termine: ne firmi uno per colonna e, se centri l\'obiettivo, incassi crediti. Alcuni sponsor piacciono ai tifosi, altri no.',
+    testo: 'Le aziende ti propongono contratti a breve e a lungo termine: ne firmi uno per colonna e, se centri l\'obiettivo, incassi $One. Alcuni sponsor piacciono ai tifosi, altri no.',
   },
   {
     id: 'schedone', view: 'betone', percorso: ['BetOne', 'SchedOne'], quando: (c) => novita(c) && inStagione(c),
     titolo: 'SchedOne',
-    testo: 'La schedina della prossima giornata: 1, X o 2 su ogni partita, al massimo 2 doppie. Si punta con i crediti e chiude 15 minuti prima della simulazione delle 22:00.',
+    testo: 'La schedina della prossima giornata: 1, X o 2 su ogni partita, al massimo 2 doppie. Si punta con i $One e chiude 15 minuti prima della simulazione delle 22:00.',
   },
   {
     id: 'casinone', view: 'casinone', percorso: ['BetOne', 'CasinOne'], quando: novita,
@@ -149,12 +149,12 @@ const TAPPE: Tappa[] = [
   {
     id: 'quizone', view: 'quizzone', percorso: ['BetOne', 'QuizOne'], quando: (c) => novita(c) && c.quiz,
     titolo: 'QuizOne',
-    testo: 'Ogni ora una domanda sulla lega, uguale per tutti. Entri nei primi 10 minuti, gratis o puntando, e se rispondi giusto vinci crediti.',
+    testo: 'Ogni ora una domanda sulla lega, uguale per tutti. Entri nei primi 10 minuti, gratis o puntando, e se rispondi giusto vinci $One.',
   },
   {
     id: 'album', view: 'album', percorso: ['Altro', 'Album'], quando: (c) => novita(c) && c.album,
     titolo: 'Album',
-    testo: 'Le figurine della lega, una pagina per squadra. Compri bustine con i crediti, ricicli i doppioni e scambi con gli altri. Ogni pagina completa ti dà crediti.',
+    testo: 'Le figurine della lega, una pagina per squadra. Compri bustine con i crediti, ricicli i doppioni e scambi con gli altri. Ogni pagina completa ti dà $One.',
   },
   {
     id: 'avvisi', view: 'notifications', percorso: ['Avvisi'],

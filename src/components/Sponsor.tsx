@@ -31,7 +31,7 @@ function Logo({ azienda }: { azienda: Contratto['azienda'] }) {
 
 function Premio({ c }: { c: Contratto }) {
   return <span className="sp-premio">
-    <b>+{fmt(c.premio)}</b><small>crediti</small>
+    <b>+{fmt(c.premio)}</b><small>$One</small>
     {c.effetto_tifo !== 0 && <em className={c.effetto_tifo > 0 ? 'is-su' : 'is-giu'}>tifo {c.effetto_tifo > 0 ? '+' : ''}{c.effetto_tifo}</em>}
   </span>
 }
@@ -68,14 +68,14 @@ export function PaginaSponsor({ membership, onNavigate }: Props) {
     <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Sponsor</span></header>
     <div className="season-page season-page--narrow sp-page">
       <PopupSpiegazione userId={membership.user_id} hintKey="sponsor-v1" titolo="Come funzionano gli sponsor">
-        <p>Le aziende ti propongono dei contratti: se raggiungi l'obiettivo ti pagano in <strong>crediti</strong>. Ci sono due colonne, <strong>breve</strong> e <strong>lungo termine</strong>, con tre offerte ciascuna.</p>
+        <p>Le aziende ti propongono dei contratti: se raggiungi l'obiettivo ti pagano in <strong>$One</strong>. Ci sono due colonne, <strong>breve</strong> e <strong>lungo termine</strong>, con tre offerte ciascuna.</p>
         <p>Puoi firmare <strong>un contratto per colonna</strong>. Quando lo completi o lo fallisci arrivano offerte nuove. Le offerte che non firmi cambiano a ogni giornata, perché dipendono da come sta la tua squadra: avversari, classifica, tifo, gol.</p>
-        <p>I contratti si verificano sulle partite che hai già visto, quindi i crediti non svelano i risultati. Se rinunci a un contratto, le nuove offerte di quella colonna arrivano dopo 24 ore. Alcuni sponsor piacciono poco ai tifosi, altri li fanno contenti: è scritto sull'offerta.</p>
+        <p>I contratti si verificano sulle partite che hai già visto, quindi i $One non svelano i risultati. Se rinunci a un contratto, le nuove offerte di quella colonna arrivano dopo 24 ore. Alcuni sponsor piacciono poco ai tifosi, altri li fanno contenti: è scritto sull'offerta.</p>
       </PopupSpiegazione>
       <section className="alerts-heading sp-testa">
         <div><p className="kicker">{league.nome} · Extra campo</p><h1>Sponsor.</h1>
-          <p>Firma un contratto per colonna, raggiungi l'obiettivo, incassa i crediti.</p></div>
-        {dati?.crediti != null && <div className="sp-crediti"><small>I tuoi crediti</small><b>{fmt(dati.crediti)}</b></div>}
+          <p>Firma un contratto per colonna, raggiungi l'obiettivo, incassa i $One.</p></div>
+        {dati?.crediti != null && <div className="sp-crediti"><small>I tuoi $One</small><b>{fmt(dati.crediti)}</b></div>}
       </section>
       {errore && <p className="notice notice--error" role="alert">{errore}</p>}
 

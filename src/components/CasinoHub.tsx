@@ -75,12 +75,12 @@ export function CasinoHub({ leagueId, teamId, dati }: Props) {
   <section className="slot-classifica">
     <h2>Classifica del casinò</h2>
     <div className="bet-tab bet-tab--piccola" role="tablist" aria-label="Classifica">
-      {([['colpo', 'Miglior colpo'], ['spesi', 'Crediti spesi'], ['profitto', 'Profitto']] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? 'is-attiva' : ''} onClick={() => setVista(k)}>{l}</button>)}
+      {([['colpo', 'Miglior colpo'], ['spesi', '$One spesi'], ['profitto', 'Profitto']] as const).map(([k, l]) => <button key={k} type="button" role="tab" aria-selected={vista === k} className={vista === k ? 'is-attiva' : ''} onClick={() => setVista(k)}>{l}</button>)}
     </div>
     <div className="cas-filtri" role="group" aria-label="Gioco">
       {filtri.map(([k, l]) => <button key={k} type="button" aria-pressed={filtro === k} className={filtro === k ? 'is-attivo' : ''} onClick={() => setFiltro(k)}>{l}</button>)}
     </div>
-    <p className="bet-nota">{vista === 'colpo' ? 'La vincita più alta ottenuta in un solo giro.' : vista === 'spesi' ? 'Tutti i crediti puntati.' : 'Crediti vinti meno crediti puntati.'}{filtro === 'tutti' ? ' Tutti i giochi.' : ''}</p>
+    <p className="bet-nota">{vista === 'colpo' ? 'La vincita più alta ottenuta in un solo giro.' : vista === 'spesi' ? 'Tutti i $One puntati.' : '$One vinti meno $One puntati.'}{filtro === 'tutti' ? ' Tutti i giochi.' : ''}</p>
     {ordinata.length === 0 ? <p className="bet-nota">Ancora nessuno al tavolo.</p> : <ol>
       {ordinata.map((r, i) => {
         const t = dati.teamById.get(r.team_id)
@@ -88,7 +88,7 @@ export function CasinoHub({ leagueId, teamId, dati }: Props) {
         return <li key={r.team_id} className={r.team_id === teamId ? 'is-mia' : ''}>
           <span className={`bet-pos${i < 3 ? ` bet-pos--${i + 1}` : ''}`}>{i + 1}</span>
           <span className="bet-giocatori__stemma"><Crest value={t?.stemma_url ?? null} imageUrl={dati.crestUrlByTeamId.get(r.team_id)} size="small" /></span>
-          <span className="bet-classifica__nome"><strong>{t?.nome ?? '—'}</strong><small>{r.crediti != null ? `${fmt(r.crediti)} crediti · ` : ''}{fmt(r.giri)} giri</small></span>
+          <span className="bet-classifica__nome"><strong>{t?.nome ?? '—'}</strong><small>{r.crediti != null ? `${fmt(r.crediti)} $One · ` : ''}{fmt(r.giri)} giri</small></span>
           <span className={`slot-classifica__crediti${vista === 'profitto' ? (valore >= 0 ? ' is-positivo' : ' is-negativo') : ''}`}><b>{vista === 'profitto' && valore > 0 ? '+' : ''}{fmt(valore)}</b><small>{vista === 'colpo' ? 'miglior colpo' : vista === 'spesi' ? 'spesi' : 'profitto'}</small></span>
         </li>
       })}
@@ -107,14 +107,14 @@ export function CasinoHub({ leagueId, teamId, dati }: Props) {
 
   return <section className="cas-hub">
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={crediti} /></strong></div>
       <span className="slot-ricarica">+1.000 gratis alle 22:10</span>
     </div>
     {errore && <p className="slot-errore" role="alert">{errore}</p>}
     {bustina && <div className="cas-bustina">
-      <div className="cas-bustina__testo"><b>Bustina di figurine</b><span>{bustina.gratis >= 15 ? 'Apri una bustina per riceverne altre' : bustina.oggi >= 15 ? 'Limite di oggi raggiunto' : `${fmt(bustina.spesi)} / 500 crediti spesi`}</span></div>
+      <div className="cas-bustina__testo"><b>Bustina di figurine</b><span>{bustina.gratis >= 15 ? 'Apri una bustina per riceverne altre' : bustina.oggi >= 15 ? 'Limite di oggi raggiunto' : `${fmt(bustina.spesi)} / 500 $One spesi`}</span></div>
       <div className="cas-bustina__barra" role="progressbar" aria-valuemin={0} aria-valuemax={500} aria-valuenow={bustina.oggi >= 15 || bustina.gratis >= 15 ? 500 : bustina.spesi}><i style={{ width: `${bustina.oggi >= 15 || bustina.gratis >= 15 ? 100 : Math.min(100, bustina.spesi / 5)}%` }} /></div>
-      <small>Oggi {bustina.oggi}/15 · {bustina.gratis > 0 ? `Hai ${bustina.gratis} ${bustina.gratis === 1 ? 'bustina gratis' : 'bustine gratis'} da aprire nell'Album${bustina.gratis >= 15 ? ' (massimo 15)' : ''}.` : 'Una bustina gratis per l\'Album ogni 500 crediti giocati, massimo 15 al giorno e 15 da aprire.'}</small>
+      <small>Oggi {bustina.oggi}/15 · {bustina.gratis > 0 ? `Hai ${bustina.gratis} ${bustina.gratis === 1 ? 'bustina gratis' : 'bustine gratis'} da aprire nell'Album${bustina.gratis >= 15 ? ' (massimo 15)' : ''}.` : 'Una bustina gratis per l\'Album ogni 500 $One giocati, massimo 15 al giorno e 15 da aprire.'}</small>
     </div>}
     {premi.length > 0 && <div className="cas-premi" role="status">
       <div className="cas-premi__testa"><b>Premi partita</b><button type="button" aria-label="Chiudi" onClick={() => setPremi([])}>✕</button></div>

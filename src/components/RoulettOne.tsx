@@ -203,13 +203,13 @@ export function RoulettOne({ leagueId, dati }: { leagueId: number; dati: Dati })
   }
   const aperte = fase === 'puntate'
   const totale = Object.values(puntate).reduce((t, v) => t + v, 0)
-  const crediti = stato ? stato.crediti + (mia?.totale ?? 0) : 0   // i crediti gia' puntati in questo giro tornano disponibili per cambiare
+  const crediti = stato ? stato.crediti + (mia?.totale ?? 0) : 0   // i $One gia' puntati in questo giro tornano disponibili per cambiare
   function cambia(nuove: Puntate) { setMosse((m) => [...m, puntateRef.current]); setPuntate(nuove); manda(nuove) }
   function metti(k: string) {
     if (!aperte) return
     const ora = puntate[k] ?? 0
     const aggiunta = Math.min(fiche, MAX_CASELLA - ora, MAX_GIRO - totale, crediti - totale)
-    if (aggiunta <= 0) { setErrore(ora >= MAX_CASELLA ? 'Al massimo 500 crediti per casella.' : totale >= MAX_GIRO ? 'Al massimo 2.000 crediti a giro.' : 'Crediti insufficienti.'); return }
+    if (aggiunta <= 0) { setErrore(ora >= MAX_CASELLA ? 'Al massimo 500 $One per casella.' : totale >= MAX_GIRO ? 'Al massimo 2.000 $One a giro.' : '$One insufficienti.'); return }
     setErrore('')
     suoniRef.current.moneta(1)
     cambia({ ...puntate, [k]: ora + aggiunta })
@@ -219,14 +219,14 @@ export function RoulettOne({ leagueId, dati }: { leagueId: number; dati: Dati })
   function ripeti() {
     if (!aperte || !ultime || totale > 0) return
     const tot = Object.values(ultime).reduce((t, v) => t + v, 0)
-    if (tot > crediti) { setErrore('Crediti insufficienti per ripetere.'); return }
+    if (tot > crediti) { setErrore('$One insufficienti per ripetere.'); return }
     cambia({ ...ultime })
   }
   function raddoppia() {
     if (!aperte || totale === 0) return
     const doppie = Object.fromEntries(Object.entries(puntate).map(([k, v]) => [k, Math.min(MAX_CASELLA, v * 2)]))
     const tot = Object.values(doppie).reduce((t, v) => t + v, 0)
-    if (tot > MAX_GIRO || tot > crediti) { setErrore(tot > MAX_GIRO ? 'Al massimo 2.000 crediti a giro.' : 'Crediti insufficienti per raddoppiare.'); return }
+    if (tot > MAX_GIRO || tot > crediti) { setErrore(tot > MAX_GIRO ? 'Al massimo 2.000 $One a giro.' : '$One insufficienti per raddoppiare.'); return }
     cambia(doppie)
   }
 
@@ -243,14 +243,14 @@ export function RoulettOne({ leagueId, dati }: { leagueId: number; dati: Dati })
     </button>
   }
   const messaggio = errore ? <span className="slot-errore">{errore}</span>
-    : fase === 'puntate' ? (totale > 0 ? `Hai puntato ${fmt(totale)} crediti. Puoi cambiare finché il tempo non scade.` : 'Puntate aperte: scegli la fiche e tocca le caselle.')
+    : fase === 'puntate' ? (totale > 0 ? `Hai puntato ${fmt(totale)} $One. Puoi cambiare finché il tempo non scade.` : 'Puntate aperte: scegli la fiche e tocca le caselle.')
       : fase === 'ruota' ? 'Puntate chiuse: la pallina gira…'
-        : mia ? ((mia.vinto ?? 0) > 0 ? `Esce il ${numero}: vinci ${fmt(mia.vinto ?? 0)} crediti!` : `Esce il ${numero}. Questa volta niente.`) : `Esce il ${numero}.`
+        : mia ? ((mia.vinto ?? 0) > 0 ? `Esce il ${numero}: vinci ${fmt(mia.vinto ?? 0)} $One!` : `Esce il ${numero}. Questa volta niente.`) : `Esce il ${numero}.`
   const puntatoTot = stato.giocate.reduce((t, q) => t + q.totale, 0)
 
   return <section className="rl" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={stato.crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={stato.crediti} /></strong></div>
       <span className="slot-ricarica av-dal-vivo"><i aria-hidden="true" />LIVE</span>
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>
@@ -319,7 +319,7 @@ export function RoulettOne({ leagueId, dati }: { leagueId: number; dati: Dati })
     </div>
 
     <section className="av-giocate">
-      <header><h2>Al tavolo</h2><span>{stato.giocate.length} {stato.giocate.length === 1 ? 'giocatore' : 'giocatori'} · {fmt(puntatoTot)} crediti</span></header>
+      <header><h2>Al tavolo</h2><span>{stato.giocate.length} {stato.giocate.length === 1 ? 'giocatore' : 'giocatori'} · {fmt(puntatoTot)} $One</span></header>
       {stato.giocate.length === 0 ? <p className="bet-nota">Nessuno ha ancora puntato.</p> : <ol>
         {stato.giocate.map((q, i) => {
           const t = dati.teamById.get(q.team_id)
@@ -340,7 +340,7 @@ export function RoulettOne({ leagueId, dati }: { leagueId: number; dati: Dati })
       <button type="button" className="slot-pannello__tasto" aria-expanded={regole} onClick={() => setRegole((v) => !v)}>Come si gioca <span aria-hidden="true">{regole ? '−' : '+'}</span></button>
       {regole && <div className="slot-premi">
         <p>RoulettOne è una <b>roulette europea live</b>: la ruota è una sola per tutta la lega e tutti vedono lo stesso giro. Ci sono <b>20 secondi per puntare</b>, poi la pallina gira e cade in un numero da 0 a 36; dopo pochi secondi riparte il giro successivo.</p>
-        <p>Scegli il valore della fiche e tocca le caselle, anche più di una: al massimo 500 crediti per casella e 2.000 a giro. Le puntate si registrano da sole e puoi cambiarle finché il tempo non scade; al giro dopo puoi rimetterle uguali con <b>Ripeti</b>.</p>
+        <p>Scegli il valore della fiche e tocca le caselle, anche più di una: al massimo 500 $One per casella e 2.000 a giro. Le puntate si registrano da sole e puoi cambiarle finché il tempo non scade; al giro dopo puoi rimetterle uguali con <b>Ripeti</b>.</p>
         <p><b>Quanto paga</b>, oltre alla puntata che torna indietro: numero secco 35 volte; dozzina o colonna (2:1) 2 volte; rosso, nero, pari, dispari, 1-18 e 19-36 una volta. Con lo <b>0</b> perdono tutte le puntate tranne quella sullo 0.</p>
         <p>Il numero lo estrae il server prima che si chiudano le puntate e nessuno lo vede prima. In media si recupera il 97,3% di quello che si punta, qualunque casella si scelga.</p>
       </div>}
