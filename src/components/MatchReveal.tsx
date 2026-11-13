@@ -16,6 +16,7 @@ import { RigoriScena, type FaseRigore } from './RigoriScena'
 import { costruisciTelecronaca, type Riga } from '../lib/telecronaca'
 import { coloreStemma, coloriDistinti, curvaPressione, percorsoCurva } from '../lib/pressione'
 import { creaSottofondo, SUONO_STADIO } from '../lib/sottofondoStadio'
+import { media } from '../lib/media'
 
 type Props = { membership: Membership; matchId: number; onClose: () => void; onRevealed: (matchId: number) => void; onOpenReport: () => void }
 type Player = { id: number; nome: string; foto?: string; posizioni?: string[] }
@@ -121,6 +122,11 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
   // sapere quale delle tre immagini di fase mostrare.
   const [fase, setFase] = useState<FaseSquadra>('regular')
   const suonoGolRef = useRef<HTMLAudioElement>(null)
+  // La canzone del gol (LootOne, Prepartita): suona SOLO ai gol della squadra di casa, al posto del boato, che lo
+  // spezzone ha gia' sotto. Finche' non si sa se la squadra di casa ne ha una, il lettore tiene il boato normale:
+  // cosi' lo sblocco dell'audio al primo tocco vale anche per lui.
+  const suonoCasaRef = useRef<HTMLAudioElement>(null)
+  const [canzoneCasa, setCanzoneCasa] = useState<string | null>(null)
   const sottofondoRef = useRef<HTMLAudioElement>(null)
   const sottofondoBisRef = useRef<HTMLAudioElement>(null)
   const sottofondo = useRef<ReturnType<typeof creaSottofondo> | null>(null)
@@ -264,6 +270,26 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
 
   // La telecronaca: fissa per partita, costruita quando ci sono i nomi.
   const casaSq = fixture ? data.teamById.get(fixture.home_team_id) : undefined
+  const idCasa = fixture?.home_team_id ?? null
+  useEffect(() => {
+    setCanzoneCasa(null)
+    if (idCasa == null) return
+    let vivo = true
+    void (async () => {
+      const { data: equip } = await supabase.from('loot_equip').select('canzone_id').eq('team_id', idCasa).maybeSingle()
+      const canzone = (equip as { canzone_id?: string | null } | null)?.canzone_id
+      if (!canzone || !vivo) return
+      const { data: ogg } = await supabase.from('loot_oggetti').select('dati').eq('id', canzone).maybeSingle()
+      const file = (ogg as { dati?: { file?: string } } | null)?.dati?.file
+      if (file && vivo) setCanzoneCasa(media(`/lootone/esultanze/${file}.m4a`))
+    })()
+    return () => { vivo = false }
+  }, [idCasa])
+  // il suono di un gol: la canzone se segna la squadra di casa e ne ha una, altrimenti il boato
+  const suonaGol = (diCasa: boolean) => {
+    const audio = diCasa && canzoneCasa && suonoCasaRef.current ? suonoCasaRef.current : suonoGolRef.current
+    if (audio) { audio.muted = false; audio.currentTime = 0; void audio.play().catch(() => {}) }
+  }
   const ospiteSq = fixture ? data.teamById.get(fixture.away_team_id) : undefined
   // Gli allenatori raccontano i cambi ("Rossi pesca dalla panchina…"); le
   // squadre del PC non ne hanno uno.
@@ -367,7 +393,7 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
   // sottofondo, che partono da un timer) non vengono piu' rifiutati. Senza
   // questo, chi guardava l'intro fino in fondo restava senza alcun suono.
   useEffect(() => {
-    for (const ref of [suonoGolRef, sottofondoRef, sottofondoBisRef]) {
+    for (const ref of [suonoGolRef, suonoCasaRef, sottofondoRef, sottofondoBisRef]) {
       const audio = ref.current
       if (!audio) continue
       // Muto durante lo sblocco: il play() dura finche' la promessa non si
@@ -402,8 +428,7 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
   // sua porzione del grafico: prima card grande, poi cronaca, mai insieme.
   useEffect(() => {
     if (!popupGol) return
-    const audio = suonoGolRef.current
-    if (audio) { audio.muted = false; audio.currentTime = 0; void audio.play().catch(() => {}) }
+    suonaGol(popupGol.lato === 'casa')
     const timer = window.setTimeout(() => {
       const golConcluso = popupGol
       setInTimeline((precedente) => new Set(precedente).add(golConcluso))
@@ -422,8 +447,7 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
       return () => window.clearTimeout(timer)
     }
     const gol = popupTiro.riga.scena?.gol ?? false
-    const audio = suonoGolRef.current
-    if (gol && audio) { audio.muted = false; audio.currentTime = 0; void audio.play().catch(() => {}) }
+    if (gol) suonaGol(popupTiro.riga.lato === 'casa')
     const timer = window.setTimeout(() => {
       const concluso = popupTiro.riga.scena?.evento
       if (concluso) setInTimeline((precedente) => new Set(precedente).add(concluso))
@@ -470,6 +494,7 @@ export function MatchReveal({ membership, matchId, onClose, onRevealed, onOpenRe
   // fra stagione regolare (intro corta, spesso saltata) e playoff.
   const elementiAudio = <>
     <audio ref={suonoGolRef} src="/suoni-effetti/esultanza-gol.m4a" preload="auto" />
+    <audio ref={suonoCasaRef} src={canzoneCasa ?? '/suoni-effetti/esultanza-gol.m4a'} preload="auto" />
     <audio ref={sottofondoRef} src={SUONO_STADIO} preload="auto" />
     <audio ref={sottofondoBisRef} src={SUONO_STADIO} preload="auto" />
   </>
