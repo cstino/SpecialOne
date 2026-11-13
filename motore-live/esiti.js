@@ -115,7 +115,11 @@ export function tiro(p, c, o) {
 
   A.stat.inPorta++; c.st.inPorta++;
   e.a = xy(L, CAMPO.L, tra(p, CAMPO.PORTA_V0 + 0.5, CAMPO.PORTA_V1 - 0.5));
-  const parata = gk ? voto(gk, 'parata') : 30;
+  // Il voto del portiere conta, ma schiacciato intorno al portiere tipico di quel livello: fra uno scarso e uno ottimo
+  // devono ballare pochi punti di gol per tiro, non il doppio (misura del 13/11 sulle rose di Serie F). Chi non e' un
+  // portiere (voto sotto 50) non viene schiacciato: in porta resta un disastro.
+  let parata = gk ? voto(gk, 'parata') : 30;
+  if (parata >= 50) { const rif = CFG.PORTIERE_RIF + p.liv; parata = rif + (parata - rif) * CFG.PESO_PORTIERE; }
   if (rnd(p) < duello(q, parata + CFG.VANTAGGIO_PORTIERE)) {
     e.esito = 'gol';
     return segna(p, c, L);

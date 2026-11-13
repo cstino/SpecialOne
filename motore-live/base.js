@@ -62,7 +62,7 @@ export const CFG = {
   FALLO_IN_AREA: 0.32,       // in area si entra molto meno
 
   // --- conclusione ---
-  P_TIRO: 1.6,
+  P_TIRO: 1.2,               // era 1,6: sulle rose vere di Serie F si tirava 34 volte a partita (motore di oggi 25)
   DIST_TIRO: 9,
   MALUS_PRESSIONE_TIRO: 0.165,
   MALUS_DISTANZA: 0.9,       // punti per metro oltre gli 11
@@ -71,7 +71,9 @@ export const CFG = {
   MALUS_BARRIERA: 8,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
-  VANTAGGIO_PORTIERE: -0.5,
+  VANTAGGIO_PORTIERE: 5,     // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
+  PORTIERE_RIF: 75,          // voto di parata del portiere tipico in una partita di livello LIVELLO_RIF
+  PESO_PORTIERE: 0.5,        // quanto conta lo scarto del portiere da quel riferimento (1 = tutto, com'era fino al 13/11)
 
   // --- cross e palle inattive ---
   P_CROSS: 0.38,
