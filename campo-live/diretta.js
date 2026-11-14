@@ -12,6 +12,7 @@ import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita } from './r
 import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine } from './divise.js';
+import { mappe, votoLive, GRIGLIA } from './analisi.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -374,7 +375,43 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       ['pressing', 'Pressing', [[-1, 'Basso'], [0, 'Medio'], [1, 'Alto']]],
       ['linea', 'Linea difensiva', [[-1, 'Bassa'], [0, 'Media'], [1, 'Alta']]],
     ];
-    const RUOLO = { GK: 'POR', DEF: 'DIF', MID: 'CEN', ATT: 'ATT' };
+    // le sigle dei ruoli come nel resto dell'app (src/lib/ruoli.ts) e il reparto, che da' il colore all'etichetta
+    const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
+    const REPARTO = { GK: 'GK', CB: 'DEF', RB: 'DEF', LB: 'DEF', LWB: 'DEF', RWB: 'DEF', CDM: 'MID', CM: 'MID', RM: 'MID', LM: 'MID', CAM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT', CF: 'ATT' };
+    const COLORE = ['#b78bff', '#ffbe55'];
+    const etichetta = (pos) => (pos ? `<span class="ruolo r-${REPARTO[pos] ?? 'MID'}">${SIGLA[pos] ?? pos}</span>` : '');
+    // i segni accanto al nome: niente parole, solo icone (ognuna col suo nome per chi usa il lettore di schermo)
+    const ICONA = {
+      giallo: '<span class="ic gia" role="img" aria-label="Ammonito"></span>',
+      rosso: '<span class="ic ros" role="img" aria-label="Espulso"></span>',
+      infortunio: '<span class="ic inf" role="img" aria-label="Infortunato"></span>',
+      attesa: '<svg class="ic att" viewBox="0 0 16 16" role="img" aria-label="Cambio in attesa"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.3 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+      gol: '<svg class="ic gol1" viewBox="0 0 16 16" role="img" aria-label="Gol"><circle cx="8" cy="8" r="7" fill="#fff"/><path d="M8 4.7l3 2.2-1.150 3.500h-3.700L5 6.900z" fill="#16102a"/><path d="M8 1v3.700M14.600 6l-3.600 .900M12 13.700l-2.150-3.300M4 13.700l2.150-3.300M1.400 6l3.600 .900" stroke="#16102a" stroke-width="1" fill="none"/></svg>',
+    };
+    const segni = (g, attesa) => (g.st?.gol ? ICONA.gol.repeat(Math.min(3, g.st.gol)) : '') + (g.espulso ? ICONA.rosso : g.gialli ? ICONA.giallo : '') + (g.infortunato ? ICONA.infortunio : '') + (attesa ? ICONA.attesa : '');
+    const energiaDi = (g) => Math.round(100 * (1 - Math.min(1, g.fatica)));
+    const tinta = (en) => (en > 60 ? '#34e0a1' : en > 35 ? '#ffc24a' : '#ff5a6c');
+    const classeVoto = (v) => (v >= 7.5 ? 'top' : v >= 6.5 ? 'buono' : v >= 6 ? 'medio' : v >= 5 ? 'basso' : 'male');
+    const stemma = (l) => (stemmi[l] ? `<img src="${esc(stemmi[l])}" alt="">` : '');
+    // il campo visto dall'alto coi palloni toccati da una squadra: piu' chiaro dove ha giocato di piu'
+    function pratoCaldo(m, lato) {
+      const { colonne: C, righe: R } = GRIGLIA, t = m.tocchi[lato], max = Math.max(1, ...t), w = 105 / C, h = 68 / R;
+      let base = '', caldo = '';
+      for (let i = 0; i < t.length; i++) {
+        if (!t[i]) continue;
+        const k = Math.pow(t[i] / max, 0.6), q = `x="${((i % C) * w).toFixed(2)}" y="${(Math.floor(i / C) * h).toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}"`;
+        base += `<rect ${q} fill="${COLORE[lato]}" opacity="${(0.1 + 0.85 * k).toFixed(2)}"/>`;
+        if (k > 0.55) caldo += `<rect ${q} fill="#fff6d8" opacity="${((k - 0.55) * 1.7).toFixed(2)}"/>`;
+      }
+      const riga = 'fill="none" stroke="rgba(255,255,255,.42)" stroke-width=".4"';
+      return `<svg class="anPrato" viewBox="0 0 105 68" role="img" aria-label="Mappa di calore di ${esc(squadre[lato].nome)}">`
+        + '<defs><filter id="anSfoca" x="-15%" y="-15%" width="130%" height="130%"><feGaussianBlur stdDeviation="2.6"/></filter><clipPath id="anBordo"><rect width="105" height="68" rx="2.5"/></clipPath></defs>'
+        + '<rect width="105" height="68" rx="2.5" fill="#0c1716"/>'
+        + `<g clip-path="url(#anBordo)"><g filter="url(#anSfoca)">${base}${caldo}</g></g>`
+        + `<rect x=".6" y=".6" width="103.8" height="66.8" rx="2" ${riga}/><path d="M52.500 .600v66.800" ${riga}/><circle cx="52.500" cy="34" r="9.150" ${riga}/>`
+        + `<rect x=".6" y="13.850" width="16.500" height="40.300" ${riga}/><rect x="87.900" y="13.850" width="16.500" height="40.300" ${riga}/><rect x=".6" y="24.850" width="5.500" height="18.300" ${riga}/><rect x="98.900" y="24.850" width="5.500" height="18.300" ${riga}/>`
+        + '</svg>';
+    }
     let scelta = { esce: null, entra: null, tattica: null }, quale = null, vista = 'squadre', latoAnalisi = 0;
     const VERSO = { avversario: 'All\u2019avversario', arbitro: 'All\u2019arbitro', giocatori: 'Ai tuoi', tutti: 'A tutti' };
     const RARITA = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' };
@@ -421,7 +458,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     function apri(tipo) {
       if (arb.espulso || (fase === 'fine' && tipo !== 'analisi')) return;
       if (ric && tipo !== 'analisi' && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
-      quale = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
+      quale = tipo; foglio.dataset.tipo = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
       if (ric) aggiornaFoto();
     }
     function disegnaFoglio() {
@@ -435,27 +472,41 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const inAttesa = sq.ordini.filter((o) => o.tipo === 'cambio');
       nelDoc('#foglioOk').hidden = quale === 'analisi' || quale === 'frasi';
       if (quale === 'analisi') {
-        nelDoc('#foglioTitolo').textContent = 'Analisi della partita'; nelDoc('#foglioSotto').textContent = `${squadre[0].sigla} ${gol[0]}\u2013${gol[1]} ${squadre[1].sigla} \u00b7 si aggiorna da sola`;
-        const schede = `<div class="gruppo">${[['squadre', 'Squadre'], ['giocatori', 'Giocatori']].map(([k, n]) => `<button data-vista="${k}" aria-pressed="${vista === k}">${n}</button>`).join('')}</div>`;
+        nelDoc('#foglioTitolo').textContent = 'Analisi';
+        nelDoc('#foglioSotto').textContent = fase === 'gioco' ? `${minutoA(oraDiGioco())} · si aggiorna da sola` : fase === 'intervallo' ? 'Intervallo' : fase === 'fine' ? 'Partita finita' : 'Si aggiorna da sola';
+        const testa = `<div class="anTab">${stemma(0)}<b>${esc(squadre[0].sigla)}</b><strong>${gol[0]}<i>–</i>${gol[1]}</strong><b>${esc(squadre[1].sigla)}</b>${stemma(1)}</div>`
+          + `<div class="schede" role="tablist">${[['squadre', 'Confronto'], ['giocatori', 'Giocatori'], ['campo', 'Campo']].map(([k, n]) => `<button role="tab" data-vista="${k}" aria-selected="${vista === k}">${n}</button>`).join('')}</div>`;
+        const scelta2 = `<div class="anLato">${[0, 1].map((l) => `<button data-lato="${l}" aria-pressed="${latoAnalisi === l}" style="--col:${COLORE[l]}">${stemma(l)}<span>${esc(squadre[l].nome)}</span></button>`).join('')}</div>`;
         if (vista === 'squadre') {
           const [A, B] = q.sq.map((x) => x.stat), tot = q.possSec[0] + q.possSec[1], pA = tot > 0 ? Math.round((100 * q.possSec[0]) / tot) : 50;
           const voci = [['Possesso palla', pA, 100 - pA, '%'], ['Tiri', A.tiri, B.tiri], ['Tiri in porta', A.inPorta, B.inPorta],
             ['Passaggi riusciti', pc(A.passR, A.passT), pc(B.passR, B.passT), '%'], ['Passaggi tentati', A.passT, B.passT], ['Dribbling riusciti', A.dribR, B.dribR],
-            ['Palloni recuperati', A.contrasti + A.intercetti, B.contrasti + B.intercetti], ['Parate', A.parate, B.parate], ['Calci d\u2019angolo', A.angoli, B.angoli],
+            ['Palloni recuperati', A.contrasti + A.intercetti, B.contrasti + B.intercetti], ['Parate', A.parate, B.parate], ['Calci d’angolo', A.angoli, B.angoli],
             ['Falli commessi', A.falli, B.falli], ['Fuorigioco', A.fuorigioco, B.fuorigioco], ['Cartellini', A.gialli + A.rossi, B.gialli + B.rossi]];
-          corpo.innerHTML = schede + `<div class="anTesta"><b>${esc(squadre[0].nome)}</b><b>${esc(squadre[1].nome)}</b></div>`
-            + voci.map(([n, a, b, u = '']) => { const s = a + b, w = s ? (100 * a) / s : 50;
-              return `<div class="anRiga"><b>${a}${u}</b><span>${n}</span><b>${b}${u}</b><em><i style="width:${w.toFixed(1)}%"></i></em></div>`; }).join('');
+          corpo.innerHTML = testa + voci.map(([n, a, b, u = '']) => { const m = Math.max(a, b, 1);
+            return `<div class="anRiga"><b class="${a > b ? 'piu' : ''}">${a}${u}</b><span>${n}</span><b class="${b > a ? 'piu' : ''}">${b}${u}</b>`
+              + `<em class="sx"><i style="width:${((100 * a) / m).toFixed(0)}%"></i></em><em class="dx"><i style="width:${((100 * b) / m).toFixed(0)}%"></i></em></div>`; }).join('');
           nelDoc('#foglioNota').textContent = 'Gli stessi numeri li usa anche il secondo quando guida lui.';
-        } else {
-          const S = q.sq[latoAnalisi], lista = [...S.inCampo, ...S.usciti];
-          corpo.innerHTML = schede + `<div class="gruppo anLato">${[0, 1].map((l) => `<button data-lato="${l}" aria-pressed="${latoAnalisi === l}">${esc(squadre[l].nome)}</button>`).join('')}</div>`
-            + '<div class="anGio anCapo"><i></i><b>Giocatore</b><span>Energia</span><u>Pass.</u><u>Tiri</u><u>Rec.</u></div>'
-            + lista.map((g) => { const en = Math.round(100 * (1 - Math.min(1, g.fatica))), fuori = S.usciti.includes(g), st = g.st;
-              return `<div class="anGio ${fuori ? 'fuori' : ''}"><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i><b>${esc(cognome(g.nome))}${st.gol ? ` <s>${'\u26bd'.repeat(Math.min(3, st.gol))}</s>` : ''}${g.gialli ? ' <s class="amm"></s>' : ''}${g.espulso ? ' <s class="esp"></s>' : ''}</b>`
-                + `<span class="energia"><em style="width:${en}%;background:${en > 60 ? '#34e0a1' : en > 35 ? '#ffc24a' : '#ff5a6c'}"></em></span>`
+        } else if (vista === 'giocatori') {
+          const S = q.sq[latoAnalisi], lista = [...S.inCampo, ...S.usciti], subiti = q.gol[1 - latoAnalisi];
+          corpo.innerHTML = testa + scelta2
+            + '<div class="anGio anCapo"><i></i><b>Giocatore</b><span>Voto</span><u>Pass.</u><u>Tiri</u><u>Rec.</u></div>'
+            + lista.map((g) => { const en = energiaDi(g), fuori = S.usciti.includes(g), st = g.st, v = votoLive(g, subiti);
+              return `<div class="anGio ${fuori ? 'fuori' : ''}"><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i>`
+                + `<div class="chi"><b>${esc(cognome(g.nome))}</b>${etichetta(g.slot ?? g.posizioni?.[0])}${segni(g)}<em class="energia" title="Energia ${en}%"><i style="width:${en}%;background:${tinta(en)}"></i></em></div>`
+                + `<span class="voto v-${classeVoto(v)}">${v.toFixed(1).replace('.', ',')}</span>`
                 + `<u>${st.passR}/${st.passT}</u><u>${st.tiri}</u><u>${st.contrasti + st.intercetti}</u></div>`; }).join('');
-          nelDoc('#foglioNota').textContent = 'Pass.: passaggi riusciti su tentati. Rec.: palloni recuperati. In grigio chi è uscito.';
+          nelDoc('#foglioNota').textContent = 'Voto in corsa: parte da 6 e si muove con quello che fa. La barra sotto il nome è l’energia. Pass.: riusciti su tentati. Rec.: palloni recuperati.';
+        } else {
+          const M = q.mappe ?? (q.eventi ? mappe(q.eventi) : null);
+          if (!M) { corpo.innerHTML = testa + '<p>La mappa arriva fra un attimo…</p>'; nelDoc('#foglioNota').textContent = ''; return; }
+          const a = M.attacchi[latoAnalisi], tot = a[0] + a[1] + a[2], pcA = a.map((x) => (tot ? Math.round((100 * x) / tot) : 0)), top = tot ? pcA.indexOf(Math.max(...pcA)) : -1;
+          const NOMI = ['Sinistra', 'Centro', 'Destra'], DOVE = ['a sinistra', 'per vie centrali', 'a destra'];
+          corpo.innerHTML = testa + scelta2
+            + `<div class="anBlocco"><h3>Dove gioca</h3>${pratoCaldo(M, latoAnalisi)}<div class="anVerso" style="--col:${COLORE[latoAnalisi]}"><span>Meno palloni</span><i></i><span>Più palloni</span><b>${latoAnalisi === 0 ? 'Attacca verso destra' : 'Attacca verso sinistra'}</b></div></div>`
+            + `<div class="anBlocco"><h3>Da che parte attacca</h3><div class="corsie" style="--col:${COLORE[latoAnalisi]}">${NOMI.map((n, k) => `<div class="${k === top ? 'piu' : ''}"><small>${n}</small><b>${pcA[k]}%</b><em><i style="height:${Math.max(4, pcA[k])}%"></i></em></div>`).join('')}</div>`
+            + `<p class="anFrase">${tot >= 6 ? `${esc(squadre[latoAnalisi].nome)} spinge soprattutto ${DOVE[top]}: ${a[top]} giocate su ${tot} nella metà campo avversaria.` : 'Ancora poche giocate nella metà campo avversaria per dire da che parte spinge.'}</p></div>`;
+          nelDoc('#foglioNota').textContent = 'Sinistra e destra sono viste con la porta avversaria davanti.';
         }
         return;
       }
@@ -474,13 +525,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         nelDoc('#foglioTitolo').textContent = 'Sostituzioni';
         nelDoc('#foglioSotto').textContent = rimasti > 0 ? `${rimasti} cambi rimasti · ${finestre}` : 'Cambi finiti';
         const riga = (g, lato, dove) => {
-          const energia = Math.round(100 * (1 - Math.min(1, g.fatica))), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
-          return `<button class="gio ${sel ? 'sel' : ''}" data-${dove}="${g.id}" ${attesa || rimasti <= 0 ? 'disabled' : ''}><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i><b>${esc(cognome(g.nome))}</b>`
-            + `<small>${dove === 'esce' ? (RUOLO[g.rep] ?? '') : esc(g.posizioni[0] ?? '')}${g.gialli ? ' · ammonito' : ''}${attesa ? ' · in attesa' : ''}</small>`
-            + (dove === 'esce' ? `<span class="energia"><em style="width:${energia}%;background:${energia > 60 ? '#34e0a1' : energia > 35 ? '#ffc24a' : '#ff5a6c'}"></em></span><u>${energia}%</u>` : `<u>${g.ovr ?? ''}</u>`) + '</button>';
+          const energia = energiaDi(g), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
+          return `<button class="gio ${sel ? 'sel' : ''}" data-${dove}="${g.id}" aria-pressed="${sel}" ${attesa || rimasti <= 0 ? 'disabled' : ''}><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i>`
+            + `<span class="chi"><b>${esc(cognome(g.nome))}</b>${etichetta(dove === 'esce' ? (g.slot ?? g.posizioni?.[0]) : g.posizioni?.[0])}${segni(g, attesa)}</span>`
+            + (dove === 'esce' ? `<span class="energia"><em style="width:${energia}%;background:${tinta(energia)}"></em></span><u>${energia}%</u>` : `<u class="ovr">${g.ovr ?? ''}</u>`) + '</button>';
         };
-        corpo.innerHTML = `<h3>Chi esce</h3><div class="lista">${sq.inCampo.map((g) => riga(g, 0, 'esce')).join('')}</div>`
-          + `<h3>Chi entra</h3><div class="lista">${sq.panchina.length ? sq.panchina.map((g) => riga(g, 0, 'entra')).join('') : '<p>Panchina vuota.</p>'}</div>`;
+        corpo.innerHTML = `<h3>Chi esce <span>energia</span></h3><div class="lista">${sq.inCampo.map((g) => riga(g, 0, 'esce')).join('')}</div>`
+          + `<h3>Chi entra <span>overall</span></h3><div class="lista">${sq.panchina.length ? sq.panchina.map((g) => riga(g, 0, 'entra')).join('') : '<p>Panchina vuota.</p>'}</div>`;
         const ok = nelDoc('#foglioOk'), a = sq.inCampo.find((g) => g.id === scelta.esce), b = sq.panchina.find((g) => g.id === scelta.entra);
         ok.disabled = !(a && b); ok.textContent = a && b ? `Entra ${cognome(b.nome)} per ${cognome(a.nome)}` : 'Scegli chi esce e chi entra';
         nelDoc('#foglioNota').textContent = fase === 'intervallo' ? 'Il cambio entra all’inizio del secondo tempo.' : 'Il cambio entra alla prima palla ferma.';

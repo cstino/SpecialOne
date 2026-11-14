@@ -17,6 +17,7 @@
 import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
 import { creaRegistro, registraAzione } from './registro.js';
 import { creaRegia, tempoMotore, REGIA } from './regia.js';
+import { mappe } from './analisi.js';
 
 export const FLUSSO = {
   PEZZO: 2,          // secondi veri di ogni pezzo
@@ -108,9 +109,10 @@ export function fotografia(squadre, seme, ordini = [], tm = 0, r = 0, dove = 'gi
   const applica = () => { while (j < g.ordini.length && g.ordini[j].t <= p.t) { const o = g.ordini[j++]; if (o.ordine.tipo === 'pilota') p.sq[o.lato].pilota = !!o.ordine.attivo; else ordina(p, o.lato, o.ordine); } };
   while (!p.finita && p.t < t) { applica(); unaAzione(p); }
   if (dove === 'intervallo') applica();   // gli ordini dati all'intervallo sono gia' in coda
-  const gio = (x) => ({ id: x.id, nome: x.nome, rep: x.rep ?? null, slot: x.slot ?? null, posizioni: x.posizioni, ovr: x.ovr, fatica: x.fatica ?? 0, gialli: x.gialli ?? 0, espulso: !!x.espulso, st: x.st });
+  const gio = (x) => ({ id: x.id, nome: x.nome, rep: x.rep ?? null, slot: x.slot ?? null, posizioni: x.posizioni, ovr: x.ovr, fatica: x.fatica ?? 0, gialli: x.gialli ?? 0, espulso: !!x.espulso, infortunato: !!x.infortunato, st: x.st });
   return copia({
     t: p.t, tm: p.tm, finita: p.finita, gol: p.gol, possSec: p.possSec,
+    mappe: mappe(p.eventi),   // dove gioca ogni squadra e da che parte attacca (analisi.js)
     sq: p.sq.map((q) => ({
       pilota: q.pilota, cambi: q.cambi, finestre: q.finestre, tattica: q.tattica, tatticaBase: q.tatticaBase, stat: q.stat,
       ordini: q.ordini.filter((o) => o.tipo === 'cambio'),
