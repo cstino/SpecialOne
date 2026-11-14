@@ -17,7 +17,7 @@
 
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
-import { CFG, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
+import { CFG, PIANI, DIFESE, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
@@ -54,15 +54,18 @@ function giocatore(g, slot, base) {
 // null = ruolo base, null o 'equilibrio' = nessun compito.
 function preparaSquadra(s) {
   const basi = basiDaSlot(s.slots);
-  const tattica = { mentalita: 0, pressing: 0, linea: 0, ...(s.tattica ?? {}) };
+  const piano = PIANI[s.piano] ?? PIANI.equilibrato, difesa = DIFESE[s.difesa] ?? DIFESE.equilibrato;
+  const tattica = { mentalita: 0, pressing: difesa.pressing, linea: difesa.linea, ...(s.tattica ?? {}) };
   return {
+    piano, difesa,
     nome: s.nome, sigla: s.sigla ?? s.nome.slice(0, 3).toUpperCase(),
     inCampo: s.titolari.map((g, i) => {
       const x = giocatore(g, s.slots[i], basi[i]);
+      x.rateBase *= difesa.fatica; x.rateFatica *= difesa.fatica;
       if (s.ruoli?.[i] || s.compiti?.[i]) assegna(x, basi[i], s.ruoli?.[i], s.compiti?.[i]);
       return x;
     }),
-    panchina: (s.panchina ?? []).map((g) => giocatore(g)),
+    panchina: (s.panchina ?? []).map((g) => { const x = giocatore(g); x.rateBase *= difesa.fatica; x.rateFatica *= difesa.fatica; return x; }),
     usciti: [], tattica, tatticaBase: { ...tattica },
     cambi: 0, finestre: 0, pilota: s.pilota !== false, scartoPilota: 0, ordini: [], stat: statSquadra(),
     // chi batte i calci piazzati, scelto dall'allenatore: { rigori, punizioni, angoli } con l'id del giocatore.
@@ -120,7 +123,8 @@ function passaggio(p, k, o = {}) {
     for (let j = 0; j < pD.length; j++) { const d = Math.hypot(pD[j][0] - q[0], pD[j][1] - q[1]); if (d < dMin) dMin = d; }
     const wDist = Math.exp(-(((dist - 14) / 13) ** 2)) + (o.vicini ? 0 : 0.05);
     const wAvanti = dx >= 0 ? 1 + (dx / 15) * spinta : 0.55;
-    return wDist * wAvanti * clamp(dMin / 7, 0.25, 1.4) + 1e-6;
+    const wPiano = (q[1] < 16 || q[1] > 52 ? A.piano.fasce : 1) * (g.rep === 'ATT' && dx > 25 ? A.piano.lancio : 1);
+    return wDist * wAvanti * wPiano * clamp(dMin / 7, 0.25, 1.4) + 1e-6;
   });
   const r = scegliPesato(p, pesi), t = A.inCampo[r];
   let tu = pA[r][0] + tra(p, -2.5, 2.5), tv = clamp(pA[r][1] + tra(p, -2.5, 2.5), 1, 67);
@@ -130,7 +134,7 @@ function passaggio(p, k, o = {}) {
   // filtrante: la palla va nello spazio dietro la linea, il compagno ci corre
   let filtrante = false;
   if (!o.vicini && (t.rep === 'ATT' || t.rep === 'MID') && pA[r][0] - bu > 3 && k.linea - pA[r][0] < 9 && k.linea < 92
-      && rnd(p) < CFG.P_FILTRANTE * (1 + p.slancio) * (c.slot === 'CAM' ? CFG.FILTRANTE_CAM : 1)) {
+      && rnd(p) < CFG.P_FILTRANTE * A.piano.filtrante * (1 + p.slancio) * (c.slot === 'CAM' ? CFG.FILTRANTE_CAM : 1)) {
     filtrante = true;
     tu = Math.min(99, k.linea + tra(p, 5, 12)); tv = tv + (34 - tv) * 0.25;
   }
@@ -138,11 +142,11 @@ function passaggio(p, k, o = {}) {
   const dist = Math.hypot(tu - bu, tv - bv), lungo = dist > 30;
   const pm = pressione(D, pD, tu, tv);
   const iVicino = Math.max(0, pm.vicino);
-  const malus = Math.max(0, dist - 12) * CFG.MALUS_LUNGO + Math.max(0, tu - bu) * CFG.MALUS_AVANTI + (filtrante ? 10 : 0);
+  const malus = Math.max(0, dist - 12) * CFG.MALUS_LUNGO * A.piano.sconto + Math.max(0, tu - bu) * CFG.MALUS_AVANTI + (filtrante ? 10 : 0);
   // chi protegge bene il pallone (controllo, agilita', equilibrio, forza) gioca meglio anche con l'uomo addosso
   const vp = voto(c, lungo ? 'lancio' : 'passaggio') + CFG.BONUS_PASSAGGIO + (o.bonus ?? 0) + k.casa - malus
     + CFG.PESO_PROTEZIONE * (voto(c, 'protezione') - CFG.PROTEZIONE_RIF);
-  const riesce = rnd(p) < duello(vp, 0.5 * k.forzaPr + 0.5 * forzaPressione(p, D, pm, tu));
+  const riesce = rnd(p) < duello(vp, 0.5 * k.forzaPr + 0.5 * forzaPressione(p, D, pm, tu) + D.difesa.pressa);
 
   A.stat.passT++; c.st.passT++;
   const dur = tra(p, CFG.SEC_TOCCO * 0.5, CFG.SEC_TOCCO * 1.5) + dist / CFG.VEL_PALLA;
@@ -151,7 +155,7 @@ function passaggio(p, k, o = {}) {
   segui(p, p.t + dur - dist / CFG.VEL_PALLA);   // finche' la tiene, il blocco gli si sistema davanti: poi resta il volo
   tempo(p, dur);
 
-  if (filtrante && rnd(p) < CFG.P_FUORIGIOCO[D.tattica.linea + 1]) {
+  if (filtrante && rnd(p) < CFG.P_FUORIGIOCO[D.tattica.linea + 1] * D.difesa.fg) {
     e.ok = 0; e.fg = 1;
     A.stat.fuorigioco++;
     ev(p, 'fuorigioco', L, t, { a: xy(L, tu, tv) });
@@ -169,7 +173,7 @@ function passaggio(p, k, o = {}) {
     if (D.tattica.pressing > 0 && bu < 55) p.slancio = Math.min(1, p.slancio + 0.06 * D.tattica.pressing);
     if (filtrante) {
       const dif = D.inCampo[iVicino];
-      if (rnd(p) < duello(voto(t, 'scatto') + 4 + CFG.SCATTO_LINEA_ALTA * Math.max(0, D.tattica.linea), voto(dif, 'scatto'))) {
+      if (rnd(p) < duello(voto(t, 'scatto') + 4 + D.difesa.buco + CFG.SCATTO_LINEA_ALTA * Math.max(0, D.tattica.linea), voto(dif, 'scatto'))) {
         // lanciato a rete: se dietro la linea c'e' campo, se lo prende tutto fino al limite dell'area.
         // E' il prezzo della linea alta: piu' campo si lascia alle spalle, piu' lontano arriva chi scappa.
         p.slancio = 1; c.st.chiave++;
@@ -193,7 +197,7 @@ function passaggio(p, k, o = {}) {
   }
 
   const r2 = rnd(p);
-  const pFallo = CFG.P_FALLO_SU_PASSAGGIO * (tu > CAMPO.AREA_U && tv > CAMPO.AREA_V0 && tv < CAMPO.AREA_V1 ? CFG.FALLO_IN_AREA : 1);
+  const pFallo = CFG.P_FALLO_SU_PASSAGGIO * D.difesa.fallo * (tu > CAMPO.AREA_U && tv > CAMPO.AREA_V0 && tv < CAMPO.AREA_V1 ? CFG.FALLO_IN_AREA : 1);
   if (r2 < pFallo) { e.ok = 1; p.port = r; return fallo(p, D.inCampo[iVicino], t, tu, tv); }
   if (r2 < pFallo + CFG.P_FUORI) {
     if (tu > 96 && rnd(p) < 0.5) { e.a = xy(L, CAMPO.L + 1, tv); return preparaRinvio(p, 1 - L); }
@@ -258,12 +262,12 @@ function azione(p) {
     const ang = clamp(1 - (Math.abs(bv - 34) - 9) / 26, 0.2, 1);
     const pTiro = CFG.P_TIRO * Math.exp(-dPorta / CFG.DIST_TIRO) * ang
       * (0.55 + (voto(c, dPorta > 20 ? 'lungo' : 'conclusione') - p.liv) / 140)
-      * (1 + CFG.MENT_TIRO * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio);
-    if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr });
+      * (1 + CFG.MENT_TIRO * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio) * (dPorta > 20 ? A.piano.lungo : A.piano.vicino);
+    if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr, bonus: dPorta > 20 ? 0 : A.piano.qualita });
   }
 
   // ---- cross dal fondo ----
-  if (bu > (c.slot === 'LM' || c.slot === 'RM' ? CFG.CROSS_ESTERNI_DA : 76) && (bv < 16 || bv > 52) && rnd(p) < CFG.P_CROSS) {
+  if (bu > (c.slot === 'LM' || c.slot === 'RM' ? CFG.CROSS_ESTERNI_DA : 76) && (bv < 16 || bv > 52) && rnd(p) < CFG.P_CROSS * A.piano.cross) {
     tempo(p, tra(p, 1, 2.5));
     return crossInArea(p, c, bu, bv, { casa: k.casa });
   }
@@ -273,7 +277,7 @@ function azione(p) {
   // sul fondo la mette in mezzo. E' quello che rende utile mettere uomini rapidi sulle fasce.
   if (CFG.P_FUGA > 0 && c.rep !== 'GK' && (bv < 16 || bv > 52) && bu > CFG.FUGA_DA && bu < CFG.FUGA_A) {
     const sc = voto(c, 'scatto');
-    if (rnd(p) < CFG.P_FUGA * clamp(1 + (sc - CFG.FUGA_RIF) / 18, 0.15, 2.4)) {
+    if (rnd(p) < CFG.P_FUGA * A.piano.cross * clamp(1 + (sc - CFG.FUGA_RIF) / 18, 0.15, 2.4)) {
       const dif = pr.vicino >= 0 ? D.inCampo[pr.vicino] : null;
       const metri = tra(p, 13, 20), au = Math.min(98, bu + metri), av = bv < 34 ? clamp(bv - tra(p, 0, 3), 2, 14) : clamp(bv + tra(p, 0, 3), 54, 66);
       const durata = metri / 7.5 + 0.4;
@@ -305,18 +309,18 @@ function azione(p) {
 
   // ---- dribbling ----
   const vDrib = voto(c, 'dribbling');
-  if (pr.vicino >= 0 && rnd(p) < CFG.P_DRIBBLING * clamp((vDrib - CFG.DRIBBLING_DA) / (70 - CFG.DRIBBLING_DA), 0.2, 2.2) * FATT_DRIBBLING[c.rep] * (bu > 60 ? 1.3 : 0.8)) {
+  if (pr.vicino >= 0 && rnd(p) < CFG.P_DRIBBLING * A.piano.drib * clamp((vDrib - CFG.DRIBBLING_DA) / (70 - CFG.DRIBBLING_DA), 0.2, 2.2) * FATT_DRIBBLING[c.rep] * (bu > 60 ? 1.3 : 0.8)) {
     const dif = D.inCampo[pr.vicino];
     const inArea = bu > CAMPO.AREA_U && bv > CAMPO.AREA_V0 && bv < CAMPO.AREA_V1;
-    const salta = rnd(p) < duello(vDrib + CFG.BONUS_DRIBBLING + k.casa,
-      voto(dif, 'contrasto') + (pr.int - CFG.INT_RIF) * 6 - p.slancio * 8);
+    const salta = rnd(p) < duello(vDrib + A.piano.dribVoto + CFG.BONUS_DRIBBLING + k.casa,
+      voto(dif, 'contrasto') + D.difesa.contrasto + (pr.int - CFG.INT_RIF) * 6 - p.slancio * 8);
     A.stat.dribT++; c.st.dribT++;
     const e = ev(p, 'dribbling', L, c, { da: xy(L, bu, bv), g2: dif.id, ok: salta ? 1 : 0 });
     const durata = tra(p, 2.5, 4.5);
     e.dur = r1(durata);
     tempo(p, durata);
     const pFallo = (salta ? CFG.FALLO_SU_DRIBBLING : CFG.FALLO_SU_CONTRASTO)
-      * (0.6 + (dif.a.mentality_aggression ?? 60) / 160) * (inArea ? CFG.FALLO_IN_AREA : 1);
+      * (0.6 + (dif.a.mentality_aggression ?? 60) / 160) * (inArea ? CFG.FALLO_IN_AREA : 1) * D.difesa.fallo;
     if (rnd(p) < pFallo) { e.a = xy(L, bu, bv); return fallo(p, dif, c, bu, bv); }
     if (salta) {
       A.stat.dribR++; c.st.dribR++;

@@ -160,6 +160,39 @@ export function voto(g, gesto) {
 }
 
 // Duello logistico: quanto spesso A la spunta su B.
+// ------------------------------------------------------------
+//  Il piano d'attacco e lo stile di difesa (14/11/2026): due scelte dell'allenatore, una per fase.
+//  Sono moltiplicatori di cose che il motore fa gia': nessun piano e' il migliore in assoluto, ognuno paga con i
+//  giocatori giusti. Misura: tools/validazione/prova-piani-live.mjs.
+//    cross      quanto si va al cross e alla fuga sulla fascia      fasce     quanto si cerca il compagno largo
+//    lungo      quanto si tira da fuori (oltre i 20 metri)          filtrante quanto si cerca la palla dietro la linea
+//    qualita    punti in piu' sul tiro da dentro                    drib      quanto si punta l'uomo
+//    lancio     quanto si cerca la punta lontana                    sconto    quanta parte del malus dei passaggi lunghi resta
+// ------------------------------------------------------------
+//    vicino     quanto si tira da dentro (chi aspetta l'occasione pulita tira meno)
+//    dribVoto   punti tolti a chi punta l'uomo: se lo fai sempre, il difensore se lo aspetta
+const PIANO_BASE = { cross: 1, fasce: 1, lungo: 1, vicino: 1, filtrante: 1, qualita: 0, drib: 1, dribVoto: 0, lancio: 1, sconto: 1 };
+export const PIANI = {
+  equilibrato: { ...PIANO_BASE },
+  cross: { ...PIANO_BASE, cross: 1.5, fasce: 1.5, lungo: 0.7 },
+  tiri: { ...PIANO_BASE, lungo: 2.0, filtrante: 0.8 },
+  area: { ...PIANO_BASE, lungo: 0.35, vicino: 0.70, filtrante: 1.2, qualita: 1 },
+  uno: { ...PIANO_BASE, drib: 1.6, dribVoto: -10, cross: 0.6 },
+  lanci: { ...PIANO_BASE, lancio: 1.8, sconto: 1.1 },
+};
+//    linea, pressing  da dove parte la squadra (poi valgono gli ordini in partita)
+//    fallo            quanti falli in piu' o in meno      contrasto  punti in piu' nel contrasto
+//    fatica           quanto ci si stanca                 fg         quanti fuorigioco in piu'
+//    buco             punti di scatto regalati alla punta quando la trappola non scatta
+//    pressa           punti in piu' contro i passaggi avversari
+const DIFESA_BASE = { linea: 0, pressing: 0, fallo: 1, contrasto: 0, pressa: 0, fatica: 1, fg: 1, buco: 0 };
+export const DIFESE = {
+  equilibrato: { ...DIFESA_BASE },
+  attendista: { ...DIFESA_BASE, linea: -1, pressing: -1, fallo: 0.75 },
+  aggressivo: { ...DIFESA_BASE, pressing: 1, fallo: 1.35, contrasto: 6, pressa: 2, fatica: 1.06 },
+  fuorigioco: { ...DIFESA_BASE, linea: 1, fg: 1.3, buco: 26 },
+};
+
 export const duello = (a, b) => 1 / (1 + Math.exp(-(a - b) / CFG.SCALA_DUELLO));
 
 export const r1 = (n) => Math.round(n * 10) / 10;
