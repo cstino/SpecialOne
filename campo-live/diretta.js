@@ -160,6 +160,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
   function scriviGuida() {
     const s = radice.querySelector('#guida'); if (!s) return;
+    if (arb.espulso) { s.querySelector('span').textContent = 'Sei stato espulso: guida il secondo fino alla fine. Puoi ancora guardare la partita e l\u2019analisi.'; s.querySelector('button').hidden = true; return; }
     const io = guidoIo();
     s.querySelector('span').textContent = io ? 'Guidi tu: il secondo non fa pi\u00f9 cambi n\u00e9 tattica.' : 'Guida il secondo: fa lui i cambi. Al tuo primo ordine la squadra passa a te.';
     s.querySelector('button').hidden = !io;
@@ -430,8 +431,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       arb.espulso = true; arb.paz = 100;
       if (!colServer && guidoIo()) ordina0({ tipo: 'pilota', attivo: true });   // nella diretta vera la squadra al secondo la rida' il server
       cronaca(`Espulso l\u2019allenatore di ${squadre[IO].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso'); avviso('ESPULSO', 'rosso');
-      for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = true;
+      // l'espulso resta a guardare ma non comanda piu': niente cambi, tattica e frasi; l'analisi si puo' ancora aprire
+      for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = b.dataset.ordini !== 'analisi';
       const e = radice.querySelector('#espulso'); if (e) e.hidden = false;
+      scriviGuida();
       chiudi(); scriviArbitro();
     }
     // Nella diretta vera le frasi e l'arbitro li tiene il server (campo-live/arbitro.js): la pagina manda la frase,
@@ -496,7 +499,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const chiudi = () => { foglio.hidden = true; quale = null; };
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     function apri(tipo) {
-      if (arb.espulso || (fase === 'fine' && tipo !== 'analisi')) return;
+      if ((arb.espulso || fase === 'fine') && tipo !== 'analisi') return;
       if (ric && tipo !== 'analisi' && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
       quale = tipo; foglio.dataset.tipo = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
       if (ric) aggiornaFoto();
