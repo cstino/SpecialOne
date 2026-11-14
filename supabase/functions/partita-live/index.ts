@@ -281,7 +281,7 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number; seme?: number }
       if (body.azione === 'stato' || body.azione === 'ordina' || body.azione === 'frase') {
         // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
         const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
@@ -354,7 +354,8 @@ export default {
           if (!fc || !fo) throw new Error('manca la formazione di una delle due squadre')
           const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null, pianoDi.get(fx.home_team_id) ?? null)
           const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null, pianoDi.get(fx.away_team_id) ?? null)
-          const versione = (versioni.get(fx.id) ?? 0) + 1, seme = semeDi(fx.id, versione)
+          // body.seme (solo prove di sistema): un seme scelto a mano, per rigiocare una partita in cui succede una certa cosa
+          const versione = (versioni.get(fx.id) ?? 0) + 1, seme = Number.isInteger(body.seme) && body.fixture_id ? (body.seme as number) : semeDi(fx.id, versione)
           const inizio = performance.now()
           const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })
           const p = g.p, r = riepilogo(p)
