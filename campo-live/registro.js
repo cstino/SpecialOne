@@ -146,7 +146,11 @@ function traccia(reg, q1, evs) {
       F.push({ tipo: 'recupero', t0: e.t, a, l: e.l, g: e.g });
       continue;
     }
-    if (e.tipo === 'gol') F.push({ tipo: 'gol', t0: e.t, l: e.l, g: e.g, assist: e.assist, ris: e.ris });
+    if (e.tipo === 'gol') {
+      F.push({ tipo: 'gol', t0: e.t, l: e.l, g: e.g, assist: e.assist, ris: e.ris });
+      // l'assist serve anche alla festa del gol, che parte dall'esito del tiro
+      if (e.assist != null) for (let k = F.length - 2; k >= 0 && k > F.length - 6; k--) if (F[k].tipo === 'esito' && F[k].esito === 'gol' && F[k].g === e.g) { F[k].assist = e.assist; break; }
+    }
     else if (e.tipo === 'fallo') F.push({ tipo: 'fallo', t0: e.t, a, l: e.l, g: e.g });
     else if (e.tipo === 'giallo' || e.tipo === 'rosso') F.push({ tipo: e.tipo, t0: e.t, l: e.l, g: e.g });
     else if (e.tipo === 'fuorigioco') F.push({ tipo: 'fuorigioco', t0: e.t, a, l: e.l, g: e.g });

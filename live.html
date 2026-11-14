@@ -212,6 +212,38 @@
   .ordini button:active:not(:disabled) { background: linear-gradient(180deg, rgba(166, 107, 255, .46), rgba(166, 107, 255, .2)); transform: scale(.98); }
   .guida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 13px var(--carattere-card); letter-spacing: 0; text-transform: none; color: #a59bbd; }
   .guida span { flex: 1; min-width: 200px; } .guida button { border: 1px solid #2c2443; border-radius: 999px; background: transparent; color: #f0ecfa; padding: 7px 12px; font: 600 13px var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  /* ---------- la festa del gol: a tutto schermo, coi tempi della regia (--durata) ---------- */
+  .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
+  .festa.su { animation: feTutto var(--durata) linear both; }
+  .feFondo { position: absolute; inset: 0; background: radial-gradient(70% 50% at 50% 42%, color-mix(in srgb, var(--col) 62%, transparent), transparent 72%), linear-gradient(160deg, color-mix(in srgb, var(--col) 34%, #0b0714), #07050d 70%); }
+  .feFondo::before { content: ""; position: absolute; inset: -50%; background: repeating-linear-gradient(115deg, transparent 0 38px, rgba(255, 255, 255, .055) 38px 44px, transparent 44px 120px); }
+  .festa.su .feFondo::before { animation: feStrisce calc(var(--durata) * .9) linear both; }
+  .feLampo { position: absolute; inset: 0; background: #fff; opacity: 0; } .festa.su .feLampo { animation: feLampo calc(var(--durata) * .16) ease-out both; }
+  .feNastro { position: absolute; left: -20%; right: -20%; white-space: nowrap; color: transparent; font: italic 800 clamp(74px, 25vw, 150px)/.9 var(--carattere); -webkit-text-stroke: 1.5px color-mix(in srgb, var(--col) 55%, rgba(255, 255, 255, .5)); opacity: .34; }
+  .feNastro.a { top: 5%; } .feNastro.b { bottom: 7%; }
+  .festa.su .feNastro.a { animation: feScorreSx var(--durata) linear both; } .festa.su .feNastro.b { animation: feScorreDx var(--durata) linear both; }
+  .feStemma { position: absolute; left: 50%; top: 40%; width: min(86vw, 62vh); aspect-ratio: 1; object-fit: contain; opacity: .24; transform: translate(-50%, -50%); filter: drop-shadow(0 0 60px color-mix(in srgb, var(--col) 70%, transparent)); }
+  .festa.su .feStemma { animation: feStemma calc(var(--durata) * .9) cubic-bezier(.2, .8, .2, 1) both; }
+  .feCentro { position: relative; display: grid; justify-items: center; width: min(100%, 520px); padding: 0 14px; text-align: center; }
+  .feFoto { position: relative; width: clamp(150px, 46vw, 240px); aspect-ratio: 1; margin-bottom: -14px; }
+  .feFoto img, .feFoto span { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--col) 70%, #1d1430), #120c20); box-shadow: 0 0 0 4px #fff, 0 0 0 9px color-mix(in srgb, var(--col) 75%, transparent), 0 0 70px color-mix(in srgb, var(--col) 80%, transparent), 0 26px 50px rgba(0, 0, 0, .55); }
+  .feFoto span { display: grid; place-items: center; font: italic 800 96px var(--carattere); }
+  .feFoto i { position: absolute; right: -6px; bottom: 10px; display: grid; place-items: center; width: 64px; height: 64px; } .feFoto i img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .6)); }
+  .festa.su .feFoto { animation: feFoto calc(var(--durata) * .26) calc(var(--durata) * .1) cubic-bezier(.2, .9, .25, 1.2) both; }
+  .feScritta { position: relative; z-index: 1; display: flex; justify-content: center; font: italic 800 clamp(86px, 29vw, 170px)/.84 var(--carattere); letter-spacing: -.01em; text-shadow: 0 0 34px color-mix(in srgb, var(--col) 90%, transparent), 0 8px 0 rgba(0, 0, 0, .28); }
+  .feScritta span { display: inline-block; } .festa.su .feScritta span { animation: feLettera calc(var(--durata) * .2) calc(var(--durata) * (.07 + var(--i) * .028)) cubic-bezier(.2, .9, .2, 1.3) both; }
+  .feNome { margin-top: 10px; max-width: 100%; font: italic 800 clamp(34px, 10.5vw, 58px)/1 var(--carattere); overflow-wrap: anywhere; } .festa.su .feNome { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .3) cubic-bezier(.2, .8, .2, 1) both; }
+  .feRiga { margin-top: 4px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, .82); } .festa.su .feRiga { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .36) cubic-bezier(.2, .8, .2, 1) both; }
+  .feRis { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 8px 20px; border-radius: 999px; background: rgba(8, 6, 16, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); font-size: 15px; font-weight: 700; }
+  .feRis b { font: italic 800 38px/1 var(--carattere); font-variant-numeric: tabular-nums; } .feRis b i { margin: 0 .14em; font-style: normal; color: rgba(255, 255, 255, .4); } .feRis .segna { color: color-mix(in srgb, var(--col) 60%, #fff); }
+  .festa.su .feRis { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .42) cubic-bezier(.2, .8, .2, 1) both; } .festa.su .feRis b span.nuovo { display: inline-block; animation: feNumero calc(var(--durata) * .2) calc(var(--durata) * .5) cubic-bezier(.2, .9, .2, 1.4) both; }
+  @keyframes feTutto { 0% { opacity: 0; } 3%, 88% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: scale(1.08); filter: blur(8px); } }
+  @keyframes feLampo { 0% { opacity: .95; } 100% { opacity: 0; } } @keyframes feStrisce { from { transform: translate3d(-8%, 0, 0); } to { transform: translate3d(8%, 0, 0); } }
+  @keyframes feScorreSx { from { transform: translateX(8%); } to { transform: translateX(-22%); } } @keyframes feScorreDx { from { transform: translateX(-22%); } to { transform: translateX(8%); } }
+  @keyframes feStemma { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); } 22% { opacity: .3; transform: translate(-50%, -50%) scale(1) rotate(0); } 100% { opacity: .22; transform: translate(-50%, -50%) scale(1.12) rotate(4deg); } }
+  @keyframes feFoto { 0% { opacity: 0; transform: translateY(60px) scale(.6); } 100% { opacity: 1; transform: none; } }
+  @keyframes feLettera { 0% { opacity: 0; transform: translateY(-46px) scale(2.1) skewX(-14deg); filter: blur(10px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
+  @keyframes feSu { from { opacity: 0; transform: translateY(18px); } } @keyframes feNumero { 0% { transform: translateY(-26px) scale(1.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
   /* ---------- l'intro prima del calcio d'inizio (campo-live/intro.js) ---------- */
   .intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #07050d; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .intro[hidden] { display: none; } .intro.via { animation: inEsce .45s ease-in both; }
@@ -358,6 +390,7 @@
     .gol.su { animation: sfuma var(--durata) linear both; } .gol.su .golCard, .gol.su .golCard * { animation: none; } .avviso.su { animation: sfumaAvviso 1.4s linear both; }
     #possBarra { transition: none; }
     .inFondo, .inFondo::before, .inFondo::after, .inFilm.luci i, .inFilm.fermo { animation: none; } .inScena, .inScena [style*="--d"] { animation-duration: .01s !important; }
+    .festa.su { animation: sfuma var(--durata) linear both; } .festa.su * , .festa.su *::before { animation: none !important; }
     .foglio, .foglioCarta { animation: none; } .anRiga em i, .corsie em i, .gio { transition: none; }
   }
   @keyframes sfuma { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
@@ -421,6 +454,18 @@
       <button data-audio aria-pressed="false">Accendi l’audio</button>
     </div>
   </footer>
+</div>
+<div id="festa" class="festa" aria-hidden="true">
+  <div class="feFondo"></div><div id="feNastroA" class="feNastro a"></div><div id="feNastroB" class="feNastro b"></div>
+  <img id="feStemma" class="feStemma" alt="" hidden>
+  <div class="feCentro">
+    <div class="feFoto"><img id="feFoto" alt="" hidden><span id="feIniziale"></span><i><img id="feStemmino" alt="" hidden></i></div>
+    <div id="feScritta" class="feScritta"></div>
+    <strong id="feNome" class="feNome"></strong>
+    <div id="feRiga" class="feRiga"></div>
+    <div class="feRis"><span id="feSigla0"></span><b><span id="feNum0"></span><i>–</i><span id="feNum1"></span></b><span id="feSigla1"></span></div>
+  </div>
+  <div class="feLampo"></div>
 </div>
 <div id="intro" class="intro" hidden aria-live="polite"><div class="inFondo"></div><div class="inBarra"><i></i></div></div>
 <div id="foglio" class="foglio" hidden>

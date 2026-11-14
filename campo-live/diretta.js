@@ -74,7 +74,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     campo.azzera();
     iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; iF = 0; iE = 0;
     iniziaTempo();
-    el('#sipario').hidden = true; el('#gol').classList.remove('su'); el('#avviso').classList.remove('su');
+    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
     cronaca("Calcio d'inizio", '');
   }
@@ -228,7 +228,27 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     palo: { titolo: 'PALO!', durata: 2 },
     fuori: { titolo: 'FUORI!', durata: 1.7 },
   };
+  // La festa del gol: a tutto schermo, coi colori di chi ha segnato. La scritta entra lettera per lettera, dietro
+  // gira lo stemma, davanti la foto del marcatore; sotto il risultato col numero nuovo che cade al suo posto.
+  function festa(f) {
+    const F = nelDoc('#festa'); if (!F) return false;
+    const chi = nome(f.g), l = f.l, assist = f.assist != null ? nome(f.assist) : null;
+    F.style.setProperty('--col', l === 0 ? 'var(--casa)' : 'var(--ospite)');
+    nelDoc('#feScritta').replaceChildren(...[...'GOOOL!'].map((x, i) => { const sp = document.createElement('span'); sp.textContent = x; sp.style.setProperty('--i', String(i)); return sp; }));
+    const nastro = `${chi} \u00b7 GOOOL \u00b7 `.repeat(5); nelDoc('#feNastroA').textContent = nastro; nelDoc('#feNastroB').textContent = nastro;
+    const img = nelDoc('#feFoto'), ini = nelDoc('#feIniziale'); img.hidden = !foto[f.g]; ini.hidden = !!foto[f.g]; ini.textContent = chi.charAt(0); if (foto[f.g]) img.src = foto[f.g];
+    for (const id of ['#feStemma', '#feStemmino']) { const e = nelDoc(id); e.hidden = !stemmi[l]; if (stemmi[l]) e.src = stemmi[l]; }
+    nelDoc('#feNome').textContent = chi;
+    nelDoc('#feRiga').textContent = `${minutoA(f.t0)}${f.rigore ? ' \u00b7 su rigore' : assist && assist !== chi ? ` \u00b7 assist di ${assist}` : ''} \u00b7 ${squadre[l].nome}`;
+    nelDoc('#feSigla0').textContent = squadre[0].sigla; nelDoc('#feSigla1').textContent = squadre[1].sigla;
+    nelDoc('#feSigla0').className = l === 0 ? 'segna' : ''; nelDoc('#feSigla1').className = l === 1 ? 'segna' : '';
+    for (const k of [0, 1]) { const n = nelDoc(`#feNum${k}`); n.textContent = String(gol[k]); n.className = k === l ? 'nuovo' : ''; }
+    F.style.setProperty('--durata', `${(CARD.gol.durata / vel).toFixed(2)}s`);
+    F.classList.remove('su'); void F.offsetWidth; F.classList.add('su');
+    return true;
+  }
   function card(f, tipo) {
+    if (tipo === 'gol' && festa(f)) return;
     const chiId = tipo === 'parata' && f.g2 ? f.g2 : f.g, lato = chiId === f.g ? f.l : 1 - f.l;
     const chi = nome(chiId), img = el('#golFoto'), g = el('#gol'), eGol = tipo === 'gol';
     el('#golCard').className = `golCard ${tipo}`;
