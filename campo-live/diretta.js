@@ -325,8 +325,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
     scrivi('#ris0', String(gol[0])); scrivi('#ris1', String(gol[1]));
     scrivi('#minuto', fase === 'fine' ? '90\'' : fase === 'intervallo' ? '45\'' : minutoDi(iTempo + 1, t - regia.da));
-    const stato = fase === 'fine' ? 'FINALE' : fase === 'intervallo' ? 'INTERVALLO' : pausa ? 'IN PAUSA' : inAttesaRete ? 'COLLEGAMENTO' : azione ? 'OCCASIONE' : 'IN DIRETTA';
-    if (scritto.get('stato') !== stato) { scritto.set('stato', stato); const s = el('#stato'); s.textContent = stato; s.className = `stato ${azione ? 'occasione' : fase === 'gioco' && !pausa ? 'diretta' : ''}`; }
+    // sui calci piazzati la targhetta dice cosa si sta per battere (lo decide la regia)
+    const piazzato = fase === 'gioco' && !pausa && !inAttesaRete ? seg.nome : null;
+    const stato = fase === 'fine' ? 'FINALE' : fase === 'intervallo' ? 'INTERVALLO' : pausa ? 'IN PAUSA' : inAttesaRete ? 'COLLEGAMENTO' : piazzato ?? (azione ? 'OCCASIONE' : 'IN DIRETTA');
+    if (scritto.get('stato') !== stato) { scritto.set('stato', stato); const s = el('#stato'); s.textContent = stato; s.className = `stato ${azione || piazzato ? 'occasione' : fase === 'gioco' && !pausa ? 'diretta' : ''}`; }
     scrivi('#ritmo', fase === 'gioco' ? `tempo ×${Math.max(1, Math.round(velocita(seg) * vel))}` : '');
     numeri(sc);
   }

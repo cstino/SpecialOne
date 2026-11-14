@@ -19,9 +19,15 @@ export const REGIA = {
   EVENTI_PRIMA: 5,       // ... e di quanti tocchi
   DOPO: 1.1,             // secondi di partita dopo che la palla e' arrivata
   QUOTA_MAX: 0.6,        // le occasioni non possono mangiarsi piu' di questa parte del tempo
+  SEC_POSA: 1.1,         // secondi veri in cui le squadre si dispongono su un angolo o una punizione
+  SEC_POSA_RIGORE: 2.4,  // ... e su un rigore
+  VEL_PIAZZATO: 3,       // la battuta di un angolo o di una punizione: tre volte la velocita' vera
+  PUNIZIONE_ENTRO: 38,   // le punizioni messe in mezzo si guardano solo se battute entro questi metri dalla porta
+  PIAZZATI: true,        // spento: i calci piazzati scorrono come il resto (serve alle prove)
 };
 
-const PRIO = { flusso: 0, morto: 1, festa: 2, mezza: 3, azione: 4 };
+const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5 };
+const NOME_PIAZZATO = { angolo: 'CALCIO D\u2019ANGOLO', punizione_cross: 'PUNIZIONE', tiro: 'PUNIZIONE', rigore: 'RIGORE' };
 const TOCCHI = new Set(['passaggio', 'filtrante', 'lancio', 'conduzione', 'dribbling', 'cross', 'angolo', 'punizione', 'punizione_cross', 'rimessa', 'rinvio']);
 
 export function creaRegia(reg, iTempo, opt = {}) {
@@ -42,6 +48,20 @@ export function creaRegia(reg, iTempo, opt = {}) {
     finestre.push({ tipo: gol ? 'festa' : 'morto', t0: Math.max(da, q.t - q.morto), t1: Math.min(a, q.t) });
   }
 
+  // calci piazzati: prima le squadre si dispongono (campo-live/piazzati.js), poi la battuta si guarda. Senza queste
+  // finestre il tempo morto spariva in un decimo di secondo e l'angolo passava in mezzo secondo: non si vedeva niente.
+  // Le punizioni battute corte a centrocampo restano gioco normale.
+  for (let i = 1; i < reg.quadri.length; i++) {
+    const q = reg.quadri[i];
+    if (q.t <= da || q.t >= a || q.morto < 2 || !(q.fermo === 'angolo' || q.fermo === 'punizione' || q.fermo === 'rigore')) continue;
+    const e = evs.find((x) => x.t >= q.t - 0.05 && x.t < q.t + 0.5 && (x.tipo === 'angolo' || x.tipo === 'punizione_cross' || x.tipo === 'rigore' || x.tipo === 'tiro' || x.tipo === 'punizione'));
+    if (!C.PIAZZATI || !e || e.tipo === 'punizione') continue;
+    if (e.tipo === 'punizione_cross' && Math.hypot((e.l === 0 ? 105 : 0) - e.da[0], 34 - e.da[1]) > C.PUNIZIONE_ENTRO) continue;
+    const nome = NOME_PIAZZATO[e.tipo];
+    finestre.push({ tipo: e.tipo === 'rigore' ? 'posaLunga' : 'posa', t0: Math.max(da, q.t - q.morto * 0.4), t1: q.t, nome });
+    if (e.tipo === 'angolo' || e.tipo === 'punizione_cross') finestre.push({ tipo: 'piazzato', t0: q.t, t1: Math.min(a, e.t + (e.dur ?? 2) + 0.8), nome });
+  }
+
   // i tiri: si torna indietro di qualche tocco per vedere come nasce l'occasione
   for (let i = 0; i < evs.length; i++) {
     const e = evs[i];
@@ -58,7 +78,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     }
     if (e.tipo === 'rigore') t0 = e.t - 1.5;
     const volo = (e.tipo === 'rigore' ? 1.3 : 0.25) + 0.9;
-    finestre.push({ tipo: grande ? 'azione' : 'mezza', t0: Math.max(da, t0), t1: Math.min(a, e.t + volo + C.DOPO), ev: e });
+    finestre.push({ tipo: grande ? 'azione' : 'mezza', t0: Math.max(da, t0), t1: Math.min(a, e.t + volo + C.DOPO), ev: e, ...(e.tipo === 'rigore' ? { nome: 'RIGORE' } : {}) });
   }
 
   // si taglia il tempo nei punti in cui cambia qualcosa e ogni pezzo prende il tipo piu' importante che lo copre
@@ -67,10 +87,10 @@ export function creaRegia(reg, iTempo, opt = {}) {
   for (let i = 0; i + 1 < tagli.length; i++) {
     const t0 = tagli[i], t1 = tagli[i + 1], m = (t0 + t1) / 2;
     if (t1 - t0 < 1e-6) continue;
-    let tipo = 'flusso';
-    for (const f of finestre) if (f.t0 <= m && m < f.t1 && PRIO[f.tipo] > PRIO[tipo]) tipo = f.tipo;
+    let tipo = 'flusso', nome;
+    for (const f of finestre) if (f.t0 <= m && m < f.t1 && PRIO[f.tipo] > PRIO[tipo]) { tipo = f.tipo; nome = f.nome; }
     const u = segmenti[segmenti.length - 1];
-    if (u && u.tipo === tipo) u.t1 = t1; else segmenti.push({ tipo, t0, t1 });
+    if (u && u.tipo === tipo && u.nome === nome) u.t1 = t1; else segmenti.push({ tipo, t0, t1, ...(nome ? { nome } : {}) });
   }
 
   // quanto dura davvero ogni pezzo
@@ -80,6 +100,9 @@ export function creaRegia(reg, iTempo, opt = {}) {
     if (s.tipo === 'azione') s.sec = d / C.VEL_AZIONE;
     else if (s.tipo === 'mezza') s.sec = d / C.VEL_MEZZA;
     else if (s.tipo === 'festa') s.sec = Math.min(C.SEC_FESTA, d);
+    else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
+    else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);
+    else if (s.tipo === 'piazzato') s.sec = d / C.VEL_PIAZZATO;
     else { s.peso = d * (s.tipo === 'morto' ? C.PESO_MORTO : 1); mobile += s.peso; continue; }
     fisso += s.sec;
   }

@@ -155,7 +155,7 @@ export function taglia({ reg, regie }, da = null) {
       // e non cambia se un ordine riscrive il seguito
       const seg = regia.segmenti.filter((s) => s.r0 < r1 && s.r1 > r0).map((s) => {
         const a = Math.max(s.r0, r0), b = Math.min(s.r1, r1), su = (r) => s.t0 + (s.t1 - s.t0) * ((r - s.r0) / Math.max(1e-9, s.r1 - s.r0));
-        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b };
+        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}) };
       });
       pezzi.push(copia({ tm, k, r0, r1, a: k === n - 1 ? tempo.a : null, seg, ist, quadri, eventi: c.eventi, palla: c.palla, gesti: c.gesti, effetti: c.effetti }));
     }
@@ -189,7 +189,7 @@ export function ricuci(pezzi, giocatori = new Map()) {
     const uniti = [];
     for (const x of R.segmenti) {
       const u = uniti[uniti.length - 1], passo = (y) => (y.t1 - y.t0) / Math.max(1e-9, y.r1 - y.r0);
-      if (u && u.tipo === x.tipo && Math.abs(u.r1 - x.r0) < 0.002 && Math.abs(passo(u) - passo(x)) < 0.02 * Math.max(1, passo(u))) { u.t1 = x.t1; u.r1 = x.r1; } else uniti.push(x);
+      if (u && u.tipo === x.tipo && u.nome === x.nome && Math.abs(u.r1 - x.r0) < 0.002 && Math.abs(passo(u) - passo(x)) < 0.02 * Math.max(1, passo(u))) { u.t1 = x.t1; u.r1 = x.r1; } else uniti.push(x);
     }
     R.segmenti = uniti;
     if (R.segmenti.length) { R.durata = R.segmenti[R.segmenti.length - 1].r1; if (R.da == null) R.da = R.segmenti[0].t0; if (R.a == null) R.a = R.segmenti[R.segmenti.length - 1].t1; }

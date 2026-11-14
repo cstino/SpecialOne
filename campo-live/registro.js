@@ -10,7 +10,8 @@
 // ============================================================
 
 import { unaAzione } from '../motore-live/motore.js';
-import { CAMPO } from '../motore-live/campo.js';
+import { CAMPO, inCampo } from '../motore-live/campo.js';
+import { disposizione } from './piazzati.js';
 
 const VOLO = new Set(['passaggio', 'filtrante', 'lancio', 'rinvio', 'rimessa', 'cross', 'angolo', 'punizione_cross']);
 const PER_ARIA = new Set(['cross', 'angolo', 'punizione_cross']);
@@ -57,6 +58,31 @@ const ultimo = (reg) => reg.palla[reg.palla.length - 1];
 
 function traccia(reg, q1, evs) {
   const G = reg.gesti, F = reg.effetti, prec = reg.quadri[reg.quadri.length - 1];
+  // Calcio piazzato: mentre il gioco e' fermo le due squadre vanno a mettersi (piazzati.js) e ci restano finche' la
+  // palla non arriva. Questi movimenti vanno per primi: quelli di chi batte e di chi riceve, scritti piu' sotto, li
+  // scavalcano. Solo scena: il motore ha gia' deciso.
+  let disposti = false;
+  if (prec.fermo && prec.morto > 2) {
+    const e0 = evs.find((e) => e.tipo === 'angolo' || e.tipo === 'punizione_cross' || e.tipo === 'rigore' || e.tipo === 'tiro' || e.tipo === 'punizione');
+    const tipo = !e0 || e0.t - prec.t > 0.2 ? null : e0.tipo === 'angolo' ? 'angolo' : e0.tipo === 'rigore' ? 'rigore'
+      : e0.tipo === 'punizione_cross' ? 'punizione_cross' : e0.tipo === 'tiro' && prec.fermo === 'punizione' ? 'punizione_tiro' : null;
+    if (tipo) {
+      disposti = true;
+      const t0 = prec.t - prec.morto * 0.4, av = e0.l === 0 ? 1 : -1;
+      const fine = tipo === 'rigore' ? e0.t + 1.3 + 0.45 : tipo === 'punizione_tiro' ? e0.t + 0.25 + 0.6 : e0.t + e0.dur - 0.1;
+      for (const d of disposizione(tipo, e0.l, e0.da, prec.sq, e0.g, e0.g2 ?? null, e0.a ?? null)) G.push({ t0, t1: fine, id: d.id, x: d.x, y: d.y });
+      // chi batte: sul rigore aspetta qualche passo dietro la palla e prende la rincorsa, negli altri casi sta sulla palla
+      if (tipo === 'rigore') {
+        G.push({ t0, t1: e0.t + 0.4, id: e0.g, x: e0.da[0] - av * 4.2, y: e0.da[1] + 1.1 });
+        // il portiere si butta: sul gol di solito dalla parte sbagliata, sul tiro fuori dalla parte della palla
+        const gk = prec.sq[1 - e0.l].inCampo.find((g) => g.rep === 'GK');
+        if (gk && e0.esito !== 'parata' && e0.a) {
+          const giusto = e0.esito !== 'gol' || (e0.g + gk.id) % 3 === 0, lato = e0.a[1] < 34 ? -1 : 1;
+          G.push({ t0: e0.t + 1.3, t1: e0.t + 1.3 + 1.4, id: gk.id, x: e0.l === 0 ? 104.4 : 0.6, y: 34 + (giusto ? lato : -lato) * 2.6 });
+        }
+      } else if (tipo !== 'punizione_tiro') G.push({ t0, t1: e0.t + 0.05, id: e0.g, x: e0.da[0], y: e0.da[1] });
+    }
+  }
   for (const e of evs) {
     const da = e.da, a = e.a;
     if (e.tipo === 'calcio_inizio') { punto(reg, e.t, 52.5, 34, e.g); continue; }
@@ -74,7 +100,9 @@ function traccia(reg, q1, evs) {
       // a palla ferma (punizione, angolo, rimessa, rinvio) chi riceve ha avuto tutto il tempo morto per andarsi a
       // mettere: si muove da quando la scena si rimette in posizione per la ripresa, non da quando si batte
       const prima = prec.morto > 2 && e.t - prec.t < 0.1 ? prec.morto * 0.4 : 0;
-      G.push({ t0: e.t - prima, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte, fg: e.fg ? 1 : 0 });
+      // su un calcio piazzato chi riceve e' coi compagni (piazzati.js) e parte quando la palla lascia il piede
+      const fermoCoiCompagni = disposti && e.t - prec.t < 0.2;
+      G.push({ t0: fermoCoiCompagni ? parte : e.t - prima, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte, fg: e.fg ? 1 : 0 });
       F.push({ tipo: 'passaggio', t0: parte, t1: e.t + e.dur, da, a, l: e.l, ok: e.ok, filtrante: e.tipo === 'filtrante', come: e.tipo, fg: e.fg ? 1 : 0, g: e.g, g2: e.g2 });
       continue;
     }
@@ -105,7 +133,8 @@ function traccia(reg, q1, evs) {
       // gia' il suo gesto, con la regola del fuorigioco); a palla ferma ci va durante il tempo morto.
       const ultima = reg.palla[reg.palla.length - 4];   // l'ultimo punto della palla prima dei tre appena aggiunti dal tiro
       if (!ultima || ultima.chi !== e.g || Math.hypot(ultima.x - da[0], ultima.y - da[1]) > 4) {
-        const rincorsa = prec.morto > 2 && e.t - prec.t < 0.1 ? Math.max(2.2, prec.morto * 0.4) : 2.2;
+        // sul rigore la rincorsa parte da dove aspettava (vedi sopra): un secondo scarso prima del tiro
+        const rincorsa = e.tipo === 'rigore' ? 0.9 - attesa : prec.morto > 2 && e.t - prec.t < 0.1 ? Math.max(2.2, prec.morto * 0.4) : 2.2;
         let da0 = e.t - rincorsa;
         for (let k = G.length - 1; k >= 0 && k > G.length - 12; k--) if (G[k].id === e.g && G[k].t1 > da0) da0 = Math.min(e.t - 0.3, G[k].t1);
         G.push({ t0: da0, t1: e.t + attesa + 0.15, id: e.g, x: da[0], y: da[1] });
@@ -126,8 +155,12 @@ function traccia(reg, q1, evs) {
   // e poi ricompare al punto della ripresa.
   const u = ultimo(reg);
   if (q1.morto > 0.5) {
-    punto(reg, Math.max(u.t + 0.02, q1.t - q1.morto * 0.4), u.x, u.y, null, 0, true);
-    punto(reg, q1.t, q1.palla[0], q1.palla[1], q1.chi);
+    const tPosa = Math.max(u.t + 0.02, q1.t - q1.morto * 0.4);
+    punto(reg, tPosa, u.x, u.y, null, 0, true);
+    // su angolo, punizione e rigore la palla va subito sul punto di battuta e ci resta ferma mentre ci si dispone
+    const sp = q1.fermo === 'rigore' ? inCampo(q1.poss, 94, 34) : q1.fermo === 'angolo' || q1.fermo === 'punizione' ? q1.palla : null;
+    if (sp && q1.morto > 2) { punto(reg, tPosa + q1.morto * 0.05, sp[0], sp[1], null, 0, true); punto(reg, q1.t, sp[0], sp[1], null, 0, true); }
+    else punto(reg, q1.t, q1.palla[0], q1.palla[1], q1.chi);
   } else if (Math.abs(u.x - q1.palla[0]) > 0.3 || Math.abs(u.y - q1.palla[1]) > 0.3 || u.chi !== q1.chi) {
     punto(reg, q1.t, q1.palla[0], q1.palla[1], q1.chi);
   }
