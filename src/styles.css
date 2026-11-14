@@ -7572,28 +7572,51 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 
 /* ===== Partita live (Season 4, in prova): elenco delle partite e cornice della diretta ===== */
 .live-pagina { display: grid; gap: 14px; }
-.live-pagina__nota { margin: 0; color: rgba(255,255,255,.62); font-size: .86rem; line-height: 1.45; }
 .live-pagina__vuoto { margin: 18px 0; color: rgba(255,255,255,.7); font-size: .95rem; line-height: 1.5; }
-.live-elenco { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.live-elenco li { display: grid; gap: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.09); }
-.live-elenco li.is-mia { border-color: rgba(183,139,255,.55); box-shadow: 0 0 22px rgba(166,107,255,.18); }
-.live-elenco__squadre { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
-.live-elenco__squadre > :last-child { justify-self: end; }
-.live-elenco__ris { font-weight: 800; font-size: 1.05rem; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.live-elenco__piede { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.live-elenco__stato { font-size: .82rem; font-weight: 600; color: rgba(255,255,255,.66); }
-.live-elenco__stato.is-in_corso { color: #ff5d78; }
-.live-elenco__scelte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.live-elenco__scelte button { appearance: none; margin: 0; display: grid; gap: 2px; align-content: center; min-height: 58px; padding: 8px 6px; border: 0; border-radius: 12px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; font: inherit; text-align: center; cursor: pointer; }
-.live-elenco__scelte button:first-child { background: linear-gradient(180deg, rgba(183,139,255,.34), rgba(120,70,220,.22)); box-shadow: inset 0 0 0 1px rgba(183,139,255,.6); }
-.live-elenco__scelte button b { font-size: .86rem; font-weight: 700; line-height: 1.15; }
-.live-elenco__scelte button small { font-size: .68rem; line-height: 1.2; color: rgba(255,255,255,.62); }
-.live-elenco__scelte button:disabled { opacity: .5; cursor: default; }
-.live-elenco__scelte button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.live-elenco__stato.is-in_corso::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff4d6a; box-shadow: 0 0 10px rgba(255,77,106,.8); vertical-align: 1px; }
-.live-pagina .live-elenco__piede button { min-height: 40px; padding: 0 20px; border-radius: 999px; border: 0; background: linear-gradient(180deg, #c9a4ff, #a66bff); color: #170a2e; font: inherit; font-weight: 700; font-size: .95rem; text-align: center; cursor: pointer; }
-.live-pagina .live-elenco__piede button:active { transform: translateY(1px); filter: brightness(.94); }
-.live-pagina .live-elenco__piede button:focus-visible, .live-cornice .live-cornice__esci:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* L'elenco delle partite live: una scheda per partita, in vetro, con gli stemmi che si fronteggiano e il risultato
+   grande in mezzo (ridisegnata il 15/11/2026, richiesta del committente: «più moderna, stile EA FC, bottoni con icone»). */
+.lv-elenco { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.lv-card { position: relative; display: grid; gap: 14px; padding: 14px 14px 16px; border-radius: 22px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(160deg, rgba(64,44,120,.42), rgba(16,12,34,.72) 46%, rgba(10,8,22,.86));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 1px 0 rgba(255,255,255,.16), 0 18px 36px rgba(0,0,0,.42);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+.lv-card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(120% 70% at 50% -10%, rgba(183,139,255,.22), transparent 60%), linear-gradient(115deg, transparent 44%, rgba(255,255,255,.05) 50%, transparent 56%); }
+.lv-card.is-mia { box-shadow: inset 0 0 0 1.5px rgba(183,139,255,.7), inset 0 1px 0 rgba(255,255,255,.2), 0 18px 40px rgba(0,0,0,.45), 0 0 34px rgba(150,96,255,.25); }
+.lv-card.is-in_corso::before { background: radial-gradient(120% 70% at 50% -10%, rgba(255,70,105,.26), transparent 60%), linear-gradient(115deg, transparent 44%, rgba(255,255,255,.05) 50%, transparent 56%); }
+.lv-testa { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lv-giornata { color: rgba(255,255,255,.6); font-size: .78rem; font-weight: 600; }
+.lv-stato { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: rgba(255,255,255,.82); font-size: .74rem; font-weight: 700; }
+.lv-stato.is-in_corso { background: rgba(255,60,95,.2); box-shadow: inset 0 0 0 1px rgba(255,90,120,.6); color: #ff8ea3; }
+.lv-stato.is-in_corso i { width: 7px; height: 7px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; animation: lv-battito 1.2s ease-in-out infinite; }
+.lv-stato.is-attesa { background: rgba(93,245,187,.14); box-shadow: inset 0 0 0 1px rgba(93,245,187,.45); color: #8ff7cf; }
+@keyframes lv-battito { 50% { opacity: .35; transform: scale(.8); } }
+.lv-sfida { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 8px; }
+.lv-sq { display: grid; justify-items: center; gap: 8px; min-width: 0; text-align: center; }
+.lv-sq__stemma { display: grid; place-items: center; width: 64px; height: 64px; filter: drop-shadow(0 8px 14px rgba(0,0,0,.55)); }
+.lv-sq__stemma img { width: 100%; height: 100%; object-fit: contain; }
+.lv-sq__stemma i { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: rgba(255,255,255,.1); color: #fff; font-style: normal; font-weight: 700; font-size: 1.3rem; }
+.lv-sq b { max-width: 100%; color: #fff; font: 700 .92rem/1.2 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow-wrap: anywhere; text-wrap: balance; }
+.lv-ris { display: flex; align-items: center; gap: 8px; height: 64px; padding: 0 4px; color: #fff; font-family: "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.lv-ris b { min-width: 1ch; font-size: 2.5rem; font-weight: 700; line-height: 1; text-shadow: 0 0 22px rgba(183,139,255,.55), 0 4px 10px rgba(0,0,0,.6); }
+.lv-ris span { color: rgba(255,255,255,.4); font-size: 1.5rem; font-weight: 600; }
+.lv-ris small { color: rgba(255,255,255,.9); font-size: 1.5rem; font-weight: 700; }
+.lv-card button { appearance: none; margin: 0; border: 0; font: inherit; cursor: pointer; }
+.lv-tasto { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.13), inset 0 1px 0 rgba(255,255,255,.1); color: #fff; text-align: left; transition: transform .12s ease, filter .12s ease; }
+.lv-tasto svg { flex: none; color: #c9a4ff; }
+.lv-tasto span { display: grid; gap: 1px; min-width: 0; font-size: .9rem; font-weight: 700; line-height: 1.2; }
+.lv-tasto small { color: rgba(255,255,255,.62); font-size: .7rem; font-weight: 500; line-height: 1.2; }
+.lv-tasto--primo { min-height: 54px; background: linear-gradient(180deg, #c9a4ff, #9a5cff 60%, #7a3fe6); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 22px rgba(122,63,230,.42); color: #150828; }
+.lv-tasto--primo svg { color: #150828; }
+.lv-tasto--primo span { font-size: 1rem; }
+.lv-tasto--primo small { color: rgba(21,8,40,.72); font-weight: 600; }
+.lv-card.is-in_corso .lv-tasto--primo { background: linear-gradient(180deg, #ff8ea3, #ff4d6d 60%, #e02b53); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 10px 22px rgba(224,43,83,.42); color: #2a0510; }
+.lv-card.is-in_corso .lv-tasto--primo svg { color: #2a0510; }
+.lv-due { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lv-tasto:active { transform: translateY(1px); filter: brightness(.93); }
+.lv-tasto:disabled { opacity: .5; cursor: default; }
+.lv-tasto:focus-visible, .live-cornice .live-cornice__esci:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .lv-stato.is-in_corso i { animation: none; } .lv-tasto { transition: none; } }
 /* La diretta a tutto schermo. L'altezza e' quella che si vede davvero (dvh): nel browser del telefono le barre
    dell'indirizzo e dei tasti rubano spazio, e con inset: 0 il fondo della pagina (il tasto di conferma) finiva sotto.
    Nell'app installata si lascia libera la fascia in basso del telefono: dentro la cornice quella misura non arriva. */

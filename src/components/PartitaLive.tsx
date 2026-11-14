@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
-import { TeamLabel } from './SeasonUI'
 import { useSeasonData } from '../lib/useSeasonData'
 
 // Partita live (Season 4, per ora solo nelle leghe con leagues.partita_live). L'elenco delle partite che si
@@ -53,6 +52,21 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
 
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
   const ordinate = voci ? [...voci].sort((a, b) => Number(mia(b)) - Number(mia(a))) : null
+  // una squadra della scheda: stemma grande e nome sotto, come nelle schermate partita dei videogiochi
+  const squadra = (id: number) => {
+    const t = dati.teamById.get(id), stemma = dati.crestUrlByTeamId.get(id)
+    return <div className="lv-sq">
+      <span className="lv-sq__stemma">{stemma ? <img src={stemma} alt="" /> : <i aria-hidden="true">{(t?.nome ?? '?').slice(0, 1)}</i>}</span>
+      <b>{t?.nome ?? 'Squadra'}</b>
+    </div>
+  }
+  const icona = (d: ReactNode) => <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>
+  const IC = {
+    gioca: icona(<path d="M7 4.500v15l12.500-7.500Z" fill="currentColor" stroke="none" />),
+    lampo: icona(<path d="M13 2.500 5 13.500h6l-1 8 8-11h-6Z" />),
+    numeri: icona(<><path d="M5 20V11" /><path d="M12 20V4" /><path d="M19 20v-6" /></>),
+    entra: icona(<><path d="M10 4.500H6.500a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10" /><path d="M14 8l4 4-4 4" /><path d="M18 12H9" /></>),
+  }
 
   return <main className="app-shell season-shell">
     <GameNav league={league} active="live" onNavigate={onNavigate} />
@@ -61,29 +75,30 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
       <span>Partita live</span>
     </header>
     <div className="season-page season-page--narrow live-pagina">
-      <p className="live-pagina__nota">In prova. Queste partite si giocano col motore nuovo, in parallelo: il risultato che conta resta quello della giornata.</p>
       {errore && <p className="form-error">{errore}</p>}
       {!errore && ordinate == null && <p className="live-pagina__vuoto">Carico le partite…</p>}
       {ordinate && ordinate.length === 0 && <p className="live-pagina__vuoto">Nessuna partita in diretta nelle ultime 24 ore. Le prossime compaiono qui poco prima del calcio d’inizio.</p>}
-      {ordinate && ordinate.length > 0 && <ul className="live-elenco">
-        {ordinate.map((v) => <li key={v.fixture_id} className={mia(v) ? 'is-mia' : ''}>
-          <div className="live-elenco__squadre">
-            <TeamLabel team={dati.teamById.get(v.casa)} imageUrl={dati.crestUrlByTeamId.get(v.casa)} />
-            <span className="live-elenco__ris">{v.gol ? `${v.gol[0]} – ${v.gol[1]}` : 'contro'}</span>
-            <TeamLabel team={dati.teamById.get(v.ospite)} imageUrl={dati.crestUrlByTeamId.get(v.ospite)} />
+      {ordinate && ordinate.length > 0 && <ul className="lv-elenco">
+        {ordinate.map((v) => <li key={v.fixture_id} className={`lv-card is-${v.stato}${mia(v) ? ' is-mia' : ''}`}>
+          <div className="lv-testa">
+            <span className="lv-giornata">Giornata {v.giornata}</span>
+            <span className={`lv-stato is-${v.stato}`}>{v.stato === 'in_corso' ? <><i aria-hidden="true" />In diretta</> : v.stato === 'attesa' ? `Alle ${ora(v.inizio)}` : 'Finita'}</span>
           </div>
-          {v.stato !== 'finita' ? <div className="live-elenco__piede">
-            <span className={`live-elenco__stato is-${v.stato}`}>{v.stato === 'in_corso' ? 'In corso' : `Alle ${ora(v.inizio)}`}</span>
-            <button type="button" onClick={() => { setRivedi(false); setAperta(v.fixture_id) }}>{v.stato === 'attesa' ? 'Entra' : 'Guarda'}</button>
-          </div> : <>
-            {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
-            <span className="live-elenco__stato is-finita">Finita · {ora(v.inizio)}</span>
-            <div className="live-elenco__scelte">
-              <button type="button" onClick={() => { setRivedi(true); setAperta(v.fixture_id) }}><b>Live completa</b><small>Dall’intro, senza comandi</small></button>
-              <button type="button" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}><b>Cronaca veloce</b><small>{partite.has(v.fixture_id) ? 'I momenti che contano' : 'Tra qualche minuto'}</small></button>
-              <button type="button" disabled={!partite.has(v.fixture_id)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}><b>Statistiche</b><small>{partite.has(v.fixture_id) ? 'Tabellino e pagelle' : 'Tra qualche minuto'}</small></button>
-            </div>
-          </>}
+          <div className="lv-sfida">
+            {squadra(v.casa)}
+            <div className="lv-ris">{v.gol ? <><b>{v.gol[0]}</b><span aria-hidden="true">–</span><b>{v.gol[1]}</b></> : <small>{ora(v.inizio)}</small>}</div>
+            {squadra(v.ospite)}
+          </div>
+          {v.stato !== 'finita'
+            ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(false); setAperta(v.fixture_id) }}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
+            : <>
+              {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
+              <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(true); setAperta(v.fixture_id) }}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
+              <div className="lv-due">
+                <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}>{IC.lampo}<span>Cronaca veloce{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
+                <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
+              </div>
+            </>}
         </li>)}
       </ul>}
     </div>
