@@ -82,12 +82,12 @@ export function tiro(p, c, o) {
   const ang = clamp(1 - (Math.abs(o.v - 34) - 9) / 26, 0.2, 1);
   A.stat.tiri++; c.st.tiri++;
 
-  const gesto = o.testa ? 'testa' : o.punizione ? 'punizione' : d > 20 ? 'lungo' : 'conclusione';
+  const gesto = o.testa ? 'testa' : o.volo ? 'volo' : o.punizione ? 'punizione' : d > 20 ? 'lungo' : 'conclusione';
   let v = voto(c, gesto);
   // sulle punizioni il voto si schiaccia verso quello di un battitore qualunque: lo specialista resta piu' pericoloso,
   // ma senza segnarne una su sei (misura del 14/11: a 95 entrava il 17,6%)
   if (o.punizione) v = CFG.PUNIZIONE_RIF + (v - CFG.PUNIZIONE_RIF) * CFG.PESO_PUNIZIONE;
-  let q = v + o.casa - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
+  let q = v + o.casa + (o.bonus ?? 0) - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
   if (o.testa) q -= CFG.MALUS_TESTA;
   if (o.punizione) q -= CFG.MALUS_BARRIERA;
   if (o.pr) q -= o.pr.voto * CFG.MALUS_PRESSIONE_TIRO * Math.min(1.6, o.pr.int / CFG.INT_RIF) * (1 - 0.6 * p.slancio);
@@ -132,13 +132,17 @@ export function tiro(p, c, o) {
   e.esito = 'parata';
   if (gk) { e.g2 = gk.id; gk.st.parate++; D.stat.parate++; }
   const r = rnd(p);
-  if (r < 0.45 && gk) { e.presa = 1; cambiaPossesso(p, iGk, 99, 34); p.slancio = 0; tempo(p, tra(p, 5, 9), true); return; }
+  // quanto spesso il portiere la blocca invece di respingerla dipende dalla sua presa
+  if (gk && r < clamp(0.45 + ((gk.a.gk_handling ?? CFG.PRESA_RIF) - CFG.PRESA_RIF) / 160, 0.2, 0.7)) { e.presa = 1; cambiaPossesso(p, iGk, 99, 34); p.slancio = 0; tempo(p, tra(p, 5, 9), true); return; }
   if (r < 0.80) return preparaAngolo(p, L, o.v);
   // ribattuta: palla vagante in area
   if (rnd(p) < 0.4) {
     const pesi = A.inCampo.map((g) => (g === c || g.rep === 'GK' ? 0 : g.rep === 'ATT' ? 3 : g.rep === 'MID' ? 1.5 : 0.3));
     p.port = scegliPesato(p, pesi);
-    p.palla = inCampo(L, tra(p, 92, 98), tra(p, 26, 42));
+    const ru = tra(p, 92, 98), rv = tra(p, 26, 42);
+    p.palla = inCampo(L, ru, rv);
+    // la ribattuta: chi ci arriva per primo spesso la calcia al volo
+    if (!o.ribattuta && rnd(p) < CFG.TIRO_SU_RIBATTUTA) return tiro(p, A.inCampo[p.port], { u: ru, v: rv, casa: o.casa, pr: o.pr ?? null, volo: true, ribattuta: true });
     return;
   }
   return cambiaPossesso(p, Math.max(0, o.pr ? o.pr.vicino : iGk), 96, 34);
@@ -176,7 +180,9 @@ export function crossInArea(p, c, u, v, o) {
   if (rnd(p) < duello(voto(t, 'testa') + o.casa, voto(m, 'aereo') + CFG.VANTAGGIO_DIF_AEREO)) {
     p.port = it; p.ultimo = { l: L, id: c.id };
     if (rnd(p) < CFG.P_TIRO_SU_CROSS) {
-      return tiro(p, t, { u: au, v: av, casa: o.casa, pr: { voto: voto(m, 'pressione'), int: 1.3, vicino: im }, testa: rnd(p) < 0.75 });
+      // tre volte su quattro e' un colpo di testa, altrimenti si colpisce al volo; un cross fatto bene aiuta chi conclude
+      const diTesta = rnd(p) < 0.75;
+      return tiro(p, t, { u: au, v: av, casa: o.casa, pr: { voto: voto(m, 'pressione'), int: 1.3, vicino: im }, testa: diTesta, volo: !diTesta, bonus: (voto(c, 'cross') - CFG.CROSS_RIF) * CFG.CROSS_SUL_TIRO });
     }
     return;   // controllo o sponda: l'azione continua dentro l'area
   }

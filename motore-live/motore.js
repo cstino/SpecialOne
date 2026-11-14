@@ -39,7 +39,7 @@ function giocatore(g, slot, base) {
   const rateBase = (clamp(1.25 - (g.a.stamina ?? 65) / 100, 0.3, 0.9) / 5400) * (repNaturale === 'GK' ? 0.25 : 1);
   return {
     id: g.id, nome: g.nome, ovr: g.ovr, posizioni: g.posizioni ?? [], repNaturale,
-    slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a,
+    slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a, alt: g.altezza ?? null,
     ruolo: null, compito: null, su: 0, bonus: 0,
     fatica: 0, gialli: 0, entrato: slot ? 0 : null,
     rateBase, rateFatica: rateBase,
@@ -139,7 +139,9 @@ function passaggio(p, k, o = {}) {
   const pm = pressione(D, pD, tu, tv);
   const iVicino = Math.max(0, pm.vicino);
   const malus = Math.max(0, dist - 12) * CFG.MALUS_LUNGO + Math.max(0, tu - bu) * CFG.MALUS_AVANTI + (filtrante ? 10 : 0);
-  const vp = voto(c, lungo ? 'lancio' : 'passaggio') + CFG.BONUS_PASSAGGIO + (o.bonus ?? 0) + k.casa - malus;
+  // chi protegge bene il pallone (controllo, agilita', equilibrio, forza) gioca meglio anche con l'uomo addosso
+  const vp = voto(c, lungo ? 'lancio' : 'passaggio') + CFG.BONUS_PASSAGGIO + (o.bonus ?? 0) + k.casa - malus
+    + CFG.PESO_PROTEZIONE * (voto(c, 'protezione') - CFG.PROTEZIONE_RIF);
   const riesce = rnd(p) < duello(vp, 0.5 * k.forzaPr + 0.5 * forzaPressione(p, D, pm, tu));
 
   A.stat.passT++; c.st.passT++;
@@ -303,7 +305,7 @@ function azione(p) {
 
   // ---- dribbling ----
   const vDrib = voto(c, 'dribbling');
-  if (pr.vicino >= 0 && rnd(p) < CFG.P_DRIBBLING * (0.4 + vDrib / 110) * FATT_DRIBBLING[c.rep] * (bu > 60 ? 1.3 : 0.8)) {
+  if (pr.vicino >= 0 && rnd(p) < CFG.P_DRIBBLING * clamp((vDrib - CFG.DRIBBLING_DA) / (70 - CFG.DRIBBLING_DA), 0.2, 2.2) * FATT_DRIBBLING[c.rep] * (bu > 60 ? 1.3 : 0.8)) {
     const dif = D.inCampo[pr.vicino];
     const inArea = bu > CAMPO.AREA_U && bv > CAMPO.AREA_V0 && bv < CAMPO.AREA_V1;
     const salta = rnd(p) < duello(vDrib + CFG.BONUS_DRIBBLING + k.casa,
@@ -322,6 +324,8 @@ function azione(p) {
       e.a = xy(L, a[0], a[1]);
       p.palla = inCampo(L, a[0], a[1]);
       p.slancio = Math.min(1, p.slancio + 0.25);
+      // saltato l'uomo a ridosso dell'area: spesso si tira subito, e senza nessuno addosso. E' qui che il dribbling paga.
+      if (Math.hypot(CAMPO.L - a[0], 34 - a[1]) < 24 && rnd(p) < CFG.TIRO_DOPO_DRIBBLING) return tiro(p, c, { u: a[0], v: a[1], casa: k.casa, pr: null });
       return;
     }
     e.a = xy(L, bu, bv);

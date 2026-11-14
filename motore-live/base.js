@@ -25,7 +25,7 @@ export const CFG = {
   // Ripidita' del duello: la costante piu' delicata (vedi il prototipo). Piu' e' bassa, piu' ogni duello premia il
   // migliore, e i duelli sono centinaia.
   SCALA_DUELLO: 15,
-  VANTAGGIO_CASA: 1.75,
+  VANTAGGIO_CASA: 1.0,
   LIVELLO_RIF: 74,            // forza media (OVR) a cui sono tarati i riferimenti assoluti: vedi p.liv
 
   // --- tempo ---
@@ -62,16 +62,16 @@ export const CFG = {
   FALLO_IN_AREA: 0.32,       // in area si entra molto meno
 
   // --- conclusione ---
-  P_TIRO: 1.17,               // era 1,6: sulle rose vere di Serie F si tirava 34 volte a partita (motore di oggi 25)
+  P_TIRO: 1.05,               // era 1,6: sulle rose vere di Serie F si tirava 34 volte a partita (motore di oggi 25)
   DIST_TIRO: 9,
   MALUS_PRESSIONE_TIRO: 0.165,
   MALUS_DISTANZA: 0.9,       // punti per metro oltre gli 11
   MALUS_ANGOLO: 10,
   MALUS_TESTA: 8,
-  MALUS_BARRIERA: 5,
+  MALUS_BARRIERA: 0,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
-  VANTAGGIO_PORTIERE: 6.5,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
+  VANTAGGIO_PORTIERE: 11,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
   PORTIERE_RIF: 75,          // voto di parata del portiere tipico in una partita di livello LIVELLO_RIF
   PESO_PORTIERE: 0.5,        // quanto conta lo scarto del portiere da quel riferimento (1 = tutto, com'era fino al 13/11)
 
@@ -105,6 +105,18 @@ export const CFG = {
   PUNIZIONE_RIF: 70,         // il voto di un battitore qualunque
   PESO_PUNIZIONE: 0.5,       // 1 = conta tutta la differenza dal battitore qualunque; meno = lo specialista stacca di meno
 
+  // --- il riequilibrio delle caratteristiche (14/11/2026) ---
+  // I riferimenti sono le medie vere degli undici di Serie F (misura del 14/11): chi sta sopra guadagna, chi sta sotto perde
+  PROTEZIONE_RIF: 74, CROSS_RIF: 67,
+  PESO_PROTEZIONE: 0.7,      // quanto chi protegge bene il pallone passa meglio sotto pressione, e chi lo protegge male peggio
+  DRIBBLING_DA: 35,          // sotto questo voto quasi non ci si prova; a 70 ci si prova quanto prima, a 90 molto di piu'
+  CROSS_SUL_TIRO: 0.6,       // un cross fatto bene rende piu' facile il colpo di testa che ne nasce
+  TIRO_DOPO_DRIBBLING: 0.3,  // saltato l'uomo vicino alla porta, quante volte si tira subito, senza nessuno addosso
+  TIRO_SU_RIBATTUTA: 0.3,    // il pallone respinto dal portiere che finisce a un attaccante: quante volte lo calcia al volo
+  PRESA_RIF: 78,             // la presa di un portiere qualunque: sopra blocca piu' palloni, sotto ne lascia piu' a meta'
+  ALTEZZA_RIF: 182,          // l'altezza di un giocatore qualunque, in centimetri
+  PESO_ALTEZZA: 0.3,         // punti in piu' nei colpi di testa e nei duelli aerei per ogni centimetro sopra (o sotto)
+
   // --- stanchezza ---
   PESO_FATICA: 7,            // punti persi a fatica piena
   FATICA_PRESSING: 0.22,     // il pressing alto stanca di piu', quello basso di meno
@@ -119,7 +131,13 @@ export const PESI = {
   corsa: { movement_reactions: 0.30, mentality_aggression: 0.25, stamina: 0.25, movement_acceleration: 0.10, movement_sprint_speed: 0.10 },
   contrasto: { standing_tackle: 0.40, defending_sliding_tackle: 0.15, defending_marking_awareness: 0.20, power_strength: 0.15, mentality_aggression: 0.10 },
   dribbling: { dribbling: 0.40, skill_ball_control: 0.25, movement_agility: 0.15, movement_acceleration: 0.20 },
-  conclusione: { finishing: 0.55, mentality_positioning: 0.25, power_shot_power: 0.20 },
+  // la conclusione non e' solo «finalizzazione»: contano anche freddezza e controllo (riequilibrio del 14/11: da sola
+  // la finalizzazione valeva una volta e mezza qualunque altra dote)
+  conclusione: { finishing: 0.40, mentality_positioning: 0.22, power_shot_power: 0.15, mentality_composure: 0.13, skill_ball_control: 0.10 },
+  // il tiro al volo: il pallone che arriva dal cross e non si colpisce di testa
+  volo: { attacking_volleys: 0.50, finishing: 0.25, mentality_positioning: 0.15, movement_balance: 0.10 },
+  // proteggere il pallone sotto pressione: controllo, agilita', equilibrio e forza
+  protezione: { skill_ball_control: 0.30, movement_agility: 0.25, movement_balance: 0.25, power_strength: 0.20 },
   lungo: { power_long_shots: 0.55, power_shot_power: 0.25, mentality_composure: 0.20 },
   testa: { attacking_heading_accuracy: 0.50, power_jumping: 0.25, mentality_positioning: 0.15, power_strength: 0.10 },
   aereo: { attacking_heading_accuracy: 0.30, power_jumping: 0.30, power_strength: 0.20, defending_marking_awareness: 0.20 },
@@ -135,6 +153,8 @@ export function voto(g, gesto) {
   let somma = 0;
   const P = PESI[gesto];
   for (const k in P) somma += (g.a[k] ?? 40) * P[k];
+  // chi e' alto salta piu' su: conta nei colpi di testa e nei duelli aerei (se l'altezza si conosce)
+  if (g.alt && (gesto === 'testa' || gesto === 'aereo')) somma += (g.alt - CFG.ALTEZZA_RIF) * CFG.PESO_ALTEZZA;
   // g.bonus: quanto il giocatore sa fare il ruolo che gli e' stato dato (ruoli.js), zero col ruolo base
   return somma - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus;
 }
