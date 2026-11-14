@@ -24,7 +24,8 @@ const rolldown = [join(radice, 'node_modules/.bin/rolldown'), process.env.ROLLDO
 if (!rolldown) { console.error('rolldown non trovato: indicarlo con ROLLDOWN=/percorso/rolldown'); process.exit(1); }
 
 const lavoro = mkdtempSync(join(tmpdir(), 'campo-live-'));
-execFileSync(rolldown, [join(qui, 'avvio.js'), '--format', 'iife', '--platform', 'browser', '--minify', '--file', join(lavoro, 'codice.js')], { stdio: ['ignore', 'ignore', 'inherit'] });
+// AVVIO=avvio-flusso.js costruisce la prova della diretta vera (la partita arriva a pezzi, vedi quel file)
+execFileSync(rolldown, [join(qui, process.env.AVVIO ?? 'avvio.js'), '--format', 'iife', '--platform', 'browser', '--minify', '--file', join(lavoro, 'codice.js')], { stdio: ['ignore', 'ignore', 'inherit'] });
 const codice = readFileSync(join(lavoro, 'codice.js'), 'utf8').replaceAll('</script', '<\\/script');
 
 // le squadre: gli slot vengono dalla disposizione salvata o, se manca, dal modulo

@@ -16,7 +16,10 @@ import { scegliDivise, coloriPedine } from './divise.js';
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
 
-export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [], suoni = {}, loghi = [], casiDivise = [], frasi = []) {
+// opzioni.ricevitore: la diretta vera. Niente motore nel telefono: la partita arriva dal server a pezzi
+// (ricevitore.js) e l'orologio e' quello del server, uguale per tutti. Senza, e' la pagina di prova di sempre.
+export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [], suoni = {}, loghi = [], casiDivise = [], frasi = [], opzioni = {}) {
+  const ric = opzioni.ricevitore ?? null;
   const el = (sel) => radice.querySelector(sel);
   // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
   // l'audio e' stato acceso con un tocco: il browser non lascia suonare niente prima di un gesto
@@ -48,7 +51,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const scritto = new Map();
 
   // scrive nel tabellone solo quando il testo cambia davvero
-  const scrivi = (sel, testo) => { if (scritto.get(sel) !== testo) { scritto.set(sel, testo); el(sel).textContent = testo; } };
+  const scrivi = (sel, testo) => { if (scritto.get(sel) !== testo) { scritto.set(sel, testo); const n = el(sel); if (n) n.textContent = testo; } };
   const nome = (id) => cognome(reg.giocatori.get(id)?.nome ?? '');
   const minutoDi = (tm, s) => { const m = Math.floor(s / 60) + 1; return m > 45 ? `${tm * 45}+${m - 45}'` : `${(tm - 1) * 45 + m}'`; };
   const vuoti = () => Object.fromEntries(NUMERI.map(([k]) => [k, [0, 0]]));
@@ -187,7 +190,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     }
   }
 
-  const minutoA = (t) => minutoDi(iTempo + 1, t - regia.da);
+  // il minuto di un istante di partita: il tempo a cui appartiene si legge dal registro, non da quello che si sta
+  // guardando (chi entra a partita cominciata rivede in un colpo anche i gol del primo tempo)
+  const minutoA = (t) => { const due = reg.tempi[1] && reg.tempi[0].a != null && t > reg.tempi[0].a; return minutoDi(due ? 2 : 1, t - (due ? reg.tempi[1].da : 0)); };
 
   // Le card degli esiti: la stessa della cronaca di oggi (testata, foto, cognome, squadra e minuto), verde sul gol
   // (col risultato), rossa sulla parata (in foto il portiere), ambra sul palo, grigia sul tiro fuori (con una riga
@@ -273,13 +278,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     requestAnimationFrame(fotogramma);
     const dt = Math.min(0.1, (ora - ultimo) / 1000 || 0);
     ultimo = ora;
+    if (ric) { if (!dalServer()) return; }
     if (!reg) return;
-    if (fase === 'intervallo' && !pausa) {
+    if (!ric && fase === 'intervallo' && !pausa) {
       attesa -= dt;
       if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'"); }
     }
-    if (fase === 'gioco' && !pausa) r += dt * vel;
-    if (fase === 'gioco' && r >= regia.durata) {
+    if (!ric && fase === 'gioco' && !pausa) r += dt * vel;
+    if (!ric && fase === 'gioco' && r >= regia.durata) {
       r = regia.durata;
       passa(regia.a, salto);
       if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('Intervallo', false); }
@@ -295,11 +301,41 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
     scrivi('#ris0', String(gol[0])); scrivi('#ris1', String(gol[1]));
     scrivi('#minuto', fase === 'fine' ? '90\'' : fase === 'intervallo' ? '45\'' : minutoDi(iTempo + 1, t - regia.da));
-    const stato = fase === 'fine' ? 'FINALE' : fase === 'intervallo' ? 'INTERVALLO' : pausa ? 'IN PAUSA' : azione ? 'OCCASIONE' : 'IN DIRETTA';
+    const stato = fase === 'fine' ? 'FINALE' : fase === 'intervallo' ? 'INTERVALLO' : pausa ? 'IN PAUSA' : inAttesaRete ? 'COLLEGAMENTO' : azione ? 'OCCASIONE' : 'IN DIRETTA';
     if (scritto.get('stato') !== stato) { scritto.set('stato', stato); const s = el('#stato'); s.textContent = stato; s.className = `stato ${azione ? 'occasione' : fase === 'gioco' && !pausa ? 'diretta' : ''}`; }
     scrivi('#ritmo', fase === 'gioco' ? `tempo ×${Math.max(1, Math.round(velocita(seg) * vel))}` : '');
     numeri(sc);
   }
+
+  // ---- la diretta vera: reg, regia, r e fase li detta il ricevitore ----
+  let inAttesaRete = false, partito = false, giocatoriMessi = false;
+  const chiuso = [false, false];
+  const mmss = (sec) => { const x = Math.max(0, Math.ceil(sec)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+  function dalServer() {
+    const s = ric.stato();
+    if (s.fase === 'assente') { scrivi('#minuto', ''); scriviStato('NON DISPONIBILE'); return false; }
+    if (s.fase === 'attesa' || !s.reg || !s.regie) { scrivi('#minuto', s.mancano != null ? mmss(s.mancano) : ''); scriviStato(s.fase === 'attesa' ? 'TRA POCO' : 'COLLEGAMENTO'); return false; }
+    reg = s.reg;
+    if (!giocatoriMessi && reg.giocatori.size) { campo.usaGiocatori(reg.giocatori); giocatoriMessi = true; }
+    if (!partito || s.iTempo !== iTempo) { iTempo = s.iTempo; salto = true; partito = true; }
+    regia = s.regie[iTempo];
+    if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
+    if (s.fase === 'gioco') {
+      if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : ''); }
+      const dove = Math.min(s.r, s.coperto, regia.durata);
+      if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
+      r = dove;
+      inAttesaRete = s.r > s.coperto + 0.4;
+    } else if (!chiuso[iTempo] && s.coperto >= s.tempi.tempo) {
+      // intervallo o fine: si chiude il tempo una volta sola, quando e' arrivato tutto
+      chiuso[iTempo] = true; inAttesaRete = false;
+      r = regia.durata; passa(regia.a, salto);
+      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a)); sipario('Finale', false); }
+    } else if (!chiuso[iTempo]) { scriviStato('COLLEGAMENTO'); return false; }
+    return true;
+  }
+  const scriviStato = (testo) => { if (scritto.get('stato') !== testo) { scritto.set('stato', testo); const x = el('#stato'); if (x) { x.textContent = testo; x.className = 'stato'; } } };
 
   // fa passare tutto quello che e' successo fino al secondo t della partita
   function passa(t, muto) {
@@ -455,14 +491,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
 
   // ---- i comandi di prova ----
-  el('#pausa').addEventListener('click', () => { pausa = !pausa; el('#pausa').textContent = pausa ? 'Riprendi' : 'Pausa'; });
+  el('#pausa')?.addEventListener('click', () => { pausa = !pausa; el('#pausa').textContent = pausa ? 'Riprendi' : 'Pausa'; });
   for (const b of radice.querySelectorAll('[data-vel]')) {
     b.addEventListener('click', () => {
       vel = Number(b.dataset.vel);
       for (const x of radice.querySelectorAll('[data-vel]')) x.setAttribute('aria-pressed', String(x === b));
     });
   }
-  el('#prossima').addEventListener('click', () => {
+  el('#prossima')?.addEventListener('click', () => {
     if (fase !== 'gioco') return;
     const dove = prossimaAzione(regia, r);
     r = dove ?? regia.durata; salto = true;
@@ -548,7 +584,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }));
 
   campo.ridimensiona();
-  altra();
+  if (ric) { campo.azzera(); num = vuoti(); fase = 'attesa'; } else altra();
   requestAnimationFrame(fotogramma);
   return { nuova, stato: () => ({ fase, r, seme, gol }) };
 }

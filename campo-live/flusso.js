@@ -151,7 +151,10 @@ export function ricuci(pezzi, giocatori = new Map()) {
   for (const z of ordinati) {
     for (const f of z.ist) formazioni.set(f.n, f);
     for (const q of z.quadri) reg.quadri.push({ ...q, sq: q.sq.map((i) => formazioni.get(i)) });
-    for (const L of ['eventi', 'palla', 'gesti', 'effetti']) for (const x of z[L]) reg[L].push(x);
+    for (const L of ['eventi', 'palla', 'gesti']) for (const x of z[L]) reg[L].push(x);
+    // gli effetti in ordine di tempo dentro il pezzo, e i pezzi uno dopo l'altro: cosi' le liste crescono solo in
+    // coda e chi le sta scorrendo (la diretta) non perde il segno quando arriva un pezzo nuovo
+    for (const x of [...z.effetti].sort((a, b) => a.t0 - b.t0)) reg.effetti.push(x);
     const R = regie[z.tm];
     for (const s of z.seg) R.segmenti.push({ ...s });
     if (z.a != null) { R.a = z.a; if (z.tm === 0) { reg.tempi[0].a = z.a; reg.tempi[1] = { tm: 2, da: z.a, a: null }; } else if (reg.tempi[1]) reg.tempi[1].a = z.a; }
@@ -167,6 +170,5 @@ export function ricuci(pezzi, giocatori = new Map()) {
     R.segmenti = uniti;
     if (R.segmenti.length) { R.durata = R.segmenti[R.segmenti.length - 1].r1; if (R.da == null) R.da = R.segmenti[0].t0; if (R.a == null) R.a = R.segmenti[R.segmenti.length - 1].t1; }
   }
-  reg.quadri.sort((a, b) => a.t - b.t); reg.palla.sort((a, b) => a.t - b.t); reg.effetti.sort((a, b) => a.t0 - b.t0);
   return { reg, regie };
 }
