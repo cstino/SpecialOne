@@ -238,7 +238,8 @@ export function tempo(p, dt, fermo) {
   if (!fermo) p.possSec[p.poss] += dt;
   for (const sq of p.sq) {
     const k = dt * (1 + CFG.FATICA_PRESSING * sq.tattica.pressing);
-    for (const g of sq.inCampo) g.fatica = Math.min(1, g.fatica + g.rateFatica * k);
+    // lo sforzo: i secondi giocati, pesati per pressing, stile di difesa e compito. Serve a fine partita per la condizione.
+    for (const g of sq.inCampo) { g.fatica = Math.min(1, g.fatica + g.rateFatica * k); g.sforzo += k * g.rateFatica / g.rateNeutro; }
   }
   // Infortuni da sforzo: piu' si e' stanchi piu' si rischia, quindi contano il pressing, lo stile di difesa, il compito
   // e i minuti nelle gambe. Un sorteggio per squadra a ogni passo; chi si fa male lo decide il rischio di ciascuno.

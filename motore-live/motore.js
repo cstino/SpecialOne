@@ -42,7 +42,7 @@ function giocatore(g, slot, base) {
     slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a, alt: g.altezza ?? null, eta: g.eta ?? null, cond: g.condizione ?? 100,
     ruolo: null, compito: null, su: 0, bonus: 0,
     fatica: 0, gialli: 0, entrato: slot ? 0 : null,
-    rateBase, rateFatica: rateBase,
+    rateBase, rateFatica: rateBase, rateNeutro: rateBase, sforzo: 0,
     st: statGiocatore(),
   };
 }

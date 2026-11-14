@@ -82,3 +82,35 @@ export function risultatoUfficiale(p) {
     presenzePerBlocco: { casa: presenze(0), ospite: presenze(1) }, infortuniInPartita, cartelliniInPartita, cambiInPartita,
     portieriDiMovimento: [], piazzatiInPartita, golMinuti, supplementari: false, golRegolamentari: null };
 }
+
+// ------------------------------------------------------------
+//  Dopo la partita: quanta condizione ha speso ognuno e per quante giornate sta fuori chi si e' fatto male.
+//  Il consumo usa la formula del motore di oggi (engine: CONSUMO_BASE 10,5 e CONSUMO_MOD_STAMINA 4 ogni 15 minuti,
+//  niente per il portiere), ma sui minuti giocati davvero e pesati per come si e' giocato: pressing alto, difesa
+//  aggressiva e compiti dispendiosi costano di piu'. Il recupero fino alla giornata dopo (giocato +36, panchina +40,
+//  tribuna +45) lo applica chi registra la partita, come oggi. La durata degli infortuni ha la stessa distribuzione
+//  di oggi: 60% una o due giornate, 30% da tre a sei, 10% da otto a quindici.
+// ------------------------------------------------------------
+// peso: quanta parte dello sforzo in piu' (o in meno) rispetto al gioco normale finisce sulla condizione. Con 1 una
+// difesa aggressiva costava il 30% in piu' a partita, troppo per quello che rende; con 0,5 costa circa il 15%.
+export const CONSUMO = { base: 10.5, stamina: 4.0, peso: 0.5 };
+
+export function dopoPartita(p) {
+  let stato = (p.semeInf ^ 0x9e3779b9) >>> 0;
+  const rng = () => { stato = (stato * 1664525 + 1013904223) >>> 0; return stato / 4294967296; };
+  const durata = () => { const r = rng(); return r < 0.60 ? 1 + Math.floor(rng() * 2) : r < 0.90 ? 3 + Math.floor(rng() * 4) : 8 + Math.floor(rng() * 8); };
+  const out = new Map();
+  for (let i = 0; i < 2; i++) {
+    const sq = p.sq[i];
+    for (const g of [...sq.inCampo, ...sq.usciti]) {
+      const portiere = g.repNaturale === 'GK' && g.rep === 'GK';
+      // i minuti giocati, riportati su una partita da novanta (il recupero non costa di piu'), e l'intensita' con cui li ha giocati
+      const secondi = (g.uscito ?? p.t) - g.entrato, blocchi = secondi / p.t * 6;
+      const intensita = secondi > 0 ? 1 + CONSUMO.peso * (g.sforzo / secondi - 1) : 1;
+      const consumo = portiere ? 0 : blocchi * intensita * (CONSUMO.base - CONSUMO.stamina * ((g.a.stamina ?? 65) / 100));
+      out.set(g.id, { lato: LATO[i], giocato: true, consumo: Math.round(consumo * 10) / 10, giornateFuori: g.infortunato ? durata() : 0 });
+    }
+    for (const g of sq.panchina) out.set(g.id, { lato: LATO[i], giocato: false, consumo: 0, giornateFuori: 0 });
+  }
+  return out;
+}
