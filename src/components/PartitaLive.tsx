@@ -47,7 +47,7 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
   if (aperta != null) {
     return <div className="live-cornice">
       <button type="button" className="live-cornice__esci" onClick={() => setAperta(null)}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
-      <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}`} allow="autoplay" />
+      <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}${new URLSearchParams(window.location.search).get('provavar') === '1' ? '&provavar=1' : ''}`} allow="autoplay" />
     </div>
   }
 

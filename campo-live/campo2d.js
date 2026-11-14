@@ -46,7 +46,9 @@ export function creaCampo(canvas, info = {}) {
   function ridimensiona() {
     const W = canvas.clientWidth || 360, H = canvas.clientHeight || 560;
     C.dpr = Math.min(2, globalThis.devicePixelRatio || 1);
-    C.W = W; C.H = H; C.vert = H >= W;
+    // Sul telefono il campo e' sempre in verticale (deciso dal committente il 15/11/2026): prima dipendeva dallo spazio
+    // rimasto, e bastava un bottone in piu' sotto il campo per girarlo. Sugli schermi larghi decide la forma del riquadro.
+    C.W = W; C.H = H; C.vert = (globalThis.innerWidth ?? 9999) <= 560 ? true : H >= W;
     // metri di margine dietro le porte e ai lati: con uno stadio da immagine se ne lascia di piu', perche' attorno
     // al campo si devono vedere le tribune (e' li' che gli stadi Ultimate e Special si animano)
     // Con lo stadio le inquadrature sono due: la PANORAMICA (margini larghi: e' la misura con cui si disegna tutto) e

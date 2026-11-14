@@ -217,6 +217,40 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     }));
   }
 
+  // Il VAR. La comunicazione dell'arbitro comincia sempre con «A seguito di revisione» e dice chi, cosa e la
+  // decisione finale, come negli stadi veri. e = evento 'var' del motore (cosa, motivo, g, g2, l).
+  function testoVar(e) {
+    const sq = squadre[e.l]?.sigla ?? '', n = reg.giocatori.get(e.g)?.numero;
+    const chi = (n ? `il numero ${n}` : nome(e.g)) + (sq ? ` di ${sq}` : '') + (n ? ` (${nome(e.g)})` : '');
+    const T = {
+      'gol_annullato/fuorigioco': `${chi} era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.`,
+      'gol_annullato/fallo_in_attacco': `${chi} commette fallo${e.g2 != null ? ` su ${nome(e.g2)}` : ''} prima di calciare. Decisione finale: gol annullato, calcio di punizione.`,
+      'gol_annullato/mano': `${chi} controlla il pallone con il braccio prima di segnare. Decisione finale: gol annullato.`,
+      'rigore/fallo': `${chi} commette fallo in area di rigore. Decisione finale: calcio di rigore.`,
+      'rigore/trattenuta': `${chi} trattiene l’avversario in area di rigore. Decisione finale: calcio di rigore.`,
+      'rigore/mano': `${chi} tocca il pallone con il braccio largo in area. Decisione finale: calcio di rigore.`,
+      'rigore_revocato/fuori_area': `il fallo di ${chi} avviene fuori dall’area di rigore. Decisione finale: calcio di punizione dal limite.`,
+      'rigore_revocato/nessun_fallo': `${chi} interviene sul pallone, non c’è fallo. Decisione finale: il rigore è revocato.`,
+      'rosso/grave_fallo': `${chi} commette un grave fallo di gioco. Decisione finale: espulsione.`,
+      'rosso/chiara_occasione': `${chi} nega una chiara occasione da gol. Decisione finale: espulsione.`,
+    };
+    return 'A seguito di revisione, ' + (T[`${e.cosa}/${e.motivo}`] ?? 'la decisione cambia.');
+  }
+  // La scena: prima la chiamata (lo schermo disegnato in aria e la scritta VAR), poi le parole dell'arbitro.
+  // Quando arriva il filmato fatto apposta (opzioni.filmatoVar) prende il posto del disegno.
+  function scenaVar(testo) {
+    let s = nelDoc('#varScena');
+    if (!s) { s = document.createElement('div'); s.id = 'varScena'; s.className = 'varScena'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
+    const filmato = opzioni.filmatoVar ? `<video src="${opzioni.filmatoVar}" autoplay muted playsinline></video>` : '<div class="varSchermo" aria-hidden="true"><i></i><b>VAR</b></div>';
+    s.innerHTML = `${filmato}<p class="varTesto"></p>`;
+    s.querySelector('.varTesto').textContent = testo;
+    s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
+    clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), 6200);
+  }
+
+  // per guardare la scena senza aspettare che capiti: opzioni.provaVar la mostra una volta dopo qualche secondo
+  if (opzioni.provaVar) setTimeout(() => scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'), 3000);
+
   function avviso(testo, tono) {
     const a = el('#avviso');
     a.textContent = testo; a.className = `avviso ${tono}`;
@@ -316,6 +350,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
+    else if (e.tipo === 'var') { const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l); if (!muto) scenaVar(t); }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l);

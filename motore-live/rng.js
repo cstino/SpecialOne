@@ -26,6 +26,14 @@ export function rndInf(p) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+// Un terzo flusso, per il VAR (stessa ragione di quello degli infortuni)
+export function rndVar(p) {
+  let t = (p.semeVar = (p.semeVar + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 export const tra = (p, a, b) => a + rnd(p) * (b - a);
 
 export function scegliPesato(p, pesi) {

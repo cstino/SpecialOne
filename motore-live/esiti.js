@@ -3,7 +3,7 @@
 //  Tiri, gol, cross, falli e cartellini, calci piazzati, riprese del gioco.
 // ============================================================
 
-import { rnd, rndInf, tra, scegliPesato } from './rng.js';
+import { rnd, rndInf, rndVar, tra, scegliPesato } from './rng.js';
 import { CAMPO, clamp, inCampo, inSquadra } from './campo.js';
 import { CFG, voto, duello, ev, xy, r1, tempo, cambiaPossesso, portiere, piuVicino, espelli } from './base.js';
 import { giocoFermo } from './pilota.js';
@@ -57,7 +57,28 @@ export function preparaRimessa(p, lato, u, v) {
 // ------------------------------------------------------------
 //  Gol
 // ------------------------------------------------------------
-function segna(p, c, lato) {
+// Il VAR ferma il gioco e la decisione cambia. cosa: 'gol_annullato' | 'rigore' | 'rigore_revocato' | 'rosso';
+// motivo: perche'. Chi guarda vede prima la chiamata, poi l'arbitro che comunica («A seguito di revisione...»).
+function chiamaVar(p, lato, g, cosa, motivo, altro) {
+  ev(p, 'var', lato, g, { cosa, motivo, ...(altro ?? {}) });
+  tempo(p, CFG.VAR_SOSTA, true);
+}
+
+// Gol annullato dopo la revisione: fuorigioco (di chi segna), fallo in attacco su un difensore, o tocco di mano.
+// Si riparte con una punizione per chi difendeva.
+function golAnnullato(p, c, lato, tiroEv) {
+  const D = p.sq[1 - lato], r = rndVar(p);
+  const motivo = r < 0.6 ? 'fuorigioco' : r < 0.85 ? 'fallo_in_attacco' : 'mano';
+  tiroEv.esito = 'annullato';
+  if (motivo === 'fuorigioco') p.sq[lato].stat.fuorigioco++; else p.sq[lato].stat.falli++;
+  const difensori = D.inCampo.filter((g) => g.rep === 'DEF'), su = difensori.length ? difensori[Math.floor(rndVar(p) * difensori.length)] : null;
+  chiamaVar(p, lato, c, 'gol_annullato', motivo, motivo === 'fallo_in_attacco' && su ? { g2: su.id } : null);
+  cambiaPossesso(p, Math.max(0, portiere(D)), 96, 34);
+  p.slancio = 0; p.fermo = { tipo: 'punizione' };
+}
+
+function segna(p, c, lato, tiroEv) {
+  if (CFG.VAR && tiroEv && rndVar(p) < CFG.VAR_GOL) return golAnnullato(p, c, lato, tiroEv);
   p.gol[lato]++; c.st.gol++;
   const e = ev(p, 'gol', lato, c, { ris: [p.gol[0], p.gol[1]] });
   if (p.ultimo && p.ultimo.l === lato && p.ultimo.id !== c.id) {
@@ -126,7 +147,7 @@ export function tiro(p, c, o) {
   if (parata >= 50) { const rif = CFG.PORTIERE_RIF + p.liv; parata = rif + (parata - rif) * CFG.PESO_PORTIERE; }
   if (rnd(p) < duello(q, parata + CFG.VANTAGGIO_PORTIERE)) {
     e.esito = 'gol';
-    return segna(p, c, L);
+    return segna(p, c, L, e);
   }
 
   e.esito = 'parata';
@@ -198,10 +219,34 @@ export function fallo(p, autore, vittima, u, v) {
   const inArea = u > CAMPO.AREA_U && v > CAMPO.AREA_V0 && v < CAMPO.AREA_V1;
   ev(p, 'fallo', 1 - L, autore, { g2: vittima.id, a: xy(L, u, v) });
 
+  // Il VAR sui falli in area. A volte la revisione toglie il rigore: il contatto era fuori area (punizione dal limite)
+  // oppure il difensore ha preso il pallone (niente fallo, palla a chi difendeva). Altre volte e' il VAR ad assegnarlo.
+  let rigoreDalVar = false;
+  if (CFG.VAR && inArea) {
+    const r0 = rndVar(p);
+    if (r0 < CFG.VAR_RIGORE_TOLTO) {
+      if (rndVar(p) < 0.5) {
+        chiamaVar(p, 1 - L, autore, 'rigore_revocato', 'nessun_fallo');
+        D.stat.falli--; autore.st.falli--;
+        cambiaPossesso(p, Math.max(0, D.inCampo.indexOf(autore)), u, v); p.slancio = 0;
+        return;
+      }
+      chiamaVar(p, 1 - L, autore, 'rigore_revocato', 'fuori_area');
+      p.palla = inCampo(L, CAMPO.AREA_U - 1, v);
+      p.port = Math.max(0, A.inCampo.indexOf(vittima));
+      p.fermo = { tipo: 'punizione' };
+      tempo(p, tra(p, 18, 30), true);
+      return;
+    }
+    rigoreDalVar = r0 < CFG.VAR_RIGORE_TOLTO + CFG.VAR_RIGORE_DATO;
+  }
+
   const pRosso = CFG.P_ROSSO + (p.slancio > 0.7 && u > 70 ? CFG.ROSSO_CHIARA : 0);
   const pGiallo = (CFG.P_GIALLO * (1 + 1.5 * p.slancio) + (inArea ? 0.2 : 0)) * (autore.gialli ? CFG.GIALLO_AMMONITO : 1);
   const r = rnd(p);
   if (r < pRosso) {
+    // il rosso diretto a volte arriva dopo la revisione: in campo era stato un giallo, o niente
+    if (CFG.VAR && rndVar(p) < CFG.VAR_ROSSO) chiamaVar(p, 1 - L, autore, 'rosso', p.slancio > 0.7 && u > 70 ? 'chiara_occasione' : 'grave_fallo');
     ev(p, 'rosso', 1 - L, autore);
     espelli(p, 1 - L, autore);
   } else if (r < pRosso + pGiallo) {
@@ -209,6 +254,8 @@ export function fallo(p, autore, vittima, u, v) {
     ev(p, 'giallo', 1 - L, autore);
     if (autore.gialli >= 2) { ev(p, 'rosso', 1 - L, autore, { doppio: 1 }); espelli(p, 1 - L, autore); }
   }
+
+  if (rigoreDalVar) { const m = rndVar(p); chiamaVar(p, 1 - L, autore, 'rigore', m < 0.55 ? 'fallo' : m < 0.8 ? 'trattenuta' : 'mano'); }
 
   // infortunio da contatto: i falli fanno male, e quelli di chi difende duro di piu'
   if (CFG.INFORTUNI && !p.infAttesa && rndInf(p) < CFG.INF_FALLO * D.difesa.duro * (0.6 + (autore.a.mentality_aggression ?? 60) / 160)) p.infAttesa = { lato: L, id: vittima.id, contatto: 1 };

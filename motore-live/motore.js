@@ -76,7 +76,7 @@ function preparaSquadra(s) {
 
 export function creaPartita(casa, ospite, opt = {}) {
   const p = {
-    v: 1, seme: (opt.seme ?? 1) | 0, semeInf: ((opt.seme ?? 1) ^ 0x5bd1e995) | 0, infAttesa: null, campoNeutro: !!opt.campoNeutro,
+    v: 1, seme: (opt.seme ?? 1) | 0, semeInf: ((opt.seme ?? 1) ^ 0x5bd1e995) | 0, infAttesa: null, semeVar: ((opt.seme ?? 1) ^ 0x27d4eb2f) | 0, campoNeutro: !!opt.campoNeutro,
     sq: [preparaSquadra(casa), preparaSquadra(ospite)],
     t: 0, tm: 1, s: 0, rec: [0, 0], primo: 0,
     liv: 0, poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,

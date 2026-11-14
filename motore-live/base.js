@@ -71,7 +71,7 @@ export const CFG = {
   MALUS_BARRIERA: 0,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
-  VANTAGGIO_PORTIERE: 11,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
+  VANTAGGIO_PORTIERE: 10,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
   PORTIERE_RIF: 75,          // voto di parata del portiere tipico in una partita di livello LIVELLO_RIF
   PESO_PORTIERE: 0.5,        // quanto conta lo scarto del portiere da quel riferimento (1 = tutto, com'era fino al 13/11)
 
@@ -125,6 +125,14 @@ export const CFG = {
   INF_FATICA: 3.2,           // chi e' stanco rischia di piu': 0,4 volte da fresco, 1 volta alla stanchezza media di una partita (0,19), 2,6 volte da sfinito
   INF_FALLO: 0.004,          // a ogni fallo subito, la probabilita' che chi lo subisce si faccia male
   INF_SOSTA: 45,             // secondi di gioco fermo per soccorrerlo e cambiarlo
+
+  // --- il VAR (15/11/2026): ogni tanto la decisione cambia dopo la revisione ---
+  VAR: true,
+  VAR_GOL: 0.035,            // quota di gol annullati dopo la revisione (fuorigioco, fallo in attacco, tocco di mano)
+  VAR_RIGORE_DATO: 0.3,      // quota di rigori che l'arbitro non aveva visto e arrivano dal VAR (non cambia quanti rigori ci sono)
+  VAR_RIGORE_TOLTO: 0.06,    // quota di falli in area che la revisione cancella (fuori area, o non era fallo)
+  VAR_ROSSO: 0.4,            // quota di rossi diretti che arrivano dopo la revisione (non cambia quante espulsioni ci sono)
+  VAR_SOSTA: 70,             // secondi di gioco fermo per la revisione
 
   // --- stanchezza ---
   PESO_FATICA: 7,            // punti persi a fatica piena
