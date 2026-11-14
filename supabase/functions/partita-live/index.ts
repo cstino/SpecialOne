@@ -3,6 +3,7 @@ import { withSupabase } from '@supabase/server'
 import { riepilogo } from '../../../motore-live/motore.js'
 import { jwtVerify } from 'jose'
 import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../../../campo-live/flusso.js'
+import { ARBITRO, FRASI_PROVA, carattereDi, nuovoStato, avanza as avanzaArbitro, diFrase } from '../../../campo-live/arbitro.js'
 import { REGIA } from '../../../campo-live/regia.js'
 import { MODULI } from '../../../engine/config.js'
 import { ovrEfficace } from '../../../engine/engine.js'
@@ -19,6 +20,8 @@ import { ovrEfficace } from '../../../engine/engine.js'
 //  POST { azione: 'prepara', league_id, giornata }   (giornata: anche una gia' giocata)
 //       fixture_id: solo quella partita;  inizio: ISO del calcio d'inizio (per le prove; di norma l'orario della giornata)
 //  POST { azione: 'stato', fixture_id }             (con il gettone dell'allenatore) la partita com'e' adesso
+//  POST { azione: 'frase', fixture_id, indice }      (con il gettone dell'allenatore) una frase veloce; senza indice
+//       rifa' solo i conti dell'arbitro. Regole in campo-live/arbitro.js
 //  POST { azione: 'ordina', fixture_id, ordine }    (con il gettone dell'allenatore) cambio, tattica, o ridare la
 //       squadra al secondo. Vale dal primo pezzo che nessun telefono ha ancora ricevuto; il passato non cambia.
 //  La partita viene anche tagliata in pezzi (campo-live/flusso.js) e messa in partite_live_pezzi: e' da li' che
@@ -65,7 +68,7 @@ function primoPezzoLibero(s: number): { tm: number; k: number } | null {
 type Ordine = { tm: number; k: number; lato: number; ordine: Riga; quando: number }
 // deno-lint-ignore no-explicit-any
 async function partitaDi(db: any, userId: string, fixtureId: number) {
-  const { data: pl } = await db.from('partite_live').select('fixture_id, league_id, seme, squadre, ordini, inizio, versione').eq('fixture_id', fixtureId).maybeSingle()
+  const { data: pl } = await db.from('partite_live').select('fixture_id, league_id, seme, squadre, ordini, inizio, versione, arbitro').eq('fixture_id', fixtureId).maybeSingle()
   if (!pl || !pl.inizio) return { errore: json(404, { errore: 'Per questa partita non c’è una diretta.' }) }
   const { data: fx } = await db.from('fixtures').select('home_team_id, away_team_id, campo_neutro').eq('id', fixtureId).single()
   const { data: mie } = await db.from('teams').select('id').eq('league_id', pl.league_id).eq('user_id', userId)
@@ -73,6 +76,38 @@ async function partitaDi(db: any, userId: string, fixtureId: number) {
   if (!mia.length) return { errore: json(403, { errore: 'Non fai parte di questa lega.' }) }
   const lato = mia.includes(fx.home_team_id) ? 0 : mia.includes(fx.away_team_id) ? 1 : null
   return { pl, lato, campoNeutro: !!fx.campo_neutro }
+}
+
+// Le frasi veloci (campo-live/arbitro.js). indice = quale delle frasi dell'allenatore; senza indice si chiede solo di
+// rifare i conti dell'arbitro (la pagina lo fa quando vede scadere il tempo in zona rossa). Chi viene espulso perde
+// la squadra: torna al secondo, con un ordine come gli altri.
+// deno-lint-ignore no-explicit-any
+async function frase(db: any, userId: string, fixtureId: number, indice: unknown) {
+  const x = await partitaDi(db, userId, fixtureId)
+  if (x.errore) return x.errore
+  if (x.lato == null) return json(403, { errore: 'Questa partita non è della tua squadra.' })
+  const ora = adesso(x.pl.inizio), ms = Date.now(), lato = x.lato as number
+  if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
+  const carattere = carattereDi(x.pl.seme)
+  const prima = ((x.pl.arbitro as Riga[] | null)?.[lato] ?? nuovoStato(ms)) as ReturnType<typeof nuovoStato>
+  const eraEspulso = !!prima.espulso
+  let stato = avanzaArbitro(prima, ms), detta: Riga | null = null, giallo = false
+  // chi e' gia' fuori (anche solo perche' il tempo in zona rossa e' scaduto adesso) non parla: si registra l'espulsione
+  const fuori = stato.espulso
+  if (indice != null && !fuori) {
+    if (ora.dove === 'fine') return json(409, { errore: 'La partita è finita.' })
+    const f = FRASI_PROVA[Number(indice)]
+    if (!f) return json(400, { errore: 'Frase sconosciuta.' })
+    const r = diFrase(prima, f, carattere, ms)
+    if (r.rifiuto) return json(409, { errore: r.rifiuto, arbitro: { ...r.stato, carattere }, ora: new Date(ms).toISOString() })
+    stato = r.stato; giallo = !!r.giallo
+    detta = { lato, nome: f.nome, verso: f.verso, rarita: (f as Riga).rarita ?? null, il: ms }
+  }
+  const { error } = await db.rpc('partita_live_scrivi_arbitro', { p_fixture_id: fixtureId, p_lato: lato, p_arbitro: { ...stato, carattere }, p_frase: detta })
+  if (error) throw error
+  if (stato.espulso && !eraEspulso && ora.dove !== 'fine') await daiOrdine(db, userId, fixtureId, { tipo: 'pilota', attivo: true }, true)
+  if (indice != null && fuori) return json(409, { errore: 'Sei stato espulso: non puoi più parlare.', arbitro: { ...stato, carattere }, ora: new Date(ms).toISOString() })
+  return json(200, { ok: true, arbitro: { ...stato, carattere }, frase: detta, giallo, espulso: stato.espulso, ora: new Date(ms).toISOString(), regole: ARBITRO })
 }
 
 // deno-lint-ignore no-explicit-any
@@ -90,7 +125,7 @@ async function statoPartita(db: any, userId: string, fixtureId: number) {
 }
 
 // deno-lint-ignore no-explicit-any
-async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Riga) {
+async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Riga, diSistema = false) {
   // l'ordine, ripulito: si tiene solo quello che il motore capisce
   let ordine: Riga | null = null
   if (grezzo?.tipo === 'tattica') {
@@ -110,6 +145,12 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     const da = ora.dove === 'fine' ? null : primoPezzoLibero(ora.s)
     if (!da) return json(409, { errore: 'Troppo tardi: la partita è finita.' })
     const fatti = x.pl.ordini as Ordine[], lato = x.lato as number
+    // l'allenatore espulso non da' piu' ordini (l'unico che passa e' ridare la squadra al secondo: lo manda il server)
+    const arb = (x.pl.arbitro as Riga[] | null)?.[lato]
+    if (!diSistema && arb && avanzaArbitro(arb, Date.now()).espulso) {
+      if (!arb.espulso) await frase(db, userId, fixtureId, null)   // scaduto adesso: si registra e la squadra torna al secondo
+      return json(403, { errore: 'Sei stato espulso: la squadra la guida il secondo.' })
+    }
     const foto = fotografia(x.pl.squadre, x.pl.seme, fatti, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro }), sq = foto.sq[lato]
 
     if (ordine.tipo === 'tattica') {
@@ -204,13 +245,14 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string }
-      if (body.azione === 'stato' || body.azione === 'ordina') {
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number }
+      if (body.azione === 'stato' || body.azione === 'ordina' || body.azione === 'frase') {
         // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
         const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
         if (!userId) return json(401, { errore: 'Accedi per guardare la partita.' })
         const fixtureId = Number(body.fixture_id)
         if (!Number.isInteger(fixtureId)) return json(400, { errore: 'Manca la partita.' })
+        if (body.azione === 'frase') return await frase(ctx.supabaseAdmin, userId, fixtureId, body.indice)
         return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
       }
       if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })
@@ -274,7 +316,7 @@ export default {
           const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })
           const p = g.p, r = riepilogo(p)
           for (const z of taglia(g)) pezzi.push({ fixture_id: fx.id, tm: z.tm, k: z.k, dati: z })
-          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione,
+          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [],
             inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()].map((x) => ({ ...(x as Riga), foto: fotoDi.get((x as Riga).id as number) ?? null })), calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })
         } catch (e) { esiti.push({ fixture_id: fx.id, saltata: e instanceof Error ? e.message : String(e) }) }

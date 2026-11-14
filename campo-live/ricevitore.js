@@ -15,6 +15,7 @@ export function creaRicevitore(chiedi, orologio = () => Date.now()) {
   const pezzi = new Map();          // tm * 1000 + k -> pezzo
   let prossimo = [0, 0];            // il primo pezzo che manca
   let inizio = null, scarto = 0, tempi = null, giocatori = new Map(), squadre = null, statoServer = 'attesa';
+  let frasi = [], arbitro = null, lato = null;   // le frasi veloci dette da tutti e l'arbitro di chi guarda
   let cucito = null, sporco = true, inVolo = false, ultimaChiesta = -1e12, errore = null, spento = false;
 
   const ora = () => orologio() + scarto;
@@ -33,6 +34,9 @@ export function creaRicevitore(chiedi, orologio = () => Date.now()) {
       if (x.inizio) inizio = Date.parse(x.inizio);
       if (x.tempi) tempi = x.tempi;
       if (x.squadre) squadre = x.squadre;
+      if (x.frasi) frasi = x.frasi;
+      if (x.arbitro !== undefined && (!arbitro || !x.arbitro || x.arbitro.il >= arbitro.il)) arbitro = x.arbitro;
+      if (x.lato !== undefined) lato = x.lato;
       if (x.giocatori && !giocatori.size) giocatori = new Map(x.giocatori.map((g) => [g.id, g]));
       for (const z of x.pezzi ?? []) {
         pezzi.set(z.tm * 1000 + z.k, z); sporco = true;
@@ -64,8 +68,10 @@ export function creaRicevitore(chiedi, orologio = () => Date.now()) {
     // fin dove arrivano i pezzi del tempo in corso (in secondi veri): oltre non si puo' disegnare
     let coperto = 0;
     if (tempi) { let k = 0; while (pezzi.has(q.iTempo * 1000 + k)) k++; coperto = Math.min(tempi.tempo, k * tempi.pezzo); }
-    return { ...q, reg: cucito?.reg ?? null, regie: cucito?.regie ?? null, coperto, squadre, giocatori, tempi, errore, inizio };
+    return { ...q, reg: cucito?.reg ?? null, regie: cucito?.regie ?? null, coperto, squadre, giocatori, tempi, errore, inizio, frasi, arbitro, lato, oraServer: ora() };
   }
 
-  return { stato, chiama, spegni: () => { spento = true; } };
+  // dopo una frase il server risponde con l'arbitro aggiornato: lo si tiene subito, senza aspettare il giro dopo
+  const usaArbitro = (a) => { if (a && (!arbitro || a.il >= arbitro.il)) arbitro = a; };
+  return { stato, chiama, usaArbitro, spegni: () => { spento = true; } };
 }

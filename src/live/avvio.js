@@ -9,6 +9,7 @@
 import { supabase } from '../lib/supabase';
 import { urlFotoGiocatore } from '../lib/fotoGiocatore';
 import { avviaDiretta } from '../../campo-live/diretta.js';
+import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
 
 const radice = document.getElementById('diretta');
@@ -72,19 +73,12 @@ async function avvia() {
     for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"], [data-ordini="frasi"]')) b.hidden = true;
     const g = radice.querySelector('#guida'); if (g) g.hidden = true;
   }
-  const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }) };
+  const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }),
+    frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice }) }) };
 
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
-  // Le frasi veloci: per ora le otto di prova (quattro di base e una per rarita'), uguali per tutti. Quando ci sara'
-  // LootOne arriveranno dal Prepartita. Le vede solo chi le dice e la pazienza dell'arbitro la tiene la pagina: il
-  // passaggio dal server (l'avversario le legge, la barra non si azzera ricaricando) e' ancora da fare.
-  const frasi = [
-    { nome: 'Buona partita!', verso: 'tutti', barra: -2 }, { nome: 'Bel gol.', verso: 'avversario', barra: -2 },
-    { nome: 'Forza ragazzi!', verso: 'giocatori', barra: 0 }, { nome: 'Era fallo!', verso: 'arbitro', barra: 5 },
-    { nome: 'Arbitro, sei cieco?', verso: 'arbitro', barra: 11, rarita: 'comune' }, { nome: 'Venduto!', verso: 'arbitro', barra: 17, rarita: 'rara' },
-    { nome: 'Cazzo fischi?!', verso: 'arbitro', barra: 20, rarita: 'ultimate' }, { nome: 'Fischia sto cazzo!', verso: 'arbitro', barra: 26, rarita: 'special' },
-  ];
-  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : frasi, { ricevitore: creaRicevitore(chiedi), comandi });
+  // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
+  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi });
   document.getElementById('suoni').hidden = false;
 }
 

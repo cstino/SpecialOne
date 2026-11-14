@@ -6,6 +6,7 @@ import { avviaDiretta } from '../diretta.js';
 import { creaRicevitore } from '../ricevitore.js';
 import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../flusso.js';
 import { REGIA } from '../regia.js';
+import { FRASI_PROVA, carattereDi, nuovoStato, avanza as avanzaArbitro, diFrase } from '../arbitro.js';
 
 const dati = JSON.parse(document.getElementById('dati').textContent);
 const par = new URLSearchParams(location.search);
@@ -16,6 +17,9 @@ const tempi = { pezzo: FLUSSO.PEZZO, orizzonte: FLUSSO.ORIZZONTE, tempo: REGIA.S
 const inizio = Date.now() + (par.has('da') ? -Number(par.get('da')) : Number(par.get('fra')) || 4) * 1000;
 const iso = (ms) => new Date(ms).toISOString();
 let chiamate = 0;
+// frasi e arbitro, come sul server (partita-live, azione 'frase'); ?avversario=N: l'altro allenatore dice una frase ogni N secondi
+const frasiDette = [], arbitro = [null, null];
+if (par.get('avversario')) setInterval(() => { frasiDette.push({ lato: 1, ...FRASI_PROVA[1], il: Date.now() }); }, Number(par.get('avversario')) * 1000);
 async function chiedi(daTm, daK) {
   chiamate++;
   await new Promise((r) => setTimeout(r, 120));   // la rete
@@ -24,6 +28,7 @@ async function chiedi(daTm, daK) {
   return {
     stato: passati >= 2 * tempi.tempo + tempi.intervallo ? 'finita' : 'in_corso', inizio: iso(inizio), ora: iso(Date.now()), tempi,
     giocatori: [...g.reg.giocatori.values()], squadre: dati.squadre.map((s) => ({ nome: s.nome, sigla: s.sigla })),
+    lato: 0, frasi: frasiDette.slice(-6), arbitro: arbitro[0],
     pezzi: pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && z.tm * (tempi.tempo + tempi.intervallo) + z.k * tempi.pezzo <= passati + tempi.orizzonte),
   };
 }
@@ -38,6 +43,19 @@ function adesso() {
 }
 const comandi = {
   lato: 0,
+  async frase(indice) {
+    await new Promise((r) => setTimeout(r, 150));
+    const ms = Date.now(), carattere = carattereDi(seme), prima = arbitro[0] ?? nuovoStato(ms), era = !!prima.espulso;
+    let stato = avanzaArbitro(prima, ms), detta = null, giallo = false;
+    if (indice != null && !stato.espulso) {
+      const r = diFrase(prima, FRASI_PROVA[indice], carattere, ms);
+      if (r.rifiuto) return { ok: false, errore: r.rifiuto };
+      stato = r.stato; giallo = !!r.giallo; detta = { lato: 0, ...FRASI_PROVA[indice], il: ms }; frasiDette.push(detta);
+    }
+    arbitro[0] = { ...stato, carattere };
+    if (stato.espulso && !era) { await comandi.ordina({ tipo: 'pilota', attivo: true }); window.__espulsi = (window.__espulsi ?? 0) + 1; }
+    return { ok: true, arbitro: arbitro[0], frase: detta, giallo, espulso: stato.espulso };
+  },
   async stato() { await new Promise((r) => setTimeout(r, 150)); const o = adesso(); const f = fotografia(squadreMotore, seme, ordini, o.tm, o.r, o.dove); const u = ordini.filter((x) => x.ordine.tipo === 'pilota').pop(); if (u) f.sq[0].pilota = !!u.ordine.attivo; return { ...f, lato: 0, dove: o.dove }; },
   async ordina(ordine) {
     await new Promise((r) => setTimeout(r, 200));
@@ -56,6 +74,6 @@ const comandi = {
     return { ok: true, vale_da: da, fra_secondi: da.tm * (tempi.tempo + tempi.intervallo) + da.k * tempi.pezzo - o.s };
   },
 };
-const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
+const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi });
 // per le prove automatiche
 window.__diretta = diretta; window.__vero = { get gol() { return g.p.gol; }, get cambiCasa() { return g.p.sq[0].cambi; }, get mentalita() { return g.p.sq[0].tattica.mentalita; },  chiamate: () => chiamate, pezzi: pezzi.length };

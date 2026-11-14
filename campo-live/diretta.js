@@ -13,6 +13,7 @@ import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine } from './divise.js';
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
+import { avanza as avanzaArbitro } from './arbitro.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -417,23 +418,61 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const RARITA = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' };
     const pc = (a, b) => (b ? Math.round((100 * a) / b) : 0);
     // il fumetto della frase, sopra il campo: resta quanto basta per leggerlo
-    function fumetto(f) {
+    function fumetto(f, lato = IO) {
       const casa = radice.querySelector('#fumetti'); if (!casa) return;
       const d = document.createElement('div'); d.className = 'fumetto'; d.style.setProperty('--col', RARITA[f.rarita] ?? '#b78bff');
-      const a = document.createElement('small'); a.textContent = `${squadre[IO].sigla} \u00b7 ${VERSO[f.verso] ?? ''}`.toLowerCase().replace(squadre[IO].sigla.toLowerCase(), squadre[IO].sigla);
+      const a = document.createElement('small'); a.textContent = `${squadre[lato].sigla} \u00b7 ${(VERSO[f.verso] ?? '').toLowerCase()}`;
       const b = document.createElement('b'); b.textContent = f.nome;
       d.append(a, b); casa.replaceChildren(d);
       setTimeout(() => { if (d.isConnected) d.remove(); }, 2800);
     }
     function espelli() {
       arb.espulso = true; arb.paz = 100;
-      if (guidoIo()) ordina0({ tipo: 'pilota', attivo: true });
+      if (!colServer && guidoIo()) ordina0({ tipo: 'pilota', attivo: true });   // nella diretta vera la squadra al secondo la rida' il server
       cronaca(`Espulso l\u2019allenatore di ${squadre[IO].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso'); avviso('ESPULSO', 'rosso');
       for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = true;
       const e = radice.querySelector('#espulso'); if (e) e.hidden = false;
       chiudi(); scriviArbitro();
     }
+    // Nella diretta vera le frasi e l'arbitro li tiene il server (campo-live/arbitro.js): la pagina manda la frase,
+    // e fra una risposta e l'altra fa scendere la barra con le stesse regole. Cosi' l'avversario legge le frasi, e
+    // ricaricando la pagina la pazienza dell'arbitro non torna a zero.
+    const colServer = !!(ric && com?.frase);
+    const viste = new Set(); let primaLettura = true, primoArbitro = true, fraseInVolo = false;
+    const chiaveFrase = (f) => `${f.il}:${f.lato}`;
+    function sincronizza() {
+      const s = ric.stato();
+      if (s.inizio == null) return;   // il server non ha ancora risposto
+      for (const f of s.frasi ?? []) {
+        const k = chiaveFrase(f); if (viste.has(k)) continue; viste.add(k);
+        // entrando a partita in corso le frasi gia' dette non si rivedono; le proprie si sono viste subito
+        if (!primaLettura && (com.lato == null || f.lato !== IO) && s.oraServer - f.il < 8000) fumetto(f, f.lato);
+      }
+      primaLettura = false;
+      if (com.lato == null || !s.arbitro) { primoArbitro = false; return; }
+      const a = avanzaArbitro(s.arbitro, s.oraServer), eraAmmonito = arb.ammonito, eraEspulso = arb.espulso;
+      Object.assign(arb, { paz: a.paz, inRosso: a.inRosso, ammonito: a.ammonito, carattere: s.arbitro.carattere ?? 1, ultima: performance.now() - (s.oraServer - a.ultima) });
+      if (a.ammonito && !eraAmmonito && !a.espulso && !primoArbitro) {
+        avviso('AMMONITO', 'giallo'); cronaca(`Ammonito l\u2019allenatore di ${squadre[IO].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'giallo');
+      }
+      if (a.espulso && !eraEspulso) {
+        espelli();
+        // il tempo in zona rossa e' scaduto senza altre frasi: lo si dice al server, che rida' la squadra al secondo
+        if (!s.arbitro.espulso) com.frase(null).then((x) => { if (x?.ok) ric.usaArbitro(x.arbitro); }).catch(() => {});
+      }
+      primoArbitro = false; scriviArbitro();
+    }
+    function diFraseServer(f) {
+      if (arb.espulso || fase === 'fine' || fraseInVolo) return;
+      if ((performance.now() - arb.ultima) / 1000 < ARBITRO.attesa) return;
+      fraseInVolo = true; arb.ultima = performance.now(); fumetto(f); chiudi();
+      com.frase(frasi.indexOf(f)).then((x) => {
+        if (x?.ok) { if (x.frase) viste.add(chiaveFrase(x.frase)); ric.usaArbitro(x.arbitro); sincronizza(); }
+        else { radice.querySelector('#fumetti')?.replaceChildren(); cronaca(x?.errore ?? 'La frase non è partita.', '', 'forte'); }
+      }).catch(() => {}).finally(() => { fraseInVolo = false; });
+    }
     function diFrase(f) {
+      if (colServer) return diFraseServer(f);
       if (arb.espulso || fase === 'fine') return;
       if ((performance.now() - arb.ultima) / 1000 < ARBITRO.attesa) return;
       arb.ultima = performance.now();
@@ -448,6 +487,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     }
     // la barra scende da sola, piano; il tempo passato in zona rossa si accumula e si smaltisce a meta' velocita'
     setInterval(() => {
+      if (colServer) return sincronizza();
       if (arb.espulso || fase === 'fine' || pausa) return;
       arb.paz = Math.max(0, arb.paz - ARBITRO.calo * 0.25);
       arb.inRosso = arb.paz >= ARBITRO.rosso ? arb.inRosso + 0.25 : Math.max(0, arb.inRosso - 0.125);
