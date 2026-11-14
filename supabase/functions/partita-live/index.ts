@@ -196,7 +196,7 @@ const LINEA: Record<string, number> = { bassa: -1, media: 0, alta: 1 }
 
 type Riga = Record<string, unknown>
 type Formazione = { team_id: number; modulo: string; titolari: number[]; panchina: number[]; tribuna: number[] | null; disposizione: string[] | null; ruoli: (string | null)[] | null; compiti: (string | null)[] | null; linea_difensiva: string | null }
-type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean }
+type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null }
 
 // il seme della partita: fisso per partita e versione, cosi' la stessa partita si rigioca identica
 const semeDi = (fixtureId: number, versione: number) => (fixtureId * 7919 + versione * 104729) % 2147483647
@@ -287,7 +287,7 @@ export default {
       const perSquadra = new Map<number, Formazione>()
       for (const f of [...(formazioni ?? []), ...(precedenti ?? [])]) if (!perSquadra.has(f.team_id as number)) perSquadra.set(f.team_id as number, f as unknown as Formazione)
       const [{ data: anagrafe, error: e4 }, { data: attributi, error: e5 }] = await Promise.all([
-        db.from('players').select('id, nome, posizioni, overall, foto_url').in('id', [...new Set((istanze ?? []).map((i) => i.player_id))]),
+        db.from('players').select('id, nome, posizioni, overall, foto_url, altezza').in('id', [...new Set((istanze ?? []).map((i) => i.player_id))]),
         db.rpc('attributi_correnti', { p_instance_ids: (istanze ?? []).map((i) => i.id) }),
       ])
       if (e4) throw e4; if (e5) throw e5
@@ -299,7 +299,7 @@ export default {
       for (const i of istanze ?? []) {
         const p = perAnagrafe.get(i.player_id), a = perAttributi.get(i.id)
         if (!p || !a) continue
-        const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
+        const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, altezza: (p.altezza as number | null) ?? null, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
         rose.set(i.team_id, [...(rose.get(i.team_id) ?? []), g])
         if (p.foto_url) fotoDi.set(i.id, p.foto_url as string)
         if (i.numero_maglia != null) magliaDi.set(i.id, i.numero_maglia as number)
