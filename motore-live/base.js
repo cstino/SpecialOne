@@ -275,6 +275,8 @@ export function infortunio(p) {
     const v = r.ovr + (r.repNaturale === g.rep ? 6 : 0) + (r.posizioni?.includes(g.slot) ? 3 : 0);
     if (v > vBest) { vBest = v; entra = r; }
   }
+  // portiere infortunato e nessun portiere in panchina: va in porta un giocatore di movimento (la porta non resta vuota)
+  if (!entra && g.rep === 'GK') for (const r of sq.panchina) if (!entra || r.ovr > entra.ovr) entra = r;
   if (entra && cambio(p, lato, g.id, entra.id)) return entra;
   const i = sq.inCampo.indexOf(g);
   g.uscito = p.t;
