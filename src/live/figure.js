@@ -112,6 +112,8 @@ export async function creaFigure(squadre) {
   }
   return {
     pronte, colori: [casa.c1, ospite.c1],
+    // le due divise con cui si gioca questa partita e il colore dei due portieri: la diretta ci colora pedine, nomi e barra
+    divise: [casa, ospite], portieri: [scelte[0].porta.c1, scelte[1].porta.c1],
     // disegna subito quello che c'e' e ridisegna quando arrivano busti e foto
     figura(tela, g, l, urlFoto) {
       const rifai = () => { if (tela.isConnected !== false) disegna(tela, g, l); };

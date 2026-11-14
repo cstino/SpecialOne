@@ -11,7 +11,7 @@ import { creaRegistro, registraAzione } from './registro.js';
 import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita } from './regia.js';
 import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
-import { scegliDivise, coloriPedine } from './divise.js';
+import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './divise.js';
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
 import { avanza as avanzaArbitro } from './arbitro.js';
 import { creaIntro } from './intro.js';
@@ -26,6 +26,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // opzioni.comandi (solo nella diretta vera): { lato, stato(): Promise<fotografia>, ordina(ordine): Promise<{ ok, errore }> }.
   // lato = da che parte sta chi guarda (0 casa, 1 ospite, null se la partita non e' sua: allora solo l'analisi).
   const com = opzioni.comandi ?? null, IO = com?.lato ?? 0;
+  const coloriSquadre = ['#b78bff', '#ffbe55'];   // casa e ospite: li cambia usaDivise con i colori delle maglie
   let fotoServer = null;
   const el = (sel) => radice.querySelector(sel);
   // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
@@ -439,7 +440,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // le sigle dei ruoli come nel resto dell'app (src/lib/ruoli.ts) e il reparto, che da' il colore all'etichetta
     const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
     const REPARTO = { GK: 'GK', CB: 'DEF', RB: 'DEF', LB: 'DEF', LWB: 'DEF', RWB: 'DEF', CDM: 'MID', CM: 'MID', RM: 'MID', LM: 'MID', CAM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT', CF: 'ATT' };
-    const COLORE = ['#b78bff', '#ffbe55'];
+    const COLORE = coloriSquadre;   // i colori delle due squadre in questa partita (vedi usaDivise)
     const etichetta = (pos) => (pos ? `<span class="ruolo r-${REPARTO[pos] ?? 'MID'}">${SIGLA[pos] ?? pos}</span>` : '');
     // i segni accanto al nome: niente parole, solo icone (ognuna col suo nome per chi usa il lettore di schermo)
     const ICONA = {
@@ -721,6 +722,19 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const filmati = new Map();
   // Le divise: casa con la sua divisa di casa, ospite con quella che si distingue di piu' (vedi divise.js).
   // casiDivise serve solo alla pagina di prova, per far vedere la scelta in situazioni diverse (tasto data-divise).
+  // Nella diretta vera le divise arrivano gia' scelte (opzioni.divise: quelle con cui si gioca, come nelle formazioni
+  // dell'intro): pedine, nomi sul tabellone, barra del possesso e analisi prendono il colore primario della maglia.
+  // Il portiere tiene il colore della sua maglia se si distingue dalle due squadre, altrimenti quello scelto dal gioco.
+  function usaDivise(due, portieri) {
+    const col = coloriPedine(due[0], due[1]);
+    (portieri ?? []).forEach((c, i) => {
+      if (!c || Math.min(distanza(c, due[0].c1), distanza(c, due[1].c1)) < 30 || (i === 1 && distanza(c, col[0].gk) < 30)) return;
+      col[i].gk = c; col[i].gkChiaro = mescola(c, '#ffffff', 0.6); col[i].gkTesto = luminosita(c) < 0.55 ? '#ffffff' : '#14121c';
+    });
+    campo.usaColori(col);
+    radice.style.setProperty('--casa', col[0].scritta); radice.style.setProperty('--ospite', col[1].scritta);
+    coloriSquadre[0] = col[0].scritta; coloriSquadre[1] = col[1].scritta;
+  }
   let casoDivise = 0;
   function mettiDivise() {
     const caso = casiDivise[casoDivise] ?? (squadre[0].divise && squadre[1].divise ? { casa: squadre[0].divise, ospite: squadre[1].divise } : null);
@@ -735,7 +749,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         + (s.quale === 'terza' ? ': le sue due divise si confondevano con quella di casa.' : s.scartate.length ? `: ${nomi[s.scartate[0]]} si confondeva con quella di casa.` : '.');
     }
   }
-  mettiDivise();
+  if (opzioni.divise?.[0]?.c1 && opzioni.divise?.[1]?.c1) usaDivise(opzioni.divise, opzioni.portieri); else mettiDivise();
   for (const b of radice.querySelectorAll('[data-divise]')) b.addEventListener('click', () => { casoDivise = (casoDivise + 1) % Math.max(1, casiDivise.length); mettiDivise(); });
   // sponsor e stemma disegnati dal gioco sopra lo stadio (data-arredi li accende e li spegne)
   let conArredi = true;
