@@ -24,9 +24,17 @@ export const STADI = [
   { id: 'n17', nome: "Sull'isola", rarita: 'raro', box: [191.5, 400.5, 549.0, 964.5] },
   { id: 'n19', nome: "Di ghiaccio", rarita: 'ultimate', box: [172.5, 370.5, 588.5, 1005.5] },
   { id: 'n20', nome: "Colosseo moderno", rarita: 'ultimate', box: [199.5, 407.5, 558.5, 957.5] },
+  { id: 'n10', nome: "Sul lago", rarita: 'comune', box: [158.0, 332.5, 600.5, 1043.5] },
+  { id: 'n15', nome: "Giapponese", rarita: 'raro', box: [158.0, 332.5, 600.5, 1043.5] },
+  { id: 'n18', nome: "Nel castello", rarita: 'raro', box: [158.5, 332.5, 600.5, 1043.5] },
+  { id: 'n21', nome: "Tempio", rarita: 'ultimate', box: [157.5, 332.5, 600.5, 1043.5] },
 ];
+// quelli che hanno gia' il filmato d'ingresso (<id>-ingresso.mp4: il drone che si avvicina, 5 secondi, verticale)
+const CON_FILMATO = new Set(['n1', 'n3', 'n4', 'n5', 'n6', 'n7', 'n9', 'n11', 'n13']);
 
 export function stadioDi(teamId) {
-  const s = STADI[Math.abs(Number(teamId) * 7 + 3) % STADI.length];
-  return { ...s, alto: media(`/lootone/stadi/${s.id}.jpg`), aerea: media(`/lootone/stadi/${s.id}-aerea.jpg`), filmato: null };
+  // in prova si pesca fra quelli col filmato, cosi' l'intro si vede completa
+  const scelta = STADI.filter((x) => CON_FILMATO.has(x.id)), lista = scelta.length ? scelta : STADI;
+  const s = lista[Math.abs(Number(teamId) * 7 + 3) % lista.length];
+  return { ...s, alto: media(`/lootone/stadi/${s.id}.jpg`), aerea: media(`/lootone/stadi/${s.id}-aerea.jpg`), filmato: CON_FILMATO.has(s.id) ? media(`/lootone/stadi/${s.id}-ingresso.mp4`) : null };
 }

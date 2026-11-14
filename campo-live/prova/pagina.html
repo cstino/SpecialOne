@@ -265,6 +265,7 @@
   /* lo stadio */
   .inStadio { position: absolute; inset: 0; } .inFilm { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .inFilm.fermo { animation: inZoom 7s cubic-bezier(.3, .1, .3, 1) both; animation-delay: calc(0s - var(--salto, 0s)); }
+  .inFilm.video { opacity: 0; transition: opacity .4s ease; } .inFilm.video:not([data-vuoto]) { opacity: 1; }
   .inStadio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 5, 13, .55), transparent 30%, transparent 55%, rgba(7, 5, 13, .92)); }
   .inFilm.luci { background: radial-gradient(80% 40% at 50% 100%, rgba(52, 224, 161, .22), transparent 70%), #07050d; overflow: hidden; }
   .inFilm.luci i { position: absolute; bottom: -10%; left: calc(12% + var(--k, 0) * 25%); width: 26%; height: 130%; background: linear-gradient(0deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .16)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: inFaro 4.4s ease-in-out infinite alternate; }

@@ -29,6 +29,10 @@ export function creaIntro(radice, dati) {
   const doc = radice.ownerDocument, casa = doc.querySelector('#intro');
   if (!casa) return { aggiorna() {}, chiudi() {} };
   let scena = null, ultimoNumero = null;
+  // il filmato dello stadio si comincia a scaricare subito, cosi' quando tocca a lui e' gia' pronto; finche' non lo
+  // e' si vede la ripresa aerea ferma, che sta sotto
+  let filmato = null;
+  if (dati.stadio?.video) { filmato = doc.createElement('video'); Object.assign(filmato, { muted: true, playsInline: true, preload: 'auto', src: dati.stadio.video }); filmato.className = 'inFilm video'; filmato.setAttribute('playsinline', ''); filmato.setAttribute('muted', ''); filmato.dataset.vuoto = '1'; filmato.addEventListener('playing', () => { delete filmato.dataset.vuoto; }); filmato.load?.(); }
   const stemma = (l, cls = '') => (dati.squadre[l].stemma ? `<img class="${cls}" src="${esc(dati.squadre[l].stemma)}" alt="">` : `<span class="${cls} inSenza">${esc(dati.squadre[l].sigla)}</span>`);
 
   function locandina() {
@@ -38,7 +42,7 @@ export function creaIntro(radice, dati) {
   }
   function stadio() {
     const s = dati.stadio ?? {};
-    const sfondo = s.video ? `<video class="inFilm" src="${esc(s.video)}" autoplay muted playsinline loop></video>` : s.immagine ? `<img class="inFilm fermo" src="${esc(s.immagine)}" alt="">` : '<div class="inFilm luci"><i></i><i></i><i></i><i></i></div>';
+    const sfondo = s.immagine ? `<img class="inFilm fermo" src="${esc(s.immagine)}" alt="">` : '<div class="inFilm luci"><i></i><i></i><i></i><i></i></div>';
     return `<div class="inStadio">${sfondo}<div class="inTarga" style="--d:.9s"><small>Si gioca qui</small><b>${esc(s.nome ?? `Lo stadio di ${dati.squadre[0].nome}`)}</b><span>${esc(dati.squadre[0].nome)} in casa</span></div></div>`;
   }
   function classifica() {
@@ -69,7 +73,7 @@ export function creaIntro(radice, dati) {
     const vecchia = casa.querySelector('.inScena'); if (vecchia) { vecchia.classList.add('esce'); setTimeout(() => vecchia.remove(), 520); }
     casa.append(s);
     if (dati.figura && nome.startsWith('undici')) { const l = Number(nome.slice(-1)); for (const t of s.querySelectorAll('canvas')) { const g = pres?.squadre?.[l]?.undici.find((x) => String(x.id) === t.dataset.id); if (g) dati.figura(t, g, l); } }
-    const v = s.querySelector('video'); if (v) v.play?.().catch(() => {});
+    if (filmato && nome === 'stadio') { s.querySelector('.inStadio')?.prepend(filmato); s.querySelector('.inFilm.fermo')?.after(filmato); try { filmato.currentTime = Math.min(4.8, Math.max(0, salto)); } catch { /* non ancora pronto */ } filmato.play?.().catch(() => {}); }
   }
 
   return {
