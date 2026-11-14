@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
 import { useSeasonData } from '../lib/useSeasonData'
+import { stemmaPresetDaValore } from '../lib/teamCrests'
 
 // Partita live (Season 4, per ora solo nelle leghe con leagues.partita_live). L'elenco delle partite che si
 // possono guardare e, scelta una, la diretta: e' una pagina a se' (live.html) dentro una cornice, cosi' il suo
@@ -54,7 +55,8 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
   const ordinate = voci ? [...voci].sort((a, b) => Number(mia(b)) - Number(mia(a))) : null
   // una squadra della scheda: stemma grande e nome sotto, come nelle schermate partita dei videogiochi
   const squadra = (id: number) => {
-    const t = dati.teamById.get(id), stemma = dati.crestUrlByTeamId.get(id)
+    // lo stemma caricato dalla squadra, oppure quello della galleria (come fa Crest nel resto dell'app)
+    const t = dati.teamById.get(id), stemma = dati.crestUrlByTeamId.get(id) ?? stemmaPresetDaValore(t?.stemma_url ?? null)?.src
     return <div className="lv-sq">
       <span className="lv-sq__stemma">{stemma ? <img src={stemma} alt="" /> : <i aria-hidden="true">{(t?.nome ?? '?').slice(0, 1)}</i>}</span>
       <b>{t?.nome ?? 'Squadra'}</b>
