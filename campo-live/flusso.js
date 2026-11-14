@@ -68,7 +68,13 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
         // (la rincorsa di chi riceve, il percorso della palla).
         const inizio = p.t, quanti = LISTE.map((L) => reg[L].length);
         va = registraAzione(reg);
-        LISTE.forEach((L, i) => { for (let x = quanti[i]; x < reg[L].length; x++) reg[L][x].tc = inizio; });
+        // l'intervallo (coi cambi che ci entrano) appartiene al secondo tempo: e' li' che un ordine dato all'intervallo
+        // puo' ancora cambiarlo, e i pezzi del primo tempo, gia' andati in onda, non si toccano
+        // (lo stesso vale per la prima azione della ripresa, che per il motore comincia nello stesso istante: l'ora
+        // dell'intervallo nel registro e' arrotondata al decimo e la farebbe cadere un filo prima, nel primo tempo)
+        const tc = tm === 0 && reg.tempi.length !== n ? reg.tempi[0].a : tm === 1 ? Math.max(inizio, reg.tempi[0].a) : inizio;
+        if (tm === 0 && reg.tempi.length !== n) reg.fineVero = inizio;
+        LISTE.forEach((L, i) => { for (let x = quanti[i]; x < reg[L].length; x++) reg[L][x].tc = tc; });
       }
     }
     return reg;
@@ -80,7 +86,11 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
     let regia = creaRegia(reg, tm);
     for (const o of coda.filter((x) => x.tm === tm)) {
       const r = Math.min(REGIA.SEC_TEMPO, o.k * FLUSSO.PEZZO);
-      const t = o.k <= 0 ? reg.tempi[tm].da : tempoMotore(regia, r);
+      // Un ordine dato all'intervallo (o negli ultimi secondi del primo tempo) vale DALL'INTERVALLO: i cambi entrano
+      // li', senza aspettare la prima palla ferma della ripresa. Si usa l'istante vero in cui il motore arriva
+      // all'intervallo (fineVero): quello scritto nel registro e' arrotondato al decimo, e un attimo prima o dopo l'ordine
+      // cadrebbe nell'ultima azione del primo tempo o nella prima del secondo.
+      const t = o.k <= 0 ? (tm === 1 ? reg.fineVero ?? reg.tempi[tm].da : reg.tempi[tm].da) : tempoMotore(regia, r);
       fatti.push({ t, lato: o.lato, ordine: o.ordine, tm, k: o.k });
       rigioca(tm);
       // la regia gia' andata in onda resta; si ripianifica dal punto dell'ordine

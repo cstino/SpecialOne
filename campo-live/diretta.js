@@ -31,27 +31,50 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
   // l'audio e' stato acceso con un tocco: il browser non lascia suonare niente prima di un gesto
   const esultanza = suoni.golCasa && typeof Audio === 'function' ? new Audio(suoni.golCasa) : null;
-  let audio = false;
+  // il boato del pubblico a ogni gol (suoni.boato): pieno per la squadra di casa, piu' lontano per gli ospiti
+  const boato = suoni.boato && typeof Audio === 'function' ? new Audio(suoni.boato) : null;
+  // opzioni.audioAcceso: l'audio parte da solo. Se il telefono non lo lascia suonare prima di un tocco, parte al
+  // primo tocco sullo schermo, qualunque sia.
+  let audio = !!opzioni.audioAcceso, sbloccato = false;
   // il tifo in sottofondo: due lettori dello stesso suono sfasati di due secondi, come nella cronaca di oggi
   // (src/lib/sottofondoStadio.ts): il file entra ed esce in dissolvenza, quindi il giro non ha stacchi
   const tifo = suoni.tifo && typeof Audio === 'function' ? [new Audio(suoni.tifo), new Audio(suoni.tifo)] : null;
   let tifoAttivo = 0;
   if (tifo) for (const [i, l] of tifo.entries()) {
     l.preload = 'auto';
-    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].currentTime = 0; tifo[tifoAttivo].play().catch(() => {}); } };
+    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].currentTime = 0;
+      // se l'altro lettore non puo' partire (il telefono non l'ha ancora sbloccato) si resta su questo e lo si fa ripartire: il giro non si ferma mai
+      tifo[tifoAttivo].play().catch(() => { tifoAttivo = i; if (l.ended || l.paused) { l.currentTime = 0; l.play().catch(() => {}); } }); } };
     l.addEventListener('timeupdate', avanza); l.addEventListener('ended', avanza);
   }
   const accendiTifo = (si) => { if (!tifo) return; if (si) tifo[tifoAttivo].play().catch(() => {}); else for (const l of tifo) l.pause(); };
-  const suonaEsultanza = () => { if (esultanza && audio) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); } };
+  // Dentro un tocco: i lettori che partiranno da soli piu' tardi (il secondo del tifo, il boato, la canzone) vanno
+  // fatti partire muti adesso, altrimenti il telefono li rifiuta quando servono. Era per questo che il tifo suonava
+  // una volta sola e poi taceva.
+  function sblocca() {
+    if (sbloccato) return; sbloccato = true;
+    for (const a of [tifo?.[1 - tifoAttivo], esultanza, boato]) { if (!a) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+  }
+  const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
+  // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
+  const suonaEsultanza = (lato = 0) => {
+    if (!audio) return;
+    if (boato) { boato.volume = lato === 0 ? 1 : 0.4; boato.currentTime = 0; boato.play().catch(() => {}); }
+    if (esultanza && lato === 0) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
+  };
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
-    audio = !audio;
-    for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; }
-    accendiTifo(audio);
-    if (!esultanza) return;
-    if (audio) { esultanza.muted = true; esultanza.play().then(() => { esultanza.pause(); esultanza.currentTime = 0; esultanza.muted = false; }).catch(() => { esultanza.muted = false; }); }
-    else esultanza.pause();
+    audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio);
+    if (!audio) { esultanza?.pause(); boato?.pause(); }
   });
-  for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', 'true'); if (!c.dataset.icona) c.textContent = 'Audio acceso'; } accendiTifo(true); suonaEsultanza(); });
+  segnaAudio();
+  if (typeof document !== 'undefined') {
+    // l'audio acceso in partenza: si prova subito, e in ogni caso al primo tocco si sbloccano i lettori e, se il
+    // tifo non era riuscito a partire, lo si fa partire
+    if (audio) accendiTifo(true);
+    const primoTocco = (e) => { if (e.target?.closest?.('[data-audio]')) return; sblocca(); if (audio && tifo && tifo[0].paused && tifo[1].paused) accendiTifo(true); document.removeEventListener('pointerdown', primoTocco, true); };
+    document.addEventListener('pointerdown', primoTocco, true);
+  }
+  for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; segnaAudio(); sblocca(); accendiTifo(true); suonaEsultanza(0); });
   const campo = creaCampo(el('#campo'));
   let p, reg, regia, seme = 0, iTempo = 0, r = 0, iF = 0, iE = 0;
   let fase = 'gioco', pausa = false, vel = 1, attesa = 0, salto = true, ultimo = 0;
@@ -209,7 +232,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l);
-      if (!muto) { card(f, 'gol'); if (f.l === 0) suonaEsultanza(); }
+      if (!muto) { card(f, 'gol'); suonaEsultanza(f.l); }
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
       if (!muto) card(f, 'parata');
