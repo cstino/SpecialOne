@@ -1,7 +1,7 @@
 # Vercel costruisce solo il frontend: tutto il resto non deve nemmeno salire.
 #
-# Il motore di simulazione e le Edge Function vivono su Supabase, non qui:
-# `engine/` serve a `supabase/functions/`, non al bundle del browser.
+# Le Edge Function vivono su Supabase, non qui. `engine/` invece sale: dalla
+# Season 4 il motore live (nel browser) ne legge le costanti (engine/config.js).
 
 node_modules
 dist
@@ -10,7 +10,6 @@ dist
 docs
 tools
 supabase
-engine
 
 # Gli originali degli asset servono a rigenerare i thumb, non al sito: non
 # finiscono in dist/ perche' stanno fuori da public/, ma senza questa riga
