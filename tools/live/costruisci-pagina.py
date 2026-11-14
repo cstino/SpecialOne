@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Rigenera live.html (la pagina della diretta dentro l'app) da campo-live/prova/pagina.html: stessi stili e stessa
-# struttura, senza i comandi di prova e senza le frasi veloci (non ancora collegate al server).
+# struttura, senza i comandi di prova. Le frasi veloci ci sono, ma per ora le vede solo chi le dice (non passano dal server).
 #   python3 tools/live/costruisci-pagina.py        dalla radice del progetto
 import re
 s = open('campo-live/prova/pagina.html').read()
@@ -11,13 +11,11 @@ corpo = s[s.index('<div id="diretta">'):s.index('<script type="application/json"
 def togli(c, inizio, fine):
     i = c.index(inizio); j = c.index(fine, i) + len(fine); return c[:i] + c[j:]
 
-corpo, quante = re.subn(r'<button data-ordini="frasi".*?</button>', '', corpo, flags=re.S)
-assert quante == 1, 'il tasto delle frasi non e\' dove ci si aspettava'
 i = corpo.index('    <div class="comandi">'); j = corpo.index('    <div class="comandi" id="suoni"'); corpo = corpo[:i] + corpo[j:]
 corpo = corpo.replace("      <button data-senti>Senti l’esultanza</button>\n", "")
 corpo = togli(corpo, '    <p class="nota">', '</p>\n')
 corpo = togli(corpo, '      <div id="siparioTasti" hidden>', '</div>\n')
-assert 'data-ordini="frasi"' not in corpo and 'id="pausa"' not in corpo and 'data-prato' not in corpo, 'sono rimasti comandi di prova'
+assert 'id="pausa"' not in corpo and 'data-prato' not in corpo, 'sono rimasti comandi di prova'
 
 open('live.html', 'w').write(f"""<!doctype html>
 <html lang="it">

@@ -420,7 +420,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     function fumetto(f) {
       const casa = radice.querySelector('#fumetti'); if (!casa) return;
       const d = document.createElement('div'); d.className = 'fumetto'; d.style.setProperty('--col', RARITA[f.rarita] ?? '#b78bff');
-      const a = document.createElement('small'); a.textContent = `${squadre[0].sigla} \u00b7 ${VERSO[f.verso] ?? ''}`.toLowerCase().replace(squadre[0].sigla.toLowerCase(), squadre[0].sigla);
+      const a = document.createElement('small'); a.textContent = `${squadre[IO].sigla} \u00b7 ${VERSO[f.verso] ?? ''}`.toLowerCase().replace(squadre[IO].sigla.toLowerCase(), squadre[IO].sigla);
       const b = document.createElement('b'); b.textContent = f.nome;
       d.append(a, b); casa.replaceChildren(d);
       setTimeout(() => { if (d.isConnected) d.remove(); }, 2800);
@@ -428,7 +428,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     function espelli() {
       arb.espulso = true; arb.paz = 100;
       if (guidoIo()) ordina0({ tipo: 'pilota', attivo: true });
-      cronaca(`Espulso l\u2019allenatore di ${squadre[0].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso'); avviso('ESPULSO', 'rosso');
+      cronaca(`Espulso l\u2019allenatore di ${squadre[IO].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso'); avviso('ESPULSO', 'rosso');
       for (const b of radice.querySelectorAll('[data-ordini]')) b.disabled = true;
       const e = radice.querySelector('#espulso'); if (e) e.hidden = false;
       chiudi(); scriviArbitro();
@@ -442,7 +442,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       if (arb.paz >= 100) return espelli();
       if (!arb.ammonito && arb.paz >= ARBITRO.giallo) {
         arb.ammonito = true; avviso('AMMONITO', 'giallo');
-        cronaca(`Ammonito l\u2019allenatore di ${squadre[0].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'giallo');
+        cronaca(`Ammonito l\u2019allenatore di ${squadre[IO].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'giallo');
       }
       scriviArbitro();
     }

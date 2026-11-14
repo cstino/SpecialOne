@@ -7538,6 +7538,9 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .live-pagina .live-elenco__piede button { min-height: 40px; padding: 0 20px; border-radius: 999px; border: 0; background: linear-gradient(180deg, #c9a4ff, #a66bff); color: #170a2e; font: inherit; font-weight: 700; font-size: .95rem; text-align: center; cursor: pointer; }
 .live-pagina .live-elenco__piede button:active { transform: translateY(1px); filter: brightness(.94); }
 .live-pagina .live-elenco__piede button:focus-visible, .live-cornice .live-cornice__esci:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.live-cornice { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-rows: auto minmax(0, 1fr); background: #0a0812; padding-top: env(safe-area-inset-top, 0px); }
-.live-cornice .live-cornice__esci { justify-self: start; margin: 8px 12px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 600; font-size: .86rem; text-align: center; cursor: pointer; }
-.live-cornice iframe { width: 100%; height: 100%; border: 0; display: block; background: #0a0812; }
+/* La diretta a tutto schermo. L'altezza e' quella che si vede davvero (dvh): nel browser del telefono le barre
+   dell'indirizzo e dei tasti rubano spazio, e con inset: 0 il fondo della pagina (il tasto di conferma) finiva sotto.
+   Nell'app installata si lascia libera la fascia in basso del telefono: dentro la cornice quella misura non arriva. */
+.live-cornice { position: fixed; z-index: 200; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #0a0812; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+.live-cornice .live-cornice__esci { flex: none; align-self: flex-start; margin: 6px 12px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 600; font-size: .86rem; text-align: center; cursor: pointer; }
+.live-cornice iframe { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; display: block; background: #0a0812; }

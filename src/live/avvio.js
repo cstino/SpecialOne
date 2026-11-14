@@ -69,13 +69,22 @@ async function avvia() {
   const { data: mie } = await supabase.from('teams').select('id').eq('user_id', io.user?.id ?? '').in('id', [fx.home_team_id, fx.away_team_id]);
   const lato = mie?.length ? (mie[0].id === fx.home_team_id ? 0 : 1) : null;
   if (lato == null) {
-    for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"]')) b.hidden = true;
+    for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"], [data-ordini="frasi"]')) b.hidden = true;
     const g = radice.querySelector('#guida'); if (g) g.hidden = true;
   }
   const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }) };
 
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
-  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
+  // Le frasi veloci: per ora le otto di prova (quattro di base e una per rarita'), uguali per tutti. Quando ci sara'
+  // LootOne arriveranno dal Prepartita. Le vede solo chi le dice e la pazienza dell'arbitro la tiene la pagina: il
+  // passaggio dal server (l'avversario le legge, la barra non si azzera ricaricando) e' ancora da fare.
+  const frasi = [
+    { nome: 'Buona partita!', verso: 'tutti', barra: -2 }, { nome: 'Bel gol.', verso: 'avversario', barra: -2 },
+    { nome: 'Forza ragazzi!', verso: 'giocatori', barra: 0 }, { nome: 'Era fallo!', verso: 'arbitro', barra: 5 },
+    { nome: 'Arbitro, sei cieco?', verso: 'arbitro', barra: 11, rarita: 'comune' }, { nome: 'Venduto!', verso: 'arbitro', barra: 17, rarita: 'rara' },
+    { nome: 'Cazzo fischi?!', verso: 'arbitro', barra: 20, rarita: 'ultimate' }, { nome: 'Fischia sto cazzo!', verso: 'arbitro', barra: 26, rarita: 'special' },
+  ];
+  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : frasi, { ricevitore: creaRicevitore(chiedi), comandi });
   document.getElementById('suoni').hidden = false;
 }
 
