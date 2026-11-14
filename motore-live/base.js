@@ -176,8 +176,8 @@ export const PIANI = {
   equilibrato: { ...PIANO_BASE },
   cross: { ...PIANO_BASE, cross: 1.5, fasce: 1.5, lungo: 0.7 },
   tiri: { ...PIANO_BASE, lungo: 2.0, filtrante: 0.8 },
-  area: { ...PIANO_BASE, lungo: 0.35, vicino: 0.70, filtrante: 1.2, qualita: 1 },
-  uno: { ...PIANO_BASE, drib: 1.6, dribVoto: -10, cross: 0.6 },
+  area: { ...PIANO_BASE, lungo: 0.5, vicino: 0.62, filtrante: 1.2, qualita: 1 },
+  uno: { ...PIANO_BASE, drib: 1.5, dribVoto: -16, cross: 0.6 },
   lanci: { ...PIANO_BASE, lancio: 1.8, sconto: 1.1 },
 };
 //    linea, pressing  da dove parte la squadra (poi valgono gli ordini in partita)
