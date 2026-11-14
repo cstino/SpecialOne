@@ -1020,6 +1020,59 @@ function correggiFasiCronaca(cronaca: EventoPartita[], r: RisultatoPerControllo,
   cronaca.sort((a, b) => a.minuto - b.minuto || a.team_id - b.team_id)
 }
 
+// ------------------------------------------------------------
+//  Season 4: la partita live e' il risultato ufficiale.
+//  Nelle leghe con la partita live la partita non si ricalcola: si prende quella che gli allenatori hanno visto,
+//  gia' tradotta dalla funzione partita-live (partite_live.ufficiale, motore-live/ufficiale.js) nella forma del
+//  risultato di simulaPartita. Qui si rimettono le Map al loro posto e si aggiornano le rose come fa il motore:
+//  condizione spesa e recuperata, infortuni nuovi, conto alla rovescia di quelli vecchi, esperienza di modulo e stile.
+// ------------------------------------------------------------
+type UfficialeLive = { v: number; risultato: JsonMap; cronaca: JsonMap[]; pagelle: Array<{ id: number; voto: number | null; lato: number; dettaglio?: JsonMap }>; migliore: number | null; dopo: Array<{ id: number; giocato: boolean; consumo: number; giornateFuori: number }> }
+
+function risultatoDaLive(u: UfficialeLive, rose: EngineRoster[], moduli: string[], stili: Array<string | null>) {
+  const r = u.risultato
+  const pg = r.perGiocatore as Record<string, JsonMap>
+  const conMappe = (o: JsonMap) => Object.fromEntries(Object.entries(o).map(([k, v]) =>
+    [k, Array.isArray(v) && (v.length === 0 ? !['marcatori', 'marcatoriIds'].includes(k) : Array.isArray(v[0])) ? new Map(v as Array<[number, unknown]>) : v]))
+  const dopo = new Map(u.dopo.map((x) => [x.id, x]))
+  rose.forEach((rosa, i) => {
+    for (const g of rosa.giocatori) {
+      const d = dopo.get(g.id)
+      if (d?.giornateFuori) { g.condizione = Math.max(0, g.condizione - d.consumo); g.infortunatoFinoA = d.giornateFuori; continue }
+      if (g.infortunatoFinoA > 0) { g.infortunatoFinoA--; if (g.infortunatoFinoA === 0) g.condizione = 65; continue }
+      if (d?.giocato) g.condizione = Math.min(100, Math.max(0, g.condizione - d.consumo) + CFG.REC_GIOCATO)
+      else g.condizione = Math.min(100, g.condizione + (d ? CFG.REC_PANCHINA : CFG.REC_TRIBUNA))
+    }
+    rosa.esperienzaModulo[moduli[i]] = (rosa.esperienzaModulo[moduli[i]] || 0) + 1
+    const stile = stili[i]
+    if (stile) { if (!rosa.esperienzaStile) rosa.esperienzaStile = {}; rosa.esperienzaStile[stile] = (rosa.esperienzaStile[stile] || 0) + 1 }
+  })
+  // deno-lint-ignore no-explicit-any
+  return { ...r, perGiocatore: { casa: conMappe(pg.casa), ospite: conMappe(pg.ospite) }, rendimento: null } as any
+}
+
+// Le partite live della giornata, gia' tradotte. Se a una manca la traduzione la si chiede alla funzione
+// partita-live; se non arriva, quella partita si gioca col motore di sempre e il proprietario viene avvisato.
+// deno-lint-ignore no-explicit-any
+async function partiteUfficialiLive(admin: any, fixtureIds: number[]): Promise<Map<number, UfficialeLive>> {
+  const out = new Map<number, UfficialeLive>()
+  const leggi = async () => {
+    const { data } = await admin.from('partite_live').select('fixture_id, ufficiale').in('fixture_id', fixtureIds)
+    for (const riga of (data ?? []) as Array<{ fixture_id: number; ufficiale: UfficialeLive | null }>) if (riga.ufficiale?.v === 1) out.set(riga.fixture_id, riga.ufficiale)
+  }
+  await leggi()
+  const mancanti = fixtureIds.filter((id) => !out.has(id))
+  if (mancanti.length && CHIAVE_SEGRETA) {
+    const url = (Deno.env.get('SUPABASE_URL') ?? '') + '/functions/v1/partita-live'
+    for (const id of mancanti) {
+      try { await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: CHIAVE_SEGRETA }, body: JSON.stringify({ azione: 'ufficiale', fixture_id: id }) }) }
+      catch (errore) { console.error('partita-live ufficiale', id, errore instanceof Error ? errore.message : String(errore)) }
+    }
+    await leggi()
+  }
+  return out
+}
+
 function playerStats(teamId: number, stats: JsonMap, teamStats: JsonMap, assist: Map<number, number>) {
   const minuti = stats.minuti as Map<number, number>
   const tiri = stats.tiri as Map<number, number>
@@ -1423,7 +1476,7 @@ export default {
       // che PostgREST non riconosce. Il controllo sull'admin resta esplicito.
       const chiamataDiSistema = ctx.authMode === 'secret'
       const { data: league, error: leagueError } = await ctx.supabaseAdmin.from('leagues')
-        .select('id, nome, admin_id, stato, giornate_totali, tattiche_attive').eq('id', leagueId).single()
+        .select('id, nome, admin_id, stato, giornate_totali, tattiche_attive, partita_live').eq('id', leagueId).single()
       if (leagueError || !league) return Response.json({ error: 'Lega non trovata.' }, { status: 404 })
       if (!chiamataDiSistema && league.admin_id !== utenteId) {
         return Response.json({ error: 'Solo l’amministratore può simulare una giornata.' }, { status: 403 })
@@ -1615,6 +1668,7 @@ export default {
 
       const summaries = []
       const cartelliniGiornata: Array<{ teamId: number; giocatore: number; colore: 'giallo' | 'rosso_diretto' | 'doppio_giallo' }> = []
+      const ufficialiLive = league.partita_live ? await partiteUfficialiLive(ctx.supabaseAdmin, fixtures.map((f) => f.id)) : new Map<number, UfficialeLive>()
       for (const fixture of fixtures) {
         const homeRoster = rosters.get(fixture.home_team_id)!
         const awayRoster = rosters.get(fixture.away_team_id)!
@@ -1674,7 +1728,13 @@ export default {
         // si gioca sempre e solo 90 minuti.
         const decisiva = fixture.bracket_tie_id !== null && fixture.mano === 2
         const scartoAndata = scartoAndataPerFixture.get(fixture.id) ?? 0
-        const result = simulaPartita(homeRoster, awayRoster, homeDbLineup.modulo, awayDbLineup.modulo, {
+        // Season 4: se la partita si e' giocata dal vivo, e' quella. Le eliminatorie decisive restano al motore di
+        // sempre finche' la live non ha supplementari e rigori.
+        const dalVivo = !decisiva ? ufficialiLive.get(fixture.id) ?? null : null
+        if (league.partita_live && !dalVivo && !decisiva) {
+          await ctx.supabaseAdmin.rpc('segnala_anomalia', { p_titolo: 'Partita live non trovata', p_corpo: `Partita ${fixture.id} (giornata ${giornata}): manca la partita giocata dal vivo, il risultato viene dal motore di sempre.`, p_dati: { fixture_id: fixture.id } })
+        }
+        const result = dalVivo ? risultatoDaLive(dalVivo, [homeRoster, awayRoster], [homeDbLineup.modulo, awayDbLineup.modulo], [homeDbLineup.stile_gioco, awayDbLineup.stile_gioco]) : simulaPartita(homeRoster, awayRoster, homeDbLineup.modulo, awayDbLineup.modulo, {
           usaCondizione: true,
           statsGiocatori: true,
           lineupCasa: homeLineup,
@@ -1703,7 +1763,8 @@ export default {
             )
           : null
         const presenzePerBlocco = result.presenzePerBlocco as { casa: number[][]; ospite: number[][] }
-        const eventi = result.marcatoriPerBlocco
+        // deno-lint-ignore no-explicit-any
+        const eventi: any[] = dalVivo ? [] : result.marcatoriPerBlocco
           ? eventiGolDalMotore(result.marcatoriPerBlocco as MarcatoriBlocco[], { casa: fixture.home_team_id, ospite: fixture.away_team_id }, seed)
           : costruisciEventiGol(result.golPerBlocco as GolBlocco[], [
               { lato: 'casa', teamId: fixture.home_team_id, lineup: homeLineup, marcatori: result.perGiocatore.casa.marcatoriIds as number[], presenzePerBlocco: presenzePerBlocco.casa },
@@ -1713,7 +1774,7 @@ export default {
         // marcatore e chi ha battuto (l'assist): diventano gol della cronaca
         // come gli altri, e il minuto lo sistema adattaAiMinutiInCampo.
         const rndPiazzati = creaRng(seed ^ 0x2545f491)
-        for (const piazzato of (result.piazzatiInPartita ?? []) as PiazzatoMotore[]) {
+        for (const piazzato of (dalVivo ? [] : result.piazzatiInPartita ?? []) as PiazzatoMotore[]) {
           eventi.push({
             tipo: 'gol',
             minuto: (piazzato.blocco - 1) * MINUTI_PER_BLOCCO + 1 + Math.floor(rndPiazzati() * MINUTI_PER_BLOCCO),
@@ -1729,17 +1790,26 @@ export default {
         // minuto: i gol (e i loro assist) si adattano PRIMA di contare gli
         // assist, cosi' un assist tolto perche' l'uomo assist era gia' uscito
         // non resta nelle statistiche.
-        const cambiCronaca = minutiCambi(result.cambiInPartita as CambioMotore[], seed)
-        const finestre = finestreInCampo([
+        // dal vivo cambi, cartellini e minuti in campo sono gia' nella cronaca vera: non si ricostruiscono
+        const cambiCronaca = dalVivo ? [] : minutiCambi(result.cambiInPartita as CambioMotore[], seed)
+        // deno-lint-ignore no-explicit-any
+        const finestre: any = dalVivo ? new Map() : finestreInCampo([
           { lato: 'casa', titolari: titolariHomeIds },
           { lato: 'ospite', titolari: titolariAwayIds },
         ], cambiCronaca, result.supplementari ? MINUTO_MASSIMO : BLOCCHI_REGOLAMENTARI * MINUTI_PER_BLOCCO)
         const cartelliniPartita = result.cartelliniInPartita as CartellinoMotore[]
-        const cartelliniCronaca = minutiCartellini(cartelliniPartita, finestre, seed, cambiCronaca)
-        adattaAiMinutiInCampo(eventi, finestre, creaRng(seed ^ 0x165667b1))
-        eventi.sort((a, b) => a.minuto - b.minuto || a.blocco - b.blocco)
-        minutiGiocati(finestre.get('casa'), result.perGiocatore?.casa.minuti as Map<number, number> | undefined)
-        minutiGiocati(finestre.get('ospite'), result.perGiocatore?.ospite.minuti as Map<number, number> | undefined)
+        const cartelliniCronaca = dalVivo ? [] : minutiCartellini(cartelliniPartita, finestre, seed, cambiCronaca)
+        if (dalVivo) {
+          // dal vivo i gol, gli assist e i minuti sono quelli successi davvero: niente da ricostruire
+          eventi.length = 0
+          // deno-lint-ignore no-explicit-any
+          for (const e of dalVivo.cronaca) if (e.tipo === 'gol') eventi.push(e as any)
+        } else {
+          adattaAiMinutiInCampo(eventi, finestre, creaRng(seed ^ 0x165667b1))
+          eventi.sort((a, b) => a.minuto - b.minuto || a.blocco - b.blocco)
+          minutiGiocati(finestre.get('casa'), result.perGiocatore?.casa.minuti as Map<number, number> | undefined)
+          minutiGiocati(finestre.get('ospite'), result.perGiocatore?.ospite.minuti as Map<number, number> | undefined)
+        }
         // I gol per giocatore seguono la cronaca: costruisciEventiGol puo'
         // aver dato un gol a un compagno presente al posto di un marcatore
         // gia' sostituito.
@@ -1758,7 +1828,8 @@ export default {
         const portieri = (slot: unknown) => new Set([...((slot as Map<number, string> | undefined) ?? new Map()).entries()].filter(([, s]) => s === 'GK').map(([id]) => id))
         rendiTiriCoerenti(stats.filter((stat) => stat.team_id === fixture.home_team_id), result.statsCasa, portieri(result.perGiocatore?.casa.slot))
         rendiTiriCoerenti(stats.filter((stat) => stat.team_id === fixture.away_team_id), result.statsOspite, portieri(result.perGiocatore?.ospite.slot))
-        const cronaca = normalizzaCronaca(costruisciEventiPartita(eventi, [
+        // deno-lint-ignore no-explicit-any
+        const cronaca = dalVivo ? (dalVivo.cronaca as any) : normalizzaCronaca(costruisciEventiPartita(eventi, [
           { lato: 'casa', teamId: fixture.home_team_id, presenzePerBlocco: presenzePerBlocco.casa, stats: stats.filter((stat) => stat.team_id === fixture.home_team_id) },
           { lato: 'ospite', teamId: fixture.away_team_id, presenzePerBlocco: presenzePerBlocco.ospite, stats: stats.filter((stat) => stat.team_id === fixture.away_team_id) },
         ], cambiCronaca, cartelliniCronaca, finestre, seed))
@@ -1774,7 +1845,7 @@ export default {
         }
         // Rete di sicurezza: la cronaca salvata deve coincidere con il motore (vedi verificaCronaca). Se non torna si
         // corregge qui e si avvisa il proprietario; il risultato e i supplementari restano quelli decisi dal motore.
-        const anomalie = verificaCronaca(cronaca, result, decisiva, scartoAndata)
+        const anomalie = dalVivo ? [] : verificaCronaca(cronaca, result, decisiva, scartoAndata)
         if (anomalie.length) {
           correggiFasiCronaca(cronaca, result, seed)
           const residue = verificaCronaca(cronaca, result, decisiva, scartoAndata)
@@ -1833,11 +1904,15 @@ export default {
               live: result.rendimento,
               cartellini: cartelliniPartita.filter((c) => c.lato === nome).map((c) => ({ giocatore: c.giocatore, tipo: c.tipo })),
             })
-            const voti = pagelle({
+            // dal vivo le pagelle sono quelle della live (motore-live/pagelle.js): dalle azioni giocate, senza sorteggi
+            // deno-lint-ignore no-explicit-any
+            const voti: Map<number, any> = dalVivo
+              ? new Map(dalVivo.pagelle.map((x) => [x.id, { voto: x.voto, lato: x.lato === 1 ? 'ospite' : 'casa', dettaglio: x.dettaglio ?? null }]))
+              : pagelle({
               casa: lato('casa', homeRoster, homeLineup, result.golC, result.golO),
               ospite: lato('ospite', awayRoster, awayLineup, result.golO, result.golC),
             }, (seed ^ 0x5eed1a6e) >>> 0)
-            const migliore = migliorInCampo(voti)
+            const migliore = dalVivo ? dalVivo.migliore : migliorInCampo(voti)
             const righe = [...voti.entries()].map(([id, v]) => ({
               match_id: saved.match_id, league_id: leagueId,
               team_id: v.lato === 'ospite' ? fixture.away_team_id : fixture.home_team_id,
