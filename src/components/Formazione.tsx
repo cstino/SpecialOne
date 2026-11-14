@@ -2,6 +2,7 @@ import { TestoAdattato } from './TestoAdattato'
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { attributiCorrenti } from '../lib/attributiGiocatore'
+import { Battitori } from './Battitori'
 import { disponiCard, nomeSchieramento, schieramentoInCampo } from '../lib/schieramento'
 import SchemaTattico, { type XpDisposizione, type IndicazioniGiocate } from './SchemaTattico'
 import { erroreSimmetriaSchema } from '../lib/simmetriaSchema'
@@ -361,6 +362,8 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   const [indicazioniGiocate, setIndicazioniGiocate] = useState<IndicazioniGiocate | null>(null)
   const [selected, setSelected] = useState<PlayerLocation | null>(null)
   const [openZone, setOpenZone] = useState<PlayerZone>('starter')
+  // la scheda dei calci piazzati (chi batte punizioni, angoli e rigori): solo dove c'e' la partita live
+  const [piazzati, setPiazzati] = useState(false)
   const [detailPlayer, setDetailPlayer] = useState<Player | null>(null)
   const [playerAction, setPlayerAction] = useState<PlayerAction | null>(null)
   // Il posto titolare vuoto per cui e' aperta la tendina di scelta.
@@ -1210,15 +1213,21 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
           </div>
           {/* Schede in vetro come Title/Draft nel tabellone: barra luminosa
               sotto quella attiva, nel colore della fase. */}
-          <div className="formazione-schede" role="tablist" aria-label="Zone della distinta">
+          <div className={`formazione-schede${league.partita_live ? ' formazione-schede--quattro' : ''}`} role="tablist" aria-label="Zone della distinta">
             {([['starter', 'Titolari', locations.starter.length], ['bench', 'Panchina', locations.bench.length], ['tribuna', 'Tribuna', locations.tribuna.length]] as const).map(([zona, etichetta, quanti]) =>
-              <button key={zona} type="button" role="tab" aria-selected={openZone === zona}
-                className={`formazione-scheda${openZone === zona ? ' is-attiva' : ''}`} onClick={() => setOpenZone(zona)}>
+              <button key={zona} type="button" role="tab" aria-selected={!piazzati && openZone === zona}
+                className={`formazione-scheda${!piazzati && openZone === zona ? ' is-attiva' : ''}`} onClick={() => { setPiazzati(false); setOpenZone(zona) }}>
                 <span>{etichetta}</span><b>{quanti}</b>
               </button>)}
+            {league.partita_live && <button type="button" role="tab" aria-selected={piazzati}
+              className={`formazione-scheda${piazzati ? ' is-attiva' : ''}`} onClick={() => setPiazzati(true)}>
+              <span>Piazzati</span>
+            </button>}
           </div>
-          {selected && <p className="formation-swap-hint">Tocca il giocatore (o uno slot libero) con cui spostare {selectedPlayer?.nome ?? ''}.</p>}
-          <div className="formation-view-card">
+          {piazzati && <Battitori leagueId={league.id} teamId={membership.id}
+            titolari={posti.flatMap(({ slot, index }) => { const g = players.find((x) => x.id === titolari[index]); return g ? [{ id: g.id, nome: g.nome, attributi: g.attributi, slot }] : [] })} />}
+          {selected && !piazzati && <p className="formation-swap-hint">Tocca il giocatore (o uno slot libero) con cui spostare {selectedPlayer?.nome ?? ''}.</p>}
+          <div className="formation-view-card" hidden={piazzati}>
             {openZone === 'starter' ? (
               <>
               {/* Il campo e le card nello stile della formazione dell'intro del match (MatchIntro): gesso

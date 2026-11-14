@@ -1133,6 +1133,40 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .formation-hero + .formation-panel, .formation-hero ~ .formation-panel--tactical { margin-top: 8px; }
 .formation-hero .kicker { font-family: "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-weight: 600; letter-spacing: .22em; }
 .formazione-schede { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
+/* con la partita live c'e' una quarta scheda, i calci piazzati: le schede si stringono */
+.formazione-schede--quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.formazione-schede--quattro .formazione-scheda { gap: 5px; padding: 0 4px; font-size: .78rem; }
+.formazione-schede--quattro .formazione-scheda b { min-width: 20px; padding: 0 4px; }
+.formation-view-card[hidden] { display: none; }
+/* la scheda dei calci piazzati (Battitori.tsx): chi batte punizioni, angoli e rigori */
+.battitori { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
+.battitori__intro, .battitori__vuoto { margin: 0 2px 2px; color: rgba(255,255,255,.72); font-size: .86rem; line-height: 1.45; }
+.battitori__voce { border-radius: 14px; background: linear-gradient(180deg, rgba(255,255,255,.075), rgba(255,255,255,.03)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); overflow: hidden; }
+.battitori__voce.is-aperta { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fz-luce, #b78bff) 55%, transparent), 0 0 22px color-mix(in srgb, var(--fz-luce, #b78bff) 18%, transparent); }
+.battitori button { appearance: none; margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.battitori__testa { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; width: 100%; padding: 12px 14px; }
+.battitori__cosa { grid-column: 1; color: color-mix(in srgb, var(--fz-luce, #b78bff) 55%, #fff); font-size: .78rem; font-weight: 700; }
+.battitori__chi { grid-column: 1; display: grid; gap: 1px; min-width: 0; }
+.battitori__chi b { color: #fff; font: 700 1.12rem/1.15 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.battitori__chi small { color: rgba(255,255,255,.62); font-size: .76rem; line-height: 1.3; }
+.battitori__testa > .battitori__voto { grid-column: 2; grid-row: 1 / 3; }
+.battitori__voto { display: grid; place-items: center; min-width: 40px; height: 30px; padding: 0 6px; border-radius: 9px; background: rgba(255,255,255,.1); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); color: #fff; font: 800 1rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.battitori__lista { display: grid; gap: 5px; padding: 0 10px 12px; }
+.battitori__conta { margin: 0 4px 4px; color: rgba(255,255,255,.6); font-size: .78rem; line-height: 1.4; }
+.battitori__riga { display: grid; grid-template-columns: 38px minmax(0, 1fr) 56px 40px; align-items: center; gap: 8px; width: 100%; min-height: 46px; padding: 6px 10px; border-radius: 11px; background: rgba(0,0,0,.24); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+.battitori__riga:first-of-type { grid-template-columns: minmax(0, 1fr); }
+.battitori__riga.is-scelta { background: linear-gradient(90deg, color-mix(in srgb, var(--fz-luce, #b78bff) 34%, transparent), rgba(0,0,0,.24)); box-shadow: inset 0 0 0 1.5px var(--fz-luce, #b78bff); }
+.battitori__riga:disabled { opacity: .6; cursor: default; }
+.battitori__riga:focus-visible, .battitori__testa:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.battitori__ruolo { color: rgba(255,255,255,.66); font-size: .74rem; font-weight: 700; }
+.battitori__nome { display: grid; gap: 1px; min-width: 0; }
+.battitori__nome b { color: #fff; font-size: .95rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.battitori__nome small { color: color-mix(in srgb, var(--fz-luce, #b78bff) 50%, #fff); font-size: .72rem; font-weight: 600; }
+.battitori__riga:first-of-type .battitori__nome small { color: rgba(255,255,255,.6); font-weight: 500; }
+.battitori__barra { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+.battitori__barra i { display: block; height: 100%; border-radius: 3px; background: var(--fz-luce, #b78bff); }
+.battitori__riga .battitori__voto { min-width: 0; height: 26px; font-size: .92rem; background: none; box-shadow: none; }
+.battitori__stato { min-height: 1.2em; margin: 0 4px; color: rgba(255,255,255,.6); font-size: .78rem; text-align: right; }
 .formazione-scheda { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; margin: 0; padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; color: rgba(255,255,255,.74); background: rgba(8,10,28,.55); backdrop-filter: blur(8px); font: 700 .9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .formazione-scheda b { display: grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; color: rgba(255,255,255,.6); background: rgba(255,255,255,.08); font: 800 .72rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }
 .formazione-scheda::after { content: ''; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--fz-luce); box-shadow: 0 0 14px var(--fz-luce); opacity: 0; transform: scaleX(.4); transition: opacity .2s, transform .25s; }

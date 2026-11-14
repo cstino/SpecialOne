@@ -214,6 +214,13 @@ function migliore(sq, gesto) {
   return best;
 }
 
+// Chi batte: quello scelto dall'allenatore (sq.battitori) se e' in campo, altrimenti il migliore in quel gesto.
+function battitore(sq, gesto, cosa) {
+  const id = sq.battitori?.[cosa];
+  if (id != null) { const i = sq.inCampo.findIndex((g) => g.id === id); if (i >= 0) return i; }
+  return migliore(sq, gesto);
+}
+
 // ------------------------------------------------------------
 //  Calci piazzati. Ritornano true se hanno risolto loro l'azione, false se il gioco riprende normalmente.
 // ------------------------------------------------------------
@@ -221,7 +228,7 @@ export function calcioAngolo(p, casa) {
   const L = p.poss, A = p.sq[L];
   const [u, v] = inSquadra(L, p.palla);
   p.fermo = null;
-  p.port = migliore(A, 'cross');
+  p.port = battitore(A, 'cross', 'angoli');
   crossInArea(p, A.inCampo[p.port], u, v, { casa, piazzato: true, tipo: 'angolo' });
   return true;
 }
@@ -232,12 +239,12 @@ export function calcioPunizione(p, casa) {
   const d = Math.hypot(CAMPO.L - u, 34 - v);
   p.fermo = null;
   if (d <= 30 && Math.abs(v - 34) < 18 && rnd(p) < 0.55) {
-    p.port = migliore(A, 'punizione');
+    p.port = battitore(A, 'punizione', 'punizioni');
     tiro(p, A.inCampo[p.port], { u, v, casa, pr: null, punizione: true });
     return true;
   }
   if (u > 62) {
-    p.port = migliore(A, 'cross');
+    p.port = battitore(A, 'cross', 'punizioni');
     crossInArea(p, A.inCampo[p.port], u, v, { casa, piazzato: true, tipo: 'punizione_cross' });
     return true;
   }
@@ -248,7 +255,7 @@ export function calcioPunizione(p, casa) {
 export function calcioRigore(p) {
   const L = p.poss, A = p.sq[L], D = p.sq[1 - L];
   p.fermo = null;
-  p.port = migliore(A, 'rigore');
+  p.port = battitore(A, 'rigore', 'rigori');
   const c = A.inCampo[p.port];
   const iGk = portiere(D), gk = iGk >= 0 ? D.inCampo[iGk] : null;
   A.stat.tiri++; c.st.tiri++;

@@ -65,6 +65,9 @@ function preparaSquadra(s) {
     panchina: (s.panchina ?? []).map((g) => giocatore(g)),
     usciti: [], tattica, tatticaBase: { ...tattica },
     cambi: 0, finestre: 0, pilota: s.pilota !== false, scartoPilota: 0, ordini: [], stat: statSquadra(),
+    // chi batte i calci piazzati, scelto dall'allenatore: { rigori, punizioni, angoli } con l'id del giocatore.
+    // Vale finche' quel giocatore e' in campo; altrimenti (o senza scelta) batte il migliore, come prima.
+    battitori: s.battitori ?? null,
   };
 }
 
