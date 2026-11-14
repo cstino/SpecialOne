@@ -51,7 +51,9 @@ type EventoPartita = EventoGol | EventoTiro | EventoSostituzione | EventoInfortu
 // Un cambio come lo restituisce il motore (blocco al cui termine avviene e
 // sosta di gioco: 0 = intervallo o pausa prima dei supplementari) e come lo
 // racconta la cronaca, col suo minuto.
-type CambioMotore = { lato: Lato; blocco: number; esce: number; entra: number; motivo: 'stanchezza' | 'infortunio' | 'rendimento'; sosta: number; tardiva: boolean }
+// motivo 'portiere' (12/11/2026): il secondo portiere entra subito dopo l'espulsione del primo (`espulso`),
+// al posto di un giocatore di movimento. Nella cronaca e' una sostituzione normale, nel minuto dopo il rosso.
+type CambioMotore = { lato: Lato; blocco: number; esce: number; entra: number; motivo: 'stanchezza' | 'infortunio' | 'rendimento' | 'portiere'; sosta: number; tardiva: boolean; espulso?: number }
 type CambioCronaca = CambioMotore & { minuto: number }
 type CartellinoMotore = { lato: Lato; blocco: number; giocatore: number; tipo: 'giallo' | 'rosso_diretto' | 'doppio_giallo' }
 type CartellinoCronaca = CartellinoMotore & { minuto: number }
@@ -251,14 +253,23 @@ function buildLineup(lineup: DbLineup, roster: EngineRoster, capitanoId: number 
   // motore non sa nulla di cartellini o squalifiche (e' un vincolo di
   // disponibilita', non un effetto di gioco), quindi senza questo blocco uno
   // squalificato scenderebbe in campo.
+  // La tribuna e' una scelta dell'allenatore e va rispettata: chi ci sta non entra in panchina per completarla
+  // (segnalazione del 13/11/2026: un giocatore messo in tribuna era entrato perche' la panchina salvata aveva 8 nomi).
+  const inTribuna = new Set(lineup.tribuna ?? [])
+  const inElenco = new Set([...lineup.titolari, ...lineup.panchina])
+  const fuoriElenco = roster.giocatori.filter((giocatore) => !inTribuna.has(giocatore.id) && !inElenco.has(giocatore.id))
   const undici: Array<EnginePlayer | undefined> = titolari
   const rimpiazzi: Array<{ esce: string; entra: string }> = []
   for (let i = 0; i < undici.length; i++) {
     const attuale = undici[i]
     if (attuale && attuale.infortunatoFinoA <= 0 && attuale.squalificatoFinoA <= 0) continue
     const inCampo = new Set(undici.filter(Boolean).map((giocatore) => giocatore!.id))
-    const candidati = [...riserveSalvate, ...roster.giocatori]
-      .filter((giocatore) => giocatore.infortunatoFinoA <= 0 && giocatore.squalificatoFinoA <= 0 && !inCampo.has(giocatore.id))
+    const libero = (giocatore: EnginePlayer) => giocatore.infortunatoFinoA <= 0 && giocatore.squalificatoFinoA <= 0 && !inCampo.has(giocatore.id)
+    // Il sostituto si cerca prima fra le riserve scelte dall'allenatore, poi fra chi non sta in nessun elenco (un
+    // acquisto arrivato dopo il salvataggio). Chi e' in tribuna si pesca solo se altrimenti non si arriva a undici:
+    // una squadra senza undici fermerebbe la giornata di tutta la lega.
+    const candidati = [riserveSalvate.filter(libero), fuoriElenco.filter(libero), roster.giocatori.filter(libero)]
+      .find((gruppo) => gruppo.length > 0) ?? []
     if (candidati.length === 0) continue
     let migliore = candidati[0]
     for (const candidato of candidati) {
@@ -286,9 +297,10 @@ function buildLineup(lineup: DbLineup, roster: EngineRoster, capitanoId: number 
     inPanchina.add(giocatore.id)
   }
   // Conserva le riserve sane scelte dall'allenatore e completa gli eventuali
-  // buchi con i migliori giocatori disponibili della rosa.
+  // buchi con i migliori fra chi non sta in nessun elenco. Chi e' in tribuna resta in tribuna: se l'allenatore ha
+  // lasciato la panchina corta, gioca con la panchina corta.
   riserveSalvate.forEach(aggiungiInPanchina)
-  const miglioriDisponibili = [...roster.giocatori].sort((a, b) => b.ovr - a.ovr)
+  const miglioriDisponibili = [...fuoriElenco].sort((a, b) => b.ovr - a.ovr)
   miglioriDisponibili.forEach(aggiungiInPanchina)
 
   // Chi batte piazzati e rigori, scelto dall'allenatore o assegnato in
@@ -666,7 +678,8 @@ function minutiCambi(cambi: CambioMotore[], seed: number): CambioCronaca[] {
     }
     // In ordine di tempo: nello stesso blocco l'infortunio avviene durante il
     // gioco, i cambi per stanchezza e l'intervallo alla sua fine.
-    const momento = (c: CambioMotore) => c.motivo === 'infortunio' ? 0 : 1
+    // Infortunio e cambio del portiere espulso avvengono durante il gioco, non al confine del blocco.
+    const momento = (c: CambioMotore) => c.motivo === 'infortunio' || c.motivo === 'portiere' ? 0 : 1
     const ordinati = [...gruppi.values()].sort((a, b) => a[0].blocco - b[0].blocco || momento(a[0]) - momento(b[0]) || a[0].sosta - b[0].sosta)
     let ultimo = 0
     for (const gruppo of ordinati) {
@@ -680,10 +693,11 @@ function minutiCambi(cambi: CambioMotore[], seed: number): CambioCronaca[] {
         // Infortunio: dentro il blocco in cui succede. Cambio per stanchezza:
         // da poco prima a poco dopo il confine; l'ultimo di una finestra
         // divisa arriva verso la fine.
-        let da = motivo === 'infortunio' ? confine - MINUTI_PER_BLOCCO + 2 : tardiva ? confine + 7 : confine - 4
+        const durante = motivo === 'infortunio' || motivo === 'portiere'
+        let da = durante ? confine - MINUTI_PER_BLOCCO + 2 : tardiva ? confine + 7 : confine - 4
         // L'infortunio resta ad almeno 2' dalla fine del blocco: chi entra puo'
         // ancora prendere un cartellino in quel blocco, dopo il suo ingresso.
-        const a = motivo === 'infortunio' ? confine - 2 : tardiva ? confine + 14 : confine + 10
+        const a = durante ? confine - 2 : tardiva ? confine + 14 : confine + 10
         da = Math.min(Math.max(da, ultimo + 3), a)
         minuto = da + Math.floor(rnd() * (a - da + 1))
       }
@@ -714,7 +728,7 @@ function finestreInCampo(lati: Array<{ lato: Lato; titolari: number[] }>, cambi:
 // I cartellini cadevano tutti a fine blocco (15', 30', 45'...). Ora prendono un
 // minuto nel loro blocco, dentro la finestra in campo del giocatore; un rosso
 // chiude la finestra, il secondo giallo viene dopo il primo.
-function minutiCartellini(cartellini: CartellinoMotore[], finestre: Finestre, seed: number): CartellinoCronaca[] {
+function minutiCartellini(cartellini: CartellinoMotore[], finestre: Finestre, seed: number, cambi: CambioCronaca[] = []): CartellinoCronaca[] {
   const rnd = creaRng(seed ^ 0x27d4eb2f)
   const ultimoPerGiocatore = new Map<number, number>()
   return cartellini.map((cartellino) => {
@@ -723,7 +737,13 @@ function minutiCartellini(cartellini: CartellinoMotore[], finestre: Finestre, se
     let da = Math.max(inizioBlocco, (finestra?.da ?? 0) + 1, (ultimoPerGiocatore.get(cartellino.giocatore) ?? 0) + 1)
     const a = Math.min(cartellino.blocco * MINUTI_PER_BLOCCO, finestra?.a ?? MINUTO_MASSIMO)
     if (da > a) da = a
-    const minuto = Math.max(1, da + Math.floor(rnd() * (a - da + 1)))
+    let minuto = Math.max(1, da + Math.floor(rnd() * (a - da + 1)))
+    // Rosso al portiere col secondo portiere che entra: il cartellino cade nel minuto prima del cambio.
+    const cambioPortiere = cartellino.tipo === 'giallo' ? undefined
+      : cambi.find((c) => c.motivo === 'portiere' && c.lato === cartellino.lato && c.espulso === cartellino.giocatore)
+    if (cambioPortiere) {
+      minuto = Math.max(1, Math.min(cambioPortiere.minuto, Math.max(cambioPortiere.minuto - 1, (ultimoPerGiocatore.get(cartellino.giocatore) ?? 0) + 1)))
+    }
     ultimoPerGiocatore.set(cartellino.giocatore, minuto)
     if (finestra && cartellino.tipo !== 'giallo') finestra.a = minuto
     return { ...cartellino, minuto }
@@ -1165,7 +1185,7 @@ export function simulaAmichevoleCore(d: DatiAmichevole, seed: number) {
     { lato: 'ospite', titolari: titolariAwayIds },
   ], cambiCronaca, result.supplementari ? MINUTO_MASSIMO : BLOCCHI_REGOLAMENTARI * MINUTI_PER_BLOCCO)
   const cartelliniPartita = result.cartelliniInPartita as CartellinoMotore[]
-  const cartelliniCronaca = minutiCartellini(cartelliniPartita, finestre, seed)
+  const cartelliniCronaca = minutiCartellini(cartelliniPartita, finestre, seed, cambiCronaca)
   adattaAiMinutiInCampo(eventi, finestre, creaRng(seed ^ 0x165667b1))
   eventi.sort((a, b) => a.minuto - b.minuto || a.blocco - b.blocco)
   minutiGiocati(finestre.get('casa'), result.perGiocatore?.casa.minuti as Map<number, number> | undefined)
@@ -1715,7 +1735,7 @@ export default {
           { lato: 'ospite', titolari: titolariAwayIds },
         ], cambiCronaca, result.supplementari ? MINUTO_MASSIMO : BLOCCHI_REGOLAMENTARI * MINUTI_PER_BLOCCO)
         const cartelliniPartita = result.cartelliniInPartita as CartellinoMotore[]
-        const cartelliniCronaca = minutiCartellini(cartelliniPartita, finestre, seed)
+        const cartelliniCronaca = minutiCartellini(cartelliniPartita, finestre, seed, cambiCronaca)
         adattaAiMinutiInCampo(eventi, finestre, creaRng(seed ^ 0x165667b1))
         eventi.sort((a, b) => a.minuto - b.minuto || a.blocco - b.blocco)
         minutiGiocati(finestre.get('casa'), result.perGiocatore?.casa.minuti as Map<number, number> | undefined)

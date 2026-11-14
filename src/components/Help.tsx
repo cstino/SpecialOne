@@ -157,13 +157,14 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     corpo: <>
       <p>Dalla Season 3 puoi mandare un giocatore in prestito dalla sua scheda: va in un club reale scelto
         dal sistema e ci resta fino a fine stagione. Ne puoi fare <strong>al massimo 5 a stagione</strong>, e
-        ogni giocatore ci va una volta sola per stagione.</p>
+        ogni giocatore lo puoi mandare una volta sola per stagione.</p>
       <p>In prestito cresce come chi gioca più di metà delle partite, con l'allenamento del club che lo
         ospita: è il club a scegliere il piano di sviluppo e, a volte, a cambiargli ruolo. Non si infortuna,
         il morale resta fermo e la promessa di minuti è sospesa. Resta sul tuo tetto ingaggi e in rosa, ma
         non puoi schierarlo, scambiarlo né svincolarlo.</p>
       <p>Puoi <strong>richiamarlo</strong> quando vuoi: torna disponibile dalla giornata successiva, ma in
-        quella stagione non potrà più ripartire. A fine stagione rientrano tutti da soli, prima dei rinnovi.
+        quella stagione non potrai più farlo ripartire. Se lo scambi, la sua nuova squadra può mandarlo in
+        prestito a sua volta. A fine stagione rientrano tutti da soli, prima dei rinnovi.
         Dopo un prestito devono restarti almeno 18 giocatori e un portiere.</p>
     </>,
   },
@@ -566,11 +567,13 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p>A fine stagione regolare la classifica si divide in due tabelloni a eliminazione diretta,
         giocati in parallelo. Il <strong>Title Playoff</strong> prende le prime 8 e assegna il
         titolo; il <strong>Draft Playoff</strong> prende tutte le altre squadre.</p>
-      <p>Nelle leghe con le <strong>conference</strong> ogni conference si divide in due: le prime
-        posizioni vanno al Title Playoff, le altre al Draft Playoffs. Le prime due di ogni conference
-        passano direttamente ai quarti; le altre si giocano l'accesso in un
-        <strong> play-in</strong> incrociato con l'altra conference. Nel Draft Playoffs vale il
-        contrario: le ultime due vanno dirette ai quarti. I posti esatti li trovi nel Tabellone.</p>
+      <p>Nelle leghe con le <strong>conference</strong> ogni conference si divide a metà: la parte
+        alta va al Title Playoff, la parte bassa al Draft Playoffs, e giocano tutte. Con conference
+        da 14 squadre la <strong>1ª</strong> passa direttamente ai quarti e dalla 2ª alla 7ª ci si
+        gioca l'accesso in un <strong>play-in</strong> incrociato con l'altra conference. Nel Draft
+        Playoffs vale il contrario: la <strong>14ª</strong> va diretta ai quarti e dall'8ª alla 13ª
+        si fa il play-in. Con conference da 12 le dirette sono due per parte. I colori accanto alla
+        classifica dicono dove sei; gli incroci esatti li trovi nel Tabellone.</p>
       <p>Ogni sfida è di <strong>andata e ritorno</strong>: passa chi segna di più nella somma (i gol
         in trasferta non valgono doppio); in caso di parità il ritorno va ai supplementari e poi ai
         rigori. La <strong>finale</strong> è una gara secca in campo neutro.</p>
