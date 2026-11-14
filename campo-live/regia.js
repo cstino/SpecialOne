@@ -26,7 +26,11 @@ const TOCCHI = new Set(['passaggio', 'filtrante', 'lancio', 'conduzione', 'dribb
 
 export function creaRegia(reg, iTempo, opt = {}) {
   const C = { ...REGIA, ...opt };
-  const tempo = reg.tempi[iTempo], da = tempo.da, a = tempo.a;
+  // opt.daT / opt.daR: si pianifica solo il resto del tempo, da quel secondo di partita e da quel secondo vero.
+  // Serve nella diretta vera, dove tutti guardano con lo stesso orologio: dopo un ordine il futuro cambia ma
+  // quello che e' gia' andato in onda no, e il tempo deve finire comunque a SEC_TEMPO.
+  const tempo = reg.tempi[iTempo], da = Math.max(tempo.da, opt.daT ?? tempo.da), a = tempo.a, daR = opt.daR ?? 0;
+  const budget = Math.max(1, C.SEC_TEMPO - daR);
   const evs = reg.eventi.filter((e) => e.tm === iTempo + 1 && e.t >= da && e.t <= a);
   const finestre = [];
 
@@ -79,10 +83,10 @@ export function creaRegia(reg, iTempo, opt = {}) {
     else { s.peso = d * (s.tipo === 'morto' ? C.PESO_MORTO : 1); mobile += s.peso; continue; }
     fisso += s.sec;
   }
-  const tetto = C.SEC_TEMPO * C.QUOTA_MAX;
+  const tetto = budget * C.QUOTA_MAX;
   const stretta = fisso > tetto ? tetto / fisso : 1;
-  const lambda = mobile > 0 ? (C.SEC_TEMPO - fisso * stretta) / mobile : 0;
-  let r = 0;
+  const lambda = mobile > 0 ? (budget - fisso * stretta) / mobile : 0;
+  let r = daR;
   for (const s of segmenti) {
     s.r0 = r;
     r += s.peso != null ? s.peso * lambda : s.sec * stretta;
