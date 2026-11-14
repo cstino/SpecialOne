@@ -45,8 +45,36 @@ const CAMPO_INTERO = (() => {
     + `<g class="righe">${linee.map((d) => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join('')}</g>${punto(m(11))}${punto(0.5)}${punto(1 - m(11))}</svg>`;
 })();
 // quanto sta avanti ogni ruolo (0 = la propria porta, 1 = quella avversaria) e di quanto si allargano i compagni di reparto
-const PROFONDO = { GK: 0.035, CB: 0.2, LB: 0.235, RB: 0.235, LWB: 0.29, RWB: 0.29, CDM: 0.365, CM: 0.455, LM: 0.48, RM: 0.48, CAM: 0.57, LW: 0.68, RW: 0.68, CF: 0.72, ST: 0.795 };
-const PASSO = [0, 0, 0.34, 0.3, 0.3, 0.23, 0.19];
+// Quanto sta avanti ogni ruolo (0 = la propria porta, 1 = quella avversaria). Serve a capire chi sta sulla stessa
+// linea: i ruoli vicini (terzini e centrali, esterni e mezzali, trequartista e ali) fanno linea insieme.
+const PROFONDO = { GK: 0.035, CB: 0.2, LB: 0.235, RB: 0.235, LWB: 0.3, RWB: 0.3, CDM: 0.365, CM: 0.455, LM: 0.48, RM: 0.48, CAM: 0.57, LW: 0.62, RW: 0.62, CF: 0.66, ST: 0.795 };
+const DI_LATO = (slot) => (slot[0] === 'L' ? -1 : slot[0] === 'R' ? 1 : 0);
+// Le linee di una formazione, dal portiere alle punte, e chi ci sta, da sinistra a destra. Vale per tutti i moduli e
+// per gli schemi fatti a mano: al massimo cinque linee (portiere compreso), cosi' sullo schermo ci stanno sempre.
+export function lineeDi(undici) {
+  const dif = undici.filter((g) => REP[g.slot] === 'DEF').length;
+  // con la difesa a cinque i due esterni salgono: sono quinti, non terzini
+  const fondo = (g) => (dif >= 5 && (g.slot === 'LB' || g.slot === 'RB') ? PROFONDO.LWB : PROFONDO[g.slot] ?? 0.45);
+  const ordinati = undici.map((g, i) => ({ g, d: fondo(g), i })).sort((a, b) => a.d - b.d || a.i - b.i);
+  const linee = [];
+  for (const x of ordinati) { const u = linee[linee.length - 1]; if (u && x.g.slot !== 'GK' && u.slot !== 'GK' && x.d - u.d < 0.07) { u.chi.push(x); u.d = x.d; } else linee.push({ chi: [x], d: x.d, da: x.d, slot: x.g.slot === 'GK' ? 'GK' : null }); }
+  // troppe linee: si uniscono le due piu' vicine (mai col portiere), finche' non sono cinque
+  while (linee.length > 5) {
+    let k = 2, min = Infinity;
+    for (let j = 2; j < linee.length; j++) { const salto = linee[j].da - linee[j - 1].d; if (salto < min) { min = salto; k = j; } }
+    linee[k - 1].chi.push(...linee[k].chi); linee[k - 1].d = linee[k].d; linee.splice(k, 1);
+  }
+  // dentro ogni linea: chi sta a sinistra, i centrali nell'ordine in cui sono elencati, chi sta a destra
+  return linee.map((l) => {
+    const sx = l.chi.filter((x) => DI_LATO(x.g.slot) < 0), dx = l.chi.filter((x) => DI_LATO(x.g.slot) > 0), centro = l.chi.filter((x) => DI_LATO(x.g.slot) === 0).sort((a, b) => a.i - b.i);
+    // fra i centrali, chi gioca piu' basso degli altri (il mediano fra due mezzali) sta in mezzo
+    const basso = centro.length >= 3 ? centro.filter((x) => x.d === Math.min(...centro.map((y) => y.d))) : [];
+    if (basso.length === 1 && centro.some((x) => x.d > basso[0].d)) { centro.splice(centro.indexOf(basso[0]), 1); centro.splice(Math.floor(centro.length / 2), 0, basso[0]); }
+    return [...sx, ...centro, ...dx].map((x) => x.g);
+  });
+}
+// quanto distano due compagni di linea, in centesimi della larghezza dello schermo, secondo quanti sono
+const PASSO = [0, 0, 30, 29, 23.3, 17.5, 14];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function creaIntro(radice, dati) {
@@ -110,21 +138,23 @@ export function creaIntro(radice, dati) {
   }
   function undici(l, pres) {
     const sq = pres?.squadre?.[l], U = sq?.undici ?? [];
-    const righe = { GK: [], DEF: [], MID: [], ATT: [] };
-    for (const g of U) (righe[REP[g.slot] ?? 'MID']).push(g);
-    // ognuno al suo posto sul campo: la profondita' la da' il ruolo, la larghezza il posto nel reparto (da sinistra a
-    // destra, come sono elencati). Il portiere e' lontano, in alto; le punte vicine, in basso e piu' grandi.
+    // Ognuno al suo posto: le linee della formazione (lineeDi) si spartiscono l'altezza del campo in parti uguali, dal
+    // portiere in alto alle punte in basso, e su ogni linea i compagni si spartiscono la larghezza. Cosi' nessuna
+    // targhetta finisce sopra un compagno, con qualunque modulo. Le linee lontane sono un po' piu' strette e piccole.
     let n = 0, html = '';
-    for (const k of ['GK', 'DEF', 'MID', 'ATT']) {
-      const R = righe[k], passo = PASSO[Math.min(R.length, 6)];
+    const linee = lineeDi(U), ALTO = 35.5, BASSO = 88, passoY = linee.length > 1 ? (BASSO - ALTO) / (linee.length - 1) : 0;
+    linee.forEach((R, j) => {
+      const t = linee.length > 1 ? j / (linee.length - 1) : 0, y = ALTO + passoY * j;
+      // due uomini di fascia da soli (le ali, i quinti) stanno larghi; due centrali stanno vicini
+      const larghi = R.length === 2 && R.every((g) => DI_LATO(g.slot) !== 0);
+      const passo = larghi ? 58 : PASSO[Math.min(R.length, 6)] * (R.length <= 3 ? 0.8 + 0.2 * t : 1);
       R.forEach((g, i) => {
-        const [xx, y, vicino] = puntoCampo(PROFONDO[g.slot] ?? 0.45, 0.5 + (i - (R.length - 1) / 2) * passo), d = 0.9 + n++ * 0.4;
-        const x = Math.min(85, Math.max(15, xx));   // la targhetta col nome non deve uscire dallo schermo
-        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.8 + 0.26 * vicino).toFixed(3)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}</div><span class="inTarghetta ${cognome(g.nome).length > 9 ? 'lungo' : ''}"><i>${g.numero ?? ''}</i><b>${esc(cognome(g.nome))}</b></span></div></div>`;
+        const x = 50 + (i - (R.length - 1) / 2) * passo, d = 0.9 + n++ * 0.4;
+        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.9 + 0.14 * t).toFixed(3)};--passo:${(R.length > 1 ? passo : 40).toFixed(1)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}</div><span class="inTarghetta ${cognome(g.nome).length > 9 ? 'lungo' : ''}"><i>${g.numero ?? ''}</i><b>${esc(cognome(g.nome))}</b></span></div></div>`;
       });
-    }
+    });
     const st = dati.squadre[l].stemma;
-    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><div class="inFumo dietro"><i></i></div>${st ? `<img class="inScudo" src="${esc(st)}" alt="" style="--d:.1s">` : ''}<div class="inFumo davanti"><i></i><i></i></div>`
+    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))};--linee:${Math.max(2, linee.length)}"><div class="inFumo dietro"><i></i></div>${st ? `<img class="inScudo" src="${esc(st)}" alt="" style="--d:.1s">` : ''}<div class="inFumo davanti"><i></i><i></i></div>`
       + `<header><div style="--d:.3s"><b>${esc(dati.squadre[l].nome)}</b><small>Formazione titolare${sq?.modulo ? ` · ${esc(sq.modulo)}` : ''}</small></div></header><div class="inCampo">${CAMPO_INTERO}${html}</div></div>`;
   }
 
