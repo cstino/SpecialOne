@@ -717,7 +717,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const figura = (src) => { const img = new Image(); img.onload = () => mettiArredi(); img.src = src; return img; };
   const sponsor = typeof Image === 'function' ? loghi.map((x) => ({ img: figura(x.src), col: x.col })) : [], stemmaCasa = typeof Image === 'function' && stemmi[0] ? figura(stemmi[0]) : null;
   function mettiArredi() {
-    campo.usaArredi(conArredi && (sponsor.length || stemmaCasa) ? { sponsor, stemma: stemmaCasa } : null);
+    // lo stemma dipinto a centrocampo va solo sul prato disegnato: su uno stadio fotografato il cerchio c'e' gia'
+    const fotografato = !!sfondi[prato - 1];
+    campo.usaArredi(conArredi && !fotografato && (sponsor.length || stemmaCasa) ? { sponsor, stemma: stemmaCasa } : null);
     for (const b of radice.querySelectorAll('[data-arredi]')) b.setAttribute('aria-pressed', String(conArredi));
   }
   mettiArredi();

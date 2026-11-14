@@ -4,7 +4,7 @@
 //
 // La divisa: quella creata dalla squadra (tabella team_divise) se c'e'; altrimenti una di ripiego coi due colori
 // dominanti dello stemma, cosi' ogni squadra ha comunque i suoi colori.
-import { FANTASIE, hex, DIVISE_INIZIALI } from '../lib/divisaDisegno';
+import { FANTASIE, hex, DIVISE_INIZIALI, LOGO_INFO, figuraLogo } from '../lib/divisaDisegno';
 import { media } from '../lib/media';
 
 const S = 720;
@@ -35,7 +35,28 @@ async function coloriDelloStemma(src) {
 export async function creaFigure(squadre) {
   // squadre: [{ stemma, divise? }]. Ritorna { figura(tela, giocatore, lato), colori: [c1 casa, c1 ospite], pronte }
   const basi = {}, maglie = [{}, {}], foto = new Map(), inAttesa = new Map();
-  const pronte = Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/busto${n}.png`)))).then((imgs) => {
+  // stemma e sponsor sul petto, come nel creatore delle divise: stemma da una parte, sponsor tecnico dall'altra,
+  // sponsor principale al centro. Si caricano una volta; un'immagine che non si puo' leggere si salta.
+  const stemmi = await Promise.all(squadre.map((s) => carica(s.stemma)));
+  const loghi = new Map();
+  const logo = (nome) => {
+    if (!nome || !LOGO_INFO[nome]) return Promise.resolve(null);
+    if (!loghi.has(nome)) loghi.set(nome, LOGO_INFO[nome].ext === 'svg'
+      // un logo vettoriale: si legge il testo e gli si da' una misura, come fa il creatore delle divise (senza, Safari non lo disegna)
+      ? fetch(figuraLogo(nome)).then((r) => r.text()).then((t) => carica('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(t.replace('<svg ', '<svg width="256" height="256" ')), false)).catch(() => null)
+      : carica(figuraLogo(nome)));
+    return loghi.get(nome);
+  };
+  // il logo tinto di chiaro o di scuro (quelli a colori restano com'e'), ritagliato sul disegno vero
+  function tinto(img, nome, colore) {
+    const L = LOGO_INFO[nome], c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0, 256, 256);
+    if (!(L.ext === 'png' && L.colori)) { g.globalCompositeOperation = 'source-in'; g.fillStyle = colore; g.fillRect(0, 0, 256, 256); }
+    const p = g.getImageData(0, 0, 256, 256).data; let x0 = 256, y0 = 256, x1 = -1, y1 = -1;
+    for (let y = 0; y < 256; y += 2) for (let x = 0; x < 256; x += 2) if (p[(y * 256 + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { c, x0, y0, w: x1 - x0 + 2, h: y1 - y0 + 2 };
+  }
+  const basiPronte = Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/busto${n}.png`)))).then((imgs) => {
     imgs.forEach((img, k) => { if (!img) return; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, S, S); basi[k + 1] = g.getImageData(0, 0, S, S); });
   });
   const kit = await Promise.all(squadre.map(async (s, l) => {
@@ -47,12 +68,23 @@ export async function creaFigure(squadre) {
   const casa = kit[0].casa, ospite = distanza(kit[1].casa.c1, casa.c1) >= distanza(kit[1].trasferta.c1, casa.c1) ? kit[1].casa : kit[1].trasferta;
   const scelte = [{ campo: casa, porta: kit[0].portiere }, { campo: ospite, porta: { ...kit[1].portiere, c1: distanza(kit[1].portiere.c1, kit[0].portiere.c1) < 60 ? '#ff7a1a' : kit[1].portiere.c1 } }];
 
+  const pronti = new Map();
+  const loghiPronti = Promise.all([...new Set(scelte.flatMap((x) => [x.campo.principale, x.campo.tecnico, x.porta.principale, x.porta.tecnico]))].map((n) => logo(n).then((img) => { if (img) pronti.set(n, img); })));
+  const pronte = Promise.all([basiPronte, loghiPronti]);
   // la maglia: la fantasia coi colori della squadra, stesa sul busto (le sue luci e le sue pieghe)
-  function componi(d) {
+  function componi(d, l) {
     const base = basi[d.colletto] ?? basi[1]; if (!base) return null;
     const f = document.createElement('canvas'); f.width = f.height = S; const g = f.getContext('2d', { willReadFrequently: true });
     const fant = FANTASIE.find((x) => x.id === d.fantasia && !x.tex) ?? FANTASIE[0];
     g.save(); fant.f(g, d.c1, d.c2); g.restore();
+    try {
+      // chiaro o scuro lo decide il tessuto sotto
+      const sotto = (x, y) => { const q = g.getImageData(x - 12, y - 12, 24, 24).data; let t = 0; for (let i = 0; i < q.length; i += 4) t += 0.3 * q[i] + 0.59 * q[i + 1] + 0.11 * q[i + 2]; return t / (q.length / 4) / 255; };
+      const metti = (nome, x, y, maxL, maxA) => { const img = pronti.get(nome); if (!img) return; const t = tinto(img, nome, sotto(x, y) > 0.56 ? '#14121c' : '#ffffff'); if (!t) return; const k = Math.min(maxL / t.w, maxA / t.h); g.drawImage(t.c, t.x0, t.y0, t.w, t.h, x - t.w * k / 2, y - t.h * k / 2, t.w * k, t.h * k); };
+      const xs = d.stemma === 'destra' ? 446 : 274, xt = d.stemma === 'destra' ? 274 : 446, st = stemmi[l];
+      if (st) { const k = 66 / Math.max(st.width, st.height); g.drawImage(st, xs - st.width * k / 2, 176 - st.height * k / 2, st.width * k, st.height * k); }
+      metti(d.tecnico, xt, 176, 58, 42); metti(d.principale, 360, 318, 200, 104);
+    } catch { /* un'immagine arrivata senza permesso di lettura: la maglia resta senza scritte */ }
     const p = g.getImageData(0, 0, S, S), q = p.data, b = base.data, s2 = hex(d.c2), s3 = hex(d.c3), man = fant.maniche;
     for (let i = 0; i < q.length; i += 4) {
       const a = b[i + 3]; if (!a) { q[i + 3] = 0; continue; }
@@ -64,7 +96,7 @@ export async function creaFigure(squadre) {
     }
     g.putImageData(p, 0, 0); return f;
   }
-  const maglia = (l, gk) => (maglie[l][gk ? 'porta' : 'campo'] ??= componi(scelte[l][gk ? 'porta' : 'campo']));
+  const maglia = (l, gk) => (maglie[l][gk ? 'porta' : 'campo'] ??= componi(scelte[l][gk ? 'porta' : 'campo'], l));
 
   // stesse misure del prototipo approvato: tela 300x300, maglia al 40%, testa a scala unica col mento subito sopra il colletto
   function disegna(tela, g, l) {

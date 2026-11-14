@@ -20,7 +20,7 @@ let chiamate = 0;
 // l'intro (?fra=45 per vederla tutta): la presentazione come la manda il server, i dati come li prepara l'app
 const presentazione = { squadre: dati.squadre.map((s) => ({ modulo: s.modulo ?? null, undici: s.titolari.map((t, k) => ({ id: t.id, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: k + 1, foto: null })) })) };
 const finta = (i) => [0, 1, 2, 3, 4, 5, 6].map((k) => ({ id: k === 2 ? i : 100 + k + i * 10, nome: k === 2 ? dati.squadre[i].nome : `Squadra ${k + 1}`, sigla: k === 2 ? dati.squadre[i].sigla : `SQ${k + 1}`, stemma: k === 2 ? dati.stemmi[i] : null, posizione: k + 3 + i * 4, punti: 30 - k * 3 - i * 5, giocate: 12 }));
-const intro = { squadre: dati.squadre.map((s, i) => ({ nome: s.nome, sigla: s.sigla, stemma: dati.stemmi[i] })), titolo: 'Giornata 13', sotto: 'Serie F', stadio: { nome: 'Stadio delle prove' },
+const intro = { marchio: dati.stemmi[0], conferenze: par.get('conf') ? [{ nome: 'Eastern Conference', logo: dati.stemmi[0] }, { nome: 'Western Conference', logo: dati.stemmi[1] }] : [null, null], squadre: dati.squadre.map((s, i) => ({ nome: s.nome, sigla: s.sigla, stemma: dati.stemmi[i] })), titolo: 'Giornata 13', sotto: 'Serie F', stadio: { nome: 'Stadio delle prove' },
   classifiche: [finta(0), finta(1)], idSquadre: [0, 1], foto: () => '' };
 // frasi e arbitro, come sul server (partita-live, azione 'frase'); ?avversario=N: l'altro allenatore dice una frase ogni N secondi
 const frasiDette = [], arbitro = [null, null];

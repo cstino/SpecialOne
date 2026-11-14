@@ -307,7 +307,8 @@ export function creaCampo(canvas, info = {}) {
     ctx.fillStyle = alone; ctx.beginPath(); ctx.arc(bx, by, C.s * 17, 0, GIRO); ctx.fill();
 
     // ---- la linea del fuorigioco, solo nelle occasioni ----
-    if (azione && !sc.fermo) riga(sc.linea, 'rgba(255,255,255,0.30)', [5, 6], 1.2);
+    // (non sugli stadi fotografati: sopra un'immagine vera sembra una riga del campo venuta male)
+    if (azione && !sc.fermo && !sfondo) riga(sc.linea, 'rgba(255,255,255,0.30)', [5, 6], 1.2);
     if (fuorigioco) {
       fuorigioco.vita += dt;
       const f = 1 - fuorigioco.vita / 1.4;

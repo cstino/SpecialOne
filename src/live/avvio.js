@@ -12,6 +12,7 @@ import { avviaDiretta } from '../../campo-live/diretta.js';
 import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaFigure } from './figure.js';
 import { stadioDi } from './stadi.js';
+import { LOGO_CONFERENZA_EMBLEMA, NOME_CONFERENZA } from '../lib/conferenze';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
 
 const radice = document.getElementById('diretta');
@@ -67,7 +68,10 @@ async function avvia() {
   const acceso = (c) => { const [r, g, b] = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), luce = (0.3 * r + 0.59 * g + 0.11 * b) / 255, t = luce < 0.42 ? 0.42 - luce + 0.2 : 0;
     return '#' + [r, g, b].map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join(''); };
   const colori = figure.colori.map(acceso);
+  // la conference di ogni squadra (solo nelle leghe che le hanno): il suo logo va nella fascia del marchio e in classifica
+  const conferenzaDi = (teamId) => { const k = (righe ?? []).find((r) => r.team_id === teamId)?.conferenza; return k && NOME_CONFERENZA[k] ? { nome: NOME_CONFERENZA[k], logo: LOGO_CONFERENZA_EMBLEMA[k] } : null; };
   const intro = {
+    marchio: '/specialone-mark.svg', conferenze: [conferenzaDi(fx.home_team_id), conferenzaDi(fx.away_team_id)],
     figura: (tela, g, l) => figure.figura(tela, g, l, g.foto ? urlFotoGiocatore(g.foto) : null),
     squadre: due.map((t, i) => ({ nome: t.nome, sigla: siglaDi(t), stemma: stemmi[i], colore: colori[i] })),
     titolo: fx.bracket_tie_id ? 'Playoff' : `Giornata ${fx.giornata}`, sotto: lega?.nome ?? '',
