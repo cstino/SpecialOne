@@ -20,7 +20,7 @@ type Stato = {
   regole: { livello_stadio: Record<Rarita, number> }
   palloni: Pallone[]; oggetti: Oggetto[]; equip: { stadio: string | null; canzone: string | null } | null
   cimeli?: Cimelio[]; doppioni?: Partial<Record<Rarita, number>>
-  coppe?: Array<{ tipo: 'titolo' | 'regular' | 'draft'; stagione: number; conferenza: string | null }>
+  coppe?: Array<{ tipo: 'titolo' | 'regular'; stagione: number; conferenza: string | null }>
 }
 type Premio = { tipo: 'monete' | 'bustine' | 'oggetto' | 'cimelio' | 'doppione'; fascia: Rarita; monete?: number; bustine?: number; oggetto?: Oggetto; cimelio?: Cimelio; doppione?: boolean; dollarone?: number }
 
@@ -33,9 +33,10 @@ const TIPO: Record<Oggetto['tipo'], string> = { stadio: 'Stadio', canzone: 'Canz
 const TIPI: Oggetto['tipo'][] = ['stadio', 'fantasia', 'sponsor', 'canzone', 'frase']
 const ORIGINE: Record<string, string> = { partita: 'vinto in partita', shop: 'comprato', sponsor: 'dallo sponsor', traguardo: 'da un traguardo', regalo: 'regalo', doppioni: 'dai doppioni bruciati' }
 const CIMELIO: Record<Cimelio['tipo'], string> = { gagliardetto: 'Gagliardetto', spilla: 'Spilla', sciarpa: 'Sciarpa', biglietto: 'Biglietto della partita' }
-// Le coppe non escono dai PallOni: le ha solo chi le vince. Oro il titolo, argento la regular season, bronzo il Draft Playoff.
-const COPPA: Record<'titolo' | 'regular' | 'draft', { nome: string; colore: string }> = {
-  titolo: { nome: 'Campione', colore: '#ffcf5a' }, regular: { nome: 'Regular season', colore: '#d9dbe3' }, draft: { nome: 'Draft Playoff', colore: '#d08a4e' },
+// Le coppe non escono dai PallOni: le ha solo chi le vince. Oro il titolo, argento la regular season. I Draft Playoff
+// non danno un trofeo (deciso il 14/11).
+const COPPA: Record<'titolo' | 'regular', { nome: string; colore: string }> = {
+  titolo: { nome: 'Campione', colore: '#ffcf5a' }, regular: { nome: 'Regular season', colore: '#d9dbe3' },
 }
 const CONFERENZA: Record<string, string> = { est: 'Eastern Conference', ovest: 'Western Conference' }
 const PER_PALLONE = 5   // doppioni della stessa rarita' da bruciare per un PallOne
