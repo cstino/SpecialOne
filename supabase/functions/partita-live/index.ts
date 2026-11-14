@@ -196,7 +196,7 @@ const LINEA: Record<string, number> = { bassa: -1, media: 0, alta: 1 }
 
 type Riga = Record<string, unknown>
 type Formazione = { team_id: number; modulo: string; titolari: number[]; panchina: number[]; tribuna: number[] | null; disposizione: string[] | null; ruoli: (string | null)[] | null; compiti: (string | null)[] | null; linea_difensiva: string | null }
-type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null }
+type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null; eta?: number | null; condizione?: number | null }
 
 // il seme della partita: fisso per partita e versione, cosi' la stessa partita si rigioca identica
 const semeDi = (fixtureId: number, versione: number) => (fixtureId * 7919 + versione * 104729) % 2147483647
@@ -283,7 +283,7 @@ export default {
         db.from('teams').select('id, nome, sigla').in('id', idSquadre),
         db.from('lineups').select(CAMPI).eq('league_id', leagueId).eq('giornata', giornata).in('team_id', idSquadre),
         db.from('lineups').select(CAMPI).eq('league_id', leagueId).lt('giornata', giornata).in('team_id', idSquadre).order('automatica', { ascending: true }).order('giornata', { ascending: false }),
-        db.from('player_instances').select('id, team_id, player_id, overall_corrente, posizioni_override, infortunato_fino_a, squalificato_fino_a, numero_maglia').eq('league_id', leagueId).in('team_id', idSquadre).is('prestito_id', null),
+        db.from('player_instances').select('id, team_id, player_id, overall_corrente, eta_corrente, condizione, posizioni_override, infortunato_fino_a, squalificato_fino_a, numero_maglia').eq('league_id', leagueId).in('team_id', idSquadre).is('prestito_id', null),
       ])
       if (e2) throw e2; if (e2b) throw e2b; if (e3) throw e3
       const perSquadra = new Map<number, Formazione>()
@@ -301,7 +301,7 @@ export default {
       for (const i of istanze ?? []) {
         const p = perAnagrafe.get(i.player_id), a = perAttributi.get(i.id)
         if (!p || !a) continue
-        const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, altezza: (p.altezza as number | null) ?? null, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
+        const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, altezza: (p.altezza as number | null) ?? null, eta: (i.eta_corrente as number | null) ?? null, condizione: (i.condizione as number | null) ?? null, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
         rose.set(i.team_id, [...(rose.get(i.team_id) ?? []), g])
         if (p.foto_url) fotoDi.set(i.id, p.foto_url as string)
         if (i.numero_maglia != null) magliaDi.set(i.id, i.numero_maglia as number)

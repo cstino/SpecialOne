@@ -12,7 +12,7 @@
 //  (tools/validazione/prova-motore-live.mjs) e con l'ok del committente.
 // ============================================================
 
-import { rnd } from './rng.js';
+import { rnd, rndInf } from './rng.js';
 import { CAMPO, GEO, clamp, inSquadra, inCampo, posizione, forma, insegue } from './campo.js';
 import { bonusRuolo, energiaCompito } from './ruoli.js';
 
@@ -117,6 +117,13 @@ export const CFG = {
   ALTEZZA_RIF: 182,          // l'altezza di un giocatore qualunque, in centimetri
   PESO_ALTEZZA: 0.3,         // punti in piu' nei colpi di testa e nei duelli aerei per ogni centimetro sopra (o sotto)
 
+  // --- infortuni (14/11/2026): dentro la partita, e dipendono da come si gioca ---
+  INFORTUNI: true,
+  INF_BASE: 0.028,           // probabilita' per giocatore in una partita intera, fresco e riposato (il motore di oggi ha 0,025: il resto arriva dai falli)
+  INF_FATICA: 3.2,           // chi e' stanco rischia di piu': 0,4 volte da fresco, 1 volta alla stanchezza media di una partita (0,19), 2,6 volte da sfinito
+  INF_FALLO: 0.004,          // a ogni fallo subito, la probabilita' che chi lo subisce si faccia male
+  INF_SOSTA: 45,             // secondi di gioco fermo per soccorrerlo e cambiarlo
+
   // --- stanchezza ---
   PESO_FATICA: 7,            // punti persi a fatica piena
   FATICA_PRESSING: 0.22,     // il pressing alto stanca di piu', quello basso di meno
@@ -185,11 +192,12 @@ export const PIANI = {
 //    fatica           quanto ci si stanca                 fg         quanti fuorigioco in piu'
 //    buco             punti di scatto regalati alla punta quando la trappola non scatta
 //    pressa           punti in piu' contro i passaggi avversari
-const DIFESA_BASE = { linea: 0, pressing: 0, fallo: 1, contrasto: 0, pressa: 0, fatica: 1, fg: 1, buco: 0 };
+//    duro             quanto fanno male i falli a chi li subisce
+const DIFESA_BASE = { linea: 0, pressing: 0, fallo: 1, contrasto: 0, pressa: 0, fatica: 1, fg: 1, buco: 0, duro: 1 };
 export const DIFESE = {
   equilibrato: { ...DIFESA_BASE },
-  attendista: { ...DIFESA_BASE, linea: -1, pressing: -1, fallo: 0.75 },
-  aggressivo: { ...DIFESA_BASE, pressing: 1, fallo: 1.35, contrasto: 6, pressa: 2, fatica: 1.06 },
+  attendista: { ...DIFESA_BASE, linea: -1, pressing: -1, fallo: 0.75, duro: 0.8 },
+  aggressivo: { ...DIFESA_BASE, pressing: 1, fallo: 1.35, contrasto: 6, pressa: 2, fatica: 1.06, duro: 1.5 },
   fuorigioco: { ...DIFESA_BASE, linea: 1, fg: 1.3, buco: 26 },
 };
 
@@ -230,6 +238,49 @@ export function tempo(p, dt, fermo) {
     const k = dt * (1 + CFG.FATICA_PRESSING * sq.tattica.pressing);
     for (const g of sq.inCampo) g.fatica = Math.min(1, g.fatica + g.rateFatica * k);
   }
+  // Infortuni da sforzo: piu' si e' stanchi piu' si rischia, quindi contano il pressing, lo stile di difesa, il compito
+  // e i minuti nelle gambe. Un sorteggio per squadra a ogni passo; chi si fa male lo decide il rischio di ciascuno.
+  if (!fermo && CFG.INFORTUNI && !p.infAttesa) {
+    for (let lato = 0; lato < 2; lato++) {
+      const sq = p.sq[lato];
+      let tot = 0;
+      for (const g of sq.inCampo) tot += rischioInfortunio(g);
+      const r = rndInf(p);
+      if (r >= tot * dt / CFG.SEC_TEMPO / 2) continue;
+      let x = rndInf(p) * tot;
+      for (const g of sq.inCampo) { x -= rischioInfortunio(g); if (x <= 0) { p.infAttesa = { lato, id: g.id }; break; } }
+      break;
+    }
+  }
+}
+
+// Il rischio di un giocatore su una partita intera: eta', condizione con cui e' arrivato, ruolo e stanchezza di adesso
+export function rischioInfortunio(g) {
+  const eta = g.eta == null ? 1 : g.eta >= 33 ? 1.5 : g.eta >= 30 ? 1.25 : g.eta <= 21 ? 0.9 : 1;
+  return CFG.INF_BASE * (0.4 + CFG.INF_FATICA * g.fatica) * (g.rep === 'GK' ? 0.5 : 1) * eta * (1 + (100 - (g.cond ?? 100)) / 50);
+}
+
+// Un giocatore si e' fatto male: gioco fermo, entra il migliore in panchina del suo reparto. Senza cambi o senza
+// riserve la squadra resta con un uomo in meno. Non conta come finestra. Ritorna chi e' entrato (o null).
+export function infortunio(p) {
+  const { lato, id, contatto } = p.infAttesa; p.infAttesa = null;
+  const sq = p.sq[lato], g = sq.inCampo.find((x) => x.id === id);
+  if (!g) return null;
+  g.infortunato = true;
+  ev(p, 'infortunio', lato, g, contatto ? { contatto: 1 } : {});
+  tempo(p, CFG.INF_SOSTA, true);
+  let entra = null, vBest = -1e9;
+  for (const r of sq.panchina) {
+    if ((g.rep === 'GK') !== (r.repNaturale === 'GK')) continue;
+    const v = r.ovr + (r.repNaturale === g.rep ? 6 : 0) + (r.posizioni?.includes(g.slot) ? 3 : 0);
+    if (v > vBest) { vBest = v; entra = r; }
+  }
+  if (entra && cambio(p, lato, g.id, entra.id)) return entra;
+  const i = sq.inCampo.indexOf(g);
+  g.uscito = p.t;
+  sq.inCampo.splice(i, 1); sq.usciti.push(g);
+  if (p.poss === lato && p.port >= i && p.port > 0) p.port--;
+  return null;
 }
 
 // ------------------------------------------------------------

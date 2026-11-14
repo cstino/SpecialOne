@@ -3,7 +3,7 @@
 //  Tiri, gol, cross, falli e cartellini, calci piazzati, riprese del gioco.
 // ============================================================
 
-import { rnd, tra, scegliPesato } from './rng.js';
+import { rnd, rndInf, tra, scegliPesato } from './rng.js';
 import { CAMPO, clamp, inCampo, inSquadra } from './campo.js';
 import { CFG, voto, duello, ev, xy, r1, tempo, cambiaPossesso, portiere, piuVicino, espelli } from './base.js';
 import { giocoFermo } from './pilota.js';
@@ -209,6 +209,9 @@ export function fallo(p, autore, vittima, u, v) {
     ev(p, 'giallo', 1 - L, autore);
     if (autore.gialli >= 2) { ev(p, 'rosso', 1 - L, autore, { doppio: 1 }); espelli(p, 1 - L, autore); }
   }
+
+  // infortunio da contatto: i falli fanno male, e quelli di chi difende duro di piu'
+  if (CFG.INFORTUNI && !p.infAttesa && rndInf(p) < CFG.INF_FALLO * D.difesa.duro * (0.6 + (autore.a.mentality_aggression ?? 60) / 160)) p.infAttesa = { lato: L, id: vittima.id, contatto: 1 };
 
   p.palla = inCampo(L, u, v);
   p.port = Math.max(0, A.inCampo.indexOf(vittima));

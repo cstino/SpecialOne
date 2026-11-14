@@ -17,7 +17,7 @@
 
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
-import { CFG, PIANI, DIFESE, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
+import { CFG, PIANI, DIFESE, infortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
@@ -39,7 +39,7 @@ function giocatore(g, slot, base) {
   const rateBase = (clamp(1.25 - (g.a.stamina ?? 65) / 100, 0.3, 0.9) / 5400) * (repNaturale === 'GK' ? 0.25 : 1);
   return {
     id: g.id, nome: g.nome, ovr: g.ovr, posizioni: g.posizioni ?? [], repNaturale,
-    slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a, alt: g.altezza ?? null,
+    slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a, alt: g.altezza ?? null, eta: g.eta ?? null, cond: g.condizione ?? 100,
     ruolo: null, compito: null, su: 0, bonus: 0,
     fatica: 0, gialli: 0, entrato: slot ? 0 : null,
     rateBase, rateFatica: rateBase,
@@ -76,7 +76,7 @@ function preparaSquadra(s) {
 
 export function creaPartita(casa, ospite, opt = {}) {
   const p = {
-    v: 1, seme: (opt.seme ?? 1) | 0, campoNeutro: !!opt.campoNeutro,
+    v: 1, seme: (opt.seme ?? 1) | 0, semeInf: ((opt.seme ?? 1) ^ 0x5bd1e995) | 0, infAttesa: null, campoNeutro: !!opt.campoNeutro,
     sq: [preparaSquadra(casa), preparaSquadra(ospite)],
     t: 0, tm: 1, s: 0, rec: [0, 0], primo: 0,
     liv: 0, poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,
@@ -409,6 +409,7 @@ function passo(p) {
     const u = p.poss === 0 ? p.palla[0] : CAMPO.L - p.palla[0];
     if (p.fermo || u < 70 || p.s >= limite + 40) return fineTempo(p);
   }
+  if (p.infAttesa) infortunio(p);
   applicaTattiche(p);
   if (p.fermo) return ripresa(p);
   return azione(p);
@@ -440,7 +441,7 @@ export function riepilogo(p) {
       nome: sq.nome, sigla: sq.sigla, ...sq.stat, possesso: p.possSec[i] / tot, cambi: sq.cambi,
       giocatori: [...sq.inCampo, ...sq.usciti].map((g) => ({
         id: g.id, nome: g.nome, slot: g.slot, minuti: Math.round(((g.uscito ?? p.t) - g.entrato) / 60),
-        fatica: Math.round(g.fatica * 100), gialli: g.gialli, espulso: !!g.espulso, ...g.st,
+        fatica: Math.round(g.fatica * 100), gialli: g.gialli, espulso: !!g.espulso, infortunato: !!g.infortunato, ...g.st,
       })),
     })),
   };

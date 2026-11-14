@@ -17,6 +17,15 @@ export function rnd(p) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+// Un secondo flusso, solo per gli infortuni: cosi' finche' nessuno si fa male la partita resta identica, azione per
+// azione, a quella senza infortuni (stesso seme = stessa partita).
+export function rndInf(p) {
+  let t = (p.semeInf = (p.semeInf + 0x6D2B79F5) | 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 export const tra = (p, a, b) => a + rnd(p) * (b - a);
 
 export function scegliPesato(p, pesi) {
