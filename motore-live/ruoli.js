@@ -38,6 +38,7 @@ import { REP, clamp } from './campo.js';
 //   IDONEITA                     punti su ogni gesto per chi sa fare del tutto il suo ruolo: il valore e' quello del gioco
 export const RC = {
   AVANTI_PALLA: 5, AVANTI_SENZA: 2, DENTRO_FASCIA: 8, DENTRO_CENTRO: 5, IDONEITA: VALORE_IDONEITA,
+  ARRETRA_ATT: 0.2, // quanta parte del suo arretramento fa davvero una punta che viene incontro (punta di manovra). A 1 era una scelta morta: -4,6 punti su 38 (nessuno prende il suo posto in area)
   COMPITI: {
     DEF: { difesa: [-3, 0, 0], attacco: [6, 0, 0] },       // Bloccato, Si sgancia
     MID: { difesa: [-4, -2, 0], attacco: [6, 0, 0] },      // In copertura, Si inserisce
@@ -57,7 +58,7 @@ export function postoConRuolo(base, slot, ruolo, compito) {
   const rep = REP[slot];
   const r = RUOLI[ruoloValido(slot, ruolo)] ?? null;
   const c = RC.COMPITI[rep]?.[compito] ?? null;
-  const avanti = r?.avanti ?? 0, dentro = r?.dentro ?? 0;
+  const grezzo = r?.avanti ?? 0, avanti = rep === 'ATT' && grezzo < 0 ? grezzo * RC.ARRETRA_ATT : grezzo, dentro = r?.dentro ?? 0;
   if (!avanti && !dentro && !c) return { base, su: 0 };
   const su = avanti * RC.AVANTI_PALLA + (c?.[0] ?? 0);
   const senza = (rep === 'DEF' ? 0 : avanti * RC.AVANTI_SENZA) + (c?.[1] ?? 0);
