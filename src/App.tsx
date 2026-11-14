@@ -30,6 +30,7 @@ import { Formazione } from './components/Formazione'
 import { Help } from './components/Help'
 import { Rosa } from './components/Rosa'
 import { Matches } from './components/Matches'
+import { PaginaPartitaLive } from './components/PartitaLive'
 import { MatchDetail } from './components/MatchDetail'
 import { MatchReveal } from './components/MatchReveal'
 import { Mercato } from './components/Mercato'
@@ -566,6 +567,7 @@ export default function App() {
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />
       : gameView === 'pubblico' ? <PaginaPubblico membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'sponsor' ? <PaginaSponsor membership={active} onNavigate={navigateGame} />
+      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} />
       : gameView === 'admin' ? <Admin membership={active} onNavigate={navigateGame} />
       : gameView === 'help' ? <Help membership={active} onNavigate={navigateGame} />
       : gameView === 'finanza' ? <Finanza membership={active} onNavigate={navigateGame} />

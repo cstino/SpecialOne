@@ -5,7 +5,7 @@ import { Icona as IconaTonda } from './Icona'
 import { supabase } from '../lib/supabase'
 import { EVENTO_MENU_MOBILE } from './VisitaGuidata'
 
-export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'quizzone' | 'sponsor'
+export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'quizzone' | 'sponsor' | 'live'
 type GameNavProps = { league: League; active: GameView; onNavigate?: (view: GameView) => void }
 
 // Icone disegnate a mano: i glifi Unicode di prima (▦ ♜ ♙ ◆ ◉ ≡) venivano resi dal
@@ -217,7 +217,11 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     { view: 'casinone', label: 'CasinOne' },
     ...(quizAttivo ? [{ view: 'quizzone' as GameView, label: 'QuizOne' }] : []),
   ] }
-  const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : [] }
+  // Partita live (Season 4): in prova, solo dove la lega l'ha accesa (leagues.partita_live).
+  const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: [
+    ...(albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : []),
+    ...(league.partita_live && league.stato === 'stagione' ? [{ view: 'live' as GameView, label: 'Partita live' }] : []),
+  ] }
   const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]
     : conAdmin

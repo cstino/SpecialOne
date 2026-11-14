@@ -4,6 +4,8 @@ export type League = {
   tattiche_attive?: boolean
   // Conferenze stampa post partita (prova in LegaBot).
   conferenze_stampa?: boolean
+  // Season 4: il server gioca anche la partita azione per azione e la si puo' guardare in diretta (in prova)
+  partita_live?: boolean
   // Lo stadio (Season 3): quarto ramo delle risorse, acceso da quando parte la nuova stagione della lega.
   stadio_attivo?: boolean
   // Contratti pluriennali con opzione +1 (diario Season 3 §12): attivi da questa stagione della lega in poi.
