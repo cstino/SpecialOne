@@ -37,7 +37,7 @@ export function risultatoUfficiale(p) {
   for (const e of p.eventi) {
     const lato = LATO[e.l], b = e.tm ? bloccoDi(e) : 1;
     if (e.tipo === 'rigore') fermo = { tipo: 'rigore', t: e.t, l: e.l, chi: e.g };
-    else if (e.tipo === 'punizione') fermo = { tipo: 'punizione_corta', t: e.t, l: e.l, chi: e.g };
+    else if (e.tipo === 'tiro' && e.pz) fermo = { tipo: 'punizione_corta', t: e.t, l: e.l, chi: e.g };
     else if (e.tipo === 'angolo') fermo = { tipo: (e.da?.[1] ?? 0) < 34 ? 'angolo_sx' : 'angolo_dx', t: e.t, l: e.l, chi: e.g };
     else if (e.tipo === 'punizione_cross') fermo = { tipo: 'punizione_lunga', t: e.t, l: e.l, chi: e.g };
     else if (e.tipo === 'gol') {
@@ -112,5 +112,50 @@ export function dopoPartita(p) {
     }
     for (const g of sq.panchina) out.set(g.id, { lato: LATO[i], giocato: false, consumo: 0, giornateFuori: 0 });
   }
+  return out;
+}
+
+// ------------------------------------------------------------
+//  La cronaca, nella forma in cui la partita ufficiale la salva (matches.blocchi): gol, tiri, cartellini, cambi e
+//  infortuni, con i minuti veri della live. teamId = [id squadra di casa, id squadra ospite].
+// ------------------------------------------------------------
+export function cronacaUfficiale(p, teamId) {
+  const out = [];
+  const base = (e, tipo) => ({ tipo, minuto: minutoDi(e), blocco: bloccoDi(e), lato: LATO[e.l], team_id: teamId[e.l] });
+  let fermo = null, infortunio = null;
+  for (const e of p.eventi) {
+    if (e.tipo === 'rigore') {
+      fermo = { tipo: 'rigore', t: e.t, l: e.l, chi: e.g };
+      // il rigore sbagliato e' un tiro come gli altri
+      if (e.esito === 'parata') out.push({ ...base(e, 'tiro_parato'), giocatore: e.g, rigore: true });
+      else if (e.esito === 'fuori') out.push({ ...base(e, 'tiro_fuori'), giocatore: e.g, rigore: true });
+    }
+    else if (e.tipo === 'tiro' && e.pz) fermo = { tipo: 'punizione_corta', t: e.t, l: e.l, chi: e.g };
+    else if (e.tipo === 'angolo') fermo = { tipo: (e.da?.[1] ?? 0) < 34 ? 'angolo_sx' : 'angolo_dx', t: e.t, l: e.l, chi: e.g };
+    else if (e.tipo === 'punizione_cross') fermo = { tipo: 'punizione_lunga', t: e.t, l: e.l, chi: e.g };
+    if (e.tipo === 'tiro') {
+      if (e.esito === 'parata') out.push({ ...base(e, 'tiro_parato'), giocatore: e.g });
+      else if (e.esito !== 'gol') out.push({ ...base(e, 'tiro_fuori'), giocatore: e.g });
+    }
+    else if (e.tipo === 'gol') {
+      const g = { ...base(e, 'gol'), marcatore: e.g, assist: e.assist ?? null };
+      if (fermo && fermo.l === e.l && e.t - fermo.t < 8) {
+        g.piazzato = fermo.tipo;
+        if ((fermo.tipo.startsWith('angolo') || fermo.tipo === 'punizione_lunga') && fermo.chi != null && fermo.chi !== e.g) g.assist = fermo.chi;
+      }
+      out.push(g); fermo = null;
+    }
+    else if (e.tipo === 'giallo') out.push({ ...base(e, 'cartellino'), colore: 'giallo', giocatore: e.g });
+    else if (e.tipo === 'rosso') {
+      if (e.doppio) { const u = out.findLast((c) => c.tipo === 'cartellino' && c.giocatore === e.g && c.colore === 'giallo'); if (u) u.colore = 'doppio_giallo'; }
+      else out.push({ ...base(e, 'cartellino'), colore: 'rosso_diretto', giocatore: e.g });
+    }
+    else if (e.tipo === 'infortunio') { infortunio = { ...base(e, 'infortunio'), esce: e.g, entra: null, t: e.t }; out.push(infortunio); }
+    else if (e.tipo === 'cambio') {
+      if (infortunio && infortunio.esce === e.g2 && e.t - infortunio.t < 90) infortunio.entra = e.g;
+      else out.push({ ...base(e, 'sostituzione'), esce: e.g2, entra: e.g });
+    }
+  }
+  for (const x of out) delete x.t;
   return out;
 }

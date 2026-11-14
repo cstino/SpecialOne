@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { creaPartita, avanza, CFG } from '../../motore-live/motore.js';
 if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));
-import { risultatoUfficiale } from '../../motore-live/ufficiale.js';
+import { risultatoUfficiale, cronacaUfficiale, dopoPartita } from '../../motore-live/ufficiale.js';
 import { MODULI } from '../../engine/config.js';
 const N = Number(process.env.N || 10);
 const d = JSON.parse(readFileSync(new URL('./rose-serie-f.json', import.meta.url)));
@@ -32,6 +32,15 @@ for (const x of d) for (let k = 1; k <= N; k++) {
     const tiri = [...r.perGiocatore[lato].tiri.values()].reduce((a, b) => a + b, 0);
     if (tiri !== (lato === 'casa' ? r.statsCasa : r.statsOspite).tiri) err('tiri dei giocatori diversi da quelli di squadra');
   }
+  // la cronaca con i minuti veri: stessi gol, stessi tiri, minuti e blocchi dentro i novanta
+  const C = cronacaUfficiale(p, [1, 2]);
+  if (C.filter((e) => e.tipo === 'gol' && e.lato === 'casa').length !== r.golC || C.filter((e) => e.tipo === 'gol' && e.lato === 'ospite').length !== r.golO) err('gol della cronaca diversi dal risultato');
+  if (C.some((e) => e.minuto < 1 || e.minuto > 90 || e.blocco < 1 || e.blocco > 6)) err('minuto o blocco della cronaca fuori dai novanta');
+  if (C.filter((e) => e.tipo.startsWith('tiro') || e.tipo === 'gol').length !== r.statsCasa.tiri + r.statsOspite.tiri) err('tiri della cronaca diversi dalle statistiche');
+  if (C.filter((e) => e.tipo === 'infortunio').length !== r.infortuniInPartita.length) err('infortuni della cronaca diversi');
+  const D = dopoPartita(p);
+  for (const [, x] of D) if (x.consumo < 0 || x.consumo > 75 || (x.giornateFuori && (x.giornateFuori < 1 || x.giornateFuori > 15))) err('dopo partita fuori misura');
+  if ([...D.values()].filter((x) => x.giornateFuori > 0).length !== r.infortuniInPartita.length) err('infortunati del dopo partita diversi');
   gol += r.golC + r.golO; piaz += r.piazzatiInPartita.length; inf += r.infortuniInPartita.length; cambi += r.cambiInPartita.length;
   assist += r.golMinuti.filter((g) => g.assist).length;
   for (const q of r.piazzatiInPartita) tipi[q.tipo] = (tipi[q.tipo] ?? 0) + 1;
