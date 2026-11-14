@@ -34,6 +34,8 @@ const siglaDi = (t) => t.sigla || t.nome.replace(/[^A-Za-zÀ-ÿ]/g, '').slice(0,
 
 async function avvia() {
   const fixtureId = Number(new URLSearchParams(location.search).get('fixture'));
+  // ?rivedi=1: la partita e' finita e la si riguarda dall'intro (vedi chiediReplay piu' sotto)
+  const rivedi = new URLSearchParams(location.search).get('rivedi') === '1';
   if (!Number.isInteger(fixtureId) || fixtureId <= 0) return messaggio('Partita non trovata', 'Manca il numero della partita.');
   const { data: sessione } = await supabase.auth.getSession();
   if (!sessione.session) return messaggio('Devi entrare nell’app', 'Apri SpecialOne, accedi e riprova.');
@@ -95,6 +97,25 @@ async function avvia() {
     return data;
   }
 
+  // Il replay. La partita finita si scarica una volta sola, intera; poi la pagina se la rimanda da se', con un orologio
+  // suo che parte 43 secondi prima del calcio d'inizio: cosi' l'intro e la partita scorrono come in diretta. Le risposte
+  // hanno la stessa forma di quelle del database (public.partita_live_guarda), quindi il resto non cambia.
+  let reg = null, via = 0;
+  const secondiReplay = () => (Date.now() - via) / 1000;
+  async function chiediReplay(daTm, daK) {
+    if (!reg) {
+      const x = await chiedi(0, 0);
+      if (x?.stato !== 'finita') return x;   // non e' finita: si guarda la diretta vera
+      reg = x; via = Date.now() + 43000;
+    }
+    const T = reg.tempi, s = secondiReplay();
+    const base = { inizio: new Date(via).toISOString(), ora: new Date().toISOString(), tempi: T };
+    if (s < -T.orizzonte) return { ...base, stato: 'attesa', intro: 40, presentazione: reg.presentazione ?? null };
+    return { ...base, stato: s >= 2 * T.tempo + T.intervallo ? 'finita' : 'in_corso', versione: reg.versione, giocatori: reg.giocatori, squadre: reg.squadre,
+      lato: null, frasi: [], arbitro: null,
+      pezzi: reg.pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && z.tm * (T.tempo + T.intervallo) + z.k * T.pezzo <= s + T.orizzonte) };
+  }
+
   // Gli ordini e la fotografia della partita passano dalla funzione partita-live, col gettone di chi guarda.
   async function funzione(corpo) {
     const { data, error } = await supabase.functions.invoke('partita-live', { body: { ...corpo, fixture_id: fixtureId } });
@@ -105,19 +126,22 @@ async function avvia() {
   // da che parte sta chi guarda (null: la partita non e' sua, niente ordini)
   const { data: io } = await supabase.auth.getUser();
   const { data: mie } = await supabase.from('teams').select('id').eq('user_id', io.user?.id ?? '').in('id', [fx.home_team_id, fx.away_team_id]);
-  const lato = mie?.length ? (mie[0].id === fx.home_team_id ? 0 : 1) : null;
+  // chi rivede guarda e basta, anche se la partita era sua
+  const lato = rivedi ? null : mie?.length ? (mie[0].id === fx.home_team_id ? 0 : 1) : null;
   if (lato == null) {
     for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"], [data-ordini="frasi"]')) b.hidden = true;
     const g = radice.querySelector('#guida'); if (g) g.hidden = true;
   }
-  const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }),
+  const comandi = rivedi
+    ? { lato: null, stato: () => (reg ? funzione({ azione: 'stato', rivedi_s: secondiReplay() }) : Promise.resolve(null)), ordina: () => Promise.resolve({ ok: false, errore: 'Stai rivedendo la partita.' }) }
+    : { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }),
     frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice }) }) };
 
   // il tifo in sottofondo e il boato a ogni gol; la canzone del gol di casa arrivera' col Prepartita di LootOne
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a' };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto }] : [];
-  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, audioAcceso: true });
+  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, audioAcceso: true });
 }
 
 avvia().catch((e) => messaggio('La diretta non parte', String(e?.message ?? e)));

@@ -49,8 +49,9 @@ async function utenteDalToken(req: Request): Promise<string | null> {
 const TEMPO = REGIA.SEC_TEMPO as number, INTERVALLO = FLUSSO.INTERVALLO as number, PEZZO = FLUSSO.PEZZO as number, ORIZZONTE = FLUSSO.ORIZZONTE as number
 const SEC_FRA_TATTICHE = 15
 // a che punto e' la diretta, dall'orologio del server
-function adesso(inizio: string) {
-  const s = (Date.now() - Date.parse(inizio)) / 1000
+function adesso(inizio: string, secondi: number | null = null) {
+  // secondi: a che punto e' chi sta rivedendo la partita (null = la diretta, con l'orologio vero)
+  const s = secondi ?? (Date.now() - Date.parse(inizio)) / 1000
   if (s < 0) return { s, dove: 'attesa', tm: 0, r: 0 }
   if (s < TEMPO) return { s, dove: 'gioco', tm: 0, r: s }
   if (s < TEMPO + INTERVALLO) return { s, dove: 'intervallo', tm: 0, r: TEMPO }
@@ -113,10 +114,12 @@ async function frase(db: any, userId: string, fixtureId: number, indice: unknown
 }
 
 // deno-lint-ignore no-explicit-any
-async function statoPartita(db: any, userId: string, fixtureId: number) {
+async function statoPartita(db: any, userId: string, fixtureId: number, rivediS: number | null = null) {
   const x = await partitaDi(db, userId, fixtureId)
   if (x.errore) return x.errore
-  const ora = adesso(x.pl.inizio)
+  // il replay vale solo a partita finita: prima si vedrebbe il futuro
+  const finita = adesso(x.pl.inizio).dove === 'fine'
+  const ora = adesso(x.pl.inizio, finita && rivediS != null && Number.isFinite(rivediS) ? rivediS : null)
   if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
   const foto = fotografia(x.pl.squadre, x.pl.seme, x.pl.ordini, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro })
   const ultima = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
@@ -278,7 +281,7 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number }
       if (body.azione === 'stato' || body.azione === 'ordina' || body.azione === 'frase') {
         // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
         const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
@@ -286,7 +289,7 @@ export default {
         const fixtureId = Number(body.fixture_id)
         if (!Number.isInteger(fixtureId)) return json(400, { errore: 'Manca la partita.' })
         if (body.azione === 'frase') return await frase(ctx.supabaseAdmin, userId, fixtureId, body.indice)
-        return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
+        return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId, typeof body.rivedi_s === 'number' ? body.rivedi_s : null) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
       }
       if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })
       if (body.azione === 'ufficiale') return await scriviUfficiale(ctx.supabaseAdmin, Number(body.fixture_id))

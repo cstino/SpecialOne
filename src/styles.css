@@ -7583,6 +7583,13 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .live-elenco__piede { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .live-elenco__stato { font-size: .82rem; font-weight: 600; color: rgba(255,255,255,.66); }
 .live-elenco__stato.is-in_corso { color: #ff5d78; }
+.live-elenco__scelte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.live-elenco__scelte button { appearance: none; margin: 0; display: grid; gap: 2px; align-content: center; min-height: 58px; padding: 8px 6px; border: 0; border-radius: 12px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; font: inherit; text-align: center; cursor: pointer; }
+.live-elenco__scelte button:first-child { background: linear-gradient(180deg, rgba(183,139,255,.34), rgba(120,70,220,.22)); box-shadow: inset 0 0 0 1px rgba(183,139,255,.6); }
+.live-elenco__scelte button b { font-size: .86rem; font-weight: 700; line-height: 1.15; }
+.live-elenco__scelte button small { font-size: .68rem; line-height: 1.2; color: rgba(255,255,255,.62); }
+.live-elenco__scelte button:disabled { opacity: .5; cursor: default; }
+.live-elenco__scelte button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .live-elenco__stato.is-in_corso::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: #ff4d6a; box-shadow: 0 0 10px rgba(255,77,106,.8); vertical-align: 1px; }
 .live-pagina .live-elenco__piede button { min-height: 40px; padding: 0 20px; border-radius: 999px; border: 0; background: linear-gradient(180deg, #c9a4ff, #a66bff); color: #170a2e; font: inherit; font-weight: 700; font-size: .95rem; text-align: center; cursor: pointer; }
 .live-pagina .live-elenco__piede button:active { transform: translateY(1px); filter: brightness(.94); }

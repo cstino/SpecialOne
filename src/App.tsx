@@ -567,7 +567,7 @@ export default function App() {
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />
       : gameView === 'pubblico' ? <PaginaPubblico membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'sponsor' ? <PaginaSponsor membership={active} onNavigate={navigateGame} />
-      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} />
+      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} onCronaca={(id) => setRevealMatch({ id, from: 'live' })} onStatistiche={(id) => setOpenMatch({ id, from: 'live' })} />
       : gameView === 'admin' ? <Admin membership={active} onNavigate={navigateGame} />
       : gameView === 'help' ? <Help membership={active} onNavigate={navigateGame} />
       : gameView === 'finanza' ? <Finanza membership={active} onNavigate={navigateGame} />
