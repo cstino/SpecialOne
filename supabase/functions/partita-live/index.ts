@@ -1,7 +1,9 @@
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
 import { riepilogo } from '../../../motore-live/motore.js'
-import { giocaConOrdini, taglia } from '../../../campo-live/flusso.js'
+import { jwtVerify } from 'jose'
+import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../../../campo-live/flusso.js'
+import { REGIA } from '../../../campo-live/regia.js'
 import { MODULI } from '../../../engine/config.js'
 import { ovrEfficace } from '../../../engine/engine.js'
 
@@ -16,11 +18,139 @@ import { ovrEfficace } from '../../../engine/engine.js'
 //
 //  POST { azione: 'prepara', league_id, giornata }   (giornata: anche una gia' giocata)
 //       fixture_id: solo quella partita;  inizio: ISO del calcio d'inizio (per le prove; di norma l'orario della giornata)
+//  POST { azione: 'stato', fixture_id }             (con il gettone dell'allenatore) la partita com'e' adesso
+//  POST { azione: 'ordina', fixture_id, ordine }    (con il gettone dell'allenatore) cambio, tattica, o ridare la
+//       squadra al secondo. Vale dal primo pezzo che nessun telefono ha ancora ricevuto; il passato non cambia.
 //  La partita viene anche tagliata in pezzi (campo-live/flusso.js) e messa in partite_live_pezzi: e' da li' che
 //  il telefono la guarda, un pezzo alla volta, con public.partita_live_guarda.
 // ============================================================
 
 const CHIAVE_SEGRETA = Deno.env.get('CHIAVE_SEGRETA_PROGETTO') ?? ''
+const SEGRETO_JWT = Deno.env.get('JWT_SECRET') ?? ''
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, apikey, content-type, x-client-info', 'Access-Control-Allow-Methods': 'POST, OPTIONS' }
+const json = (stato: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status: stato, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+// L'allenatore lo riconosce la funzione stessa dalla firma del suo gettone (come conferenza-stampa: dal passaggio
+// al Mac la verifica "user" di @supabase/server rifiuta i gettoni senza kid).
+async function utenteDalToken(req: Request): Promise<string | null> {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '')
+  if (!token || !SEGRETO_JWT) return null
+  try {
+    const { payload } = await jwtVerify(token, new TextEncoder().encode(SEGRETO_JWT), { algorithms: ['HS256'] })
+    return payload.role === 'authenticated' && typeof payload.sub === 'string' ? payload.sub : null
+  } catch { return null }
+}
+
+const TEMPO = REGIA.SEC_TEMPO as number, INTERVALLO = FLUSSO.INTERVALLO as number, PEZZO = FLUSSO.PEZZO as number, ORIZZONTE = FLUSSO.ORIZZONTE as number
+const SEC_FRA_TATTICHE = 15
+// a che punto e' la diretta, dall'orologio del server
+function adesso(inizio: string) {
+  const s = (Date.now() - Date.parse(inizio)) / 1000
+  if (s < 0) return { s, dove: 'attesa', tm: 0, r: 0 }
+  if (s < TEMPO) return { s, dove: 'gioco', tm: 0, r: s }
+  if (s < TEMPO + INTERVALLO) return { s, dove: 'intervallo', tm: 0, r: TEMPO }
+  if (s < 2 * TEMPO + INTERVALLO) return { s, dove: 'gioco', tm: 1, r: s - TEMPO - INTERVALLO }
+  return { s, dove: 'fine', tm: 1, r: TEMPO }
+}
+// Da quale pezzo puo' valere un ordine dato adesso: il primo che nessun telefono puo' avere gia' ricevuto
+// (si ricevono i pezzi che cominciano entro ORIZZONTE secondi). null: la partita e' finita o sta finendo.
+function primoPezzoLibero(s: number): { tm: number; k: number } | null {
+  const n = pezziPerTempo() as number
+  const k0 = Math.floor((s + ORIZZONTE) / PEZZO) + 1
+  if (k0 < n) return { tm: 0, k: Math.max(0, k0) }
+  const r2 = s - TEMPO - INTERVALLO, k1 = r2 + ORIZZONTE < 0 ? 0 : Math.floor((r2 + ORIZZONTE) / PEZZO) + 1
+  return k1 < n ? { tm: 1, k: k1 } : null
+}
+
+type Ordine = { tm: number; k: number; lato: number; ordine: Riga; quando: number }
+// deno-lint-ignore no-explicit-any
+async function partitaDi(db: any, userId: string, fixtureId: number) {
+  const { data: pl } = await db.from('partite_live').select('fixture_id, league_id, seme, squadre, ordini, inizio, versione').eq('fixture_id', fixtureId).maybeSingle()
+  if (!pl || !pl.inizio) return { errore: json(404, { errore: 'Per questa partita non c’è una diretta.' }) }
+  const { data: fx } = await db.from('fixtures').select('home_team_id, away_team_id, campo_neutro').eq('id', fixtureId).single()
+  const { data: mie } = await db.from('teams').select('id').eq('league_id', pl.league_id).eq('user_id', userId)
+  const mia = (mie ?? []).map((t: Riga) => t.id)
+  if (!mia.length) return { errore: json(403, { errore: 'Non fai parte di questa lega.' }) }
+  const lato = mia.includes(fx.home_team_id) ? 0 : mia.includes(fx.away_team_id) ? 1 : null
+  return { pl, lato, campoNeutro: !!fx.campo_neutro }
+}
+
+// deno-lint-ignore no-explicit-any
+async function statoPartita(db: any, userId: string, fixtureId: number) {
+  const x = await partitaDi(db, userId, fixtureId)
+  if (x.errore) return x.errore
+  const ora = adesso(x.pl.inizio)
+  if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
+  const foto = fotografia(x.pl.squadre, x.pl.seme, x.pl.ordini, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro })
+  const ultima = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
+  // chi guida la mia squadra: l'ultimo ordine dato, anche se deve ancora entrare in vigore
+  const mioPilota = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'pilota').pop()
+  if (x.lato != null && mioPilota) foto.sq[x.lato].pilota = !!mioPilota.ordine.attivo
+  return json(200, { ...foto, lato: x.lato, dove: ora.dove, tattica_fra: Math.max(0, Math.ceil(SEC_FRA_TATTICHE - (Date.now() - ultima) / 1000)) })
+}
+
+// deno-lint-ignore no-explicit-any
+async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Riga) {
+  // l'ordine, ripulito: si tiene solo quello che il motore capisce
+  let ordine: Riga | null = null
+  if (grezzo?.tipo === 'tattica') {
+    ordine = { tipo: 'tattica' }
+    for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
+    if (Object.keys(ordine).length === 1) ordine = null
+  } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
+  else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo }
+  if (!ordine) return json(400, { errore: 'Ordine non valido.' })
+
+  for (let giro = 0; giro < 3; giro++) {
+    const x = await partitaDi(db, userId, fixtureId)
+    if (x.errore) return x.errore
+    if (x.lato == null) return json(403, { errore: 'Questa partita non è della tua squadra.' })
+    const ora = adesso(x.pl.inizio)
+    if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
+    const da = ora.dove === 'fine' ? null : primoPezzoLibero(ora.s)
+    if (!da) return json(409, { errore: 'Troppo tardi: la partita è finita.' })
+    const fatti = x.pl.ordini as Ordine[], lato = x.lato as number
+    const foto = fotografia(x.pl.squadre, x.pl.seme, fatti, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro }), sq = foto.sq[lato]
+
+    if (ordine.tipo === 'tattica') {
+      const ultima = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
+      const manca = Math.ceil(SEC_FRA_TATTICHE - (Date.now() - ultima) / 1000)
+      if (manca > 0) return json(429, { errore: `Aspetta ${manca} secondi prima di un altro ordine tattico.` })
+    } else if (ordine.tipo === 'cambio') {
+      // gli ordini di cambio non ancora entrati contano: quelli gia' in coda nel motore e quelli dati negli ultimi
+      // secondi, che valgono da un pezzo che deve ancora andare in onda
+      const inAttesa = [...sq.ordini, ...fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'cambio' && (o.tm > ora.tm || (o.tm === ora.tm && o.k * PEZZO > ora.r))).map((o) => o.ordine)]
+      if (sq.cambi + inAttesa.length >= 5) return json(409, { errore: 'Hai finito i cambi.' })
+      if (inAttesa.some((o: Riga) => o.esce === ordine!.esce || o.entra === ordine!.entra)) return json(409, { errore: 'Per uno di questi due giocatori c’è già un cambio in attesa.' })
+      if (!sq.inCampo.some((g: Riga) => g.id === ordine!.esce)) return json(409, { errore: 'Chi deve uscire non è in campo.' })
+      if (!sq.panchina.some((g: Riga) => g.id === ordine!.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
+    }
+
+    // si blocca il seguito (nessun telefono lo riceve finche' non e' riscritto); se qualcun altro sta gia'
+    // ricalcolando questa partita si riprova fra un attimo
+    const vecchio = new Date(Date.now() - 20000).toISOString()
+    const { data: presa } = await db.from('partite_live').update({ blocco_tm: da.tm, blocco_k: da.k, blocco_il: new Date().toISOString() })
+      .eq('fixture_id', fixtureId).eq('versione', x.pl.versione).or(`blocco_tm.is.null,blocco_il.lt.${vecchio}`).select('fixture_id')
+    if (!presa?.length) { await new Promise((r) => setTimeout(r, 150)); continue }
+
+    const quando = Date.now(), nuovi: Ordine[] = [...fatti]
+    // al primo ordine la squadra passa all'allenatore: il secondo non fa piu' cambi ne' tattica finche' non gliela si ridà
+    // (chi guida si legge dall'ultimo ordine dato, anche se non e' ancora entrato in vigore)
+    const ultimoPilota = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'pilota').pop()
+    const guidaIlSecondo = ultimoPilota ? !!ultimoPilota.ordine.attivo : !!sq.pilota
+    if (ordine.tipo !== 'pilota' && guidaIlSecondo) nuovi.push({ ...da, lato, ordine: { tipo: 'pilota', attivo: false }, quando })
+    nuovi.push({ ...da, lato, ordine, quando })
+    const g = giocaConOrdini(x.pl.squadre, x.pl.seme, nuovi, { campoNeutro: x.campoNeutro })
+    const pezzi = (taglia(g, da) as Riga[]).map((z) => ({ fixture_id: fixtureId, tm: z.tm, k: z.k, dati: z }))
+    for (let i = 0; i < pezzi.length; i += 300) { const { error } = await db.from('partite_live_pezzi').upsert(pezzi.slice(i, i + 300)); if (error) throw error }
+    const { error } = await db.from('partite_live').update({ ordini: nuovi, riepilogo: riepilogo(g.p), versione: x.pl.versione + 1, blocco_tm: null, blocco_k: null, blocco_il: null, calcolata_il: new Date().toISOString() }).eq('fixture_id', fixtureId)
+    if (error) throw error
+    const fra = da.tm * (TEMPO + INTERVALLO) + da.k * PEZZO - (Date.now() - Date.parse(x.pl.inizio)) / 1000
+    return json(200, { ok: true, vale_da: da, fra_secondi: Math.max(0, Math.round(fra * 10) / 10) })
+  }
+  return json(409, { errore: 'La partita si sta aggiornando: riprova fra un attimo.' })
+}
+
 const LINEA: Record<string, number> = { bassa: -1, media: 0, alta: 1 }
 
 type Riga = Record<string, unknown>
@@ -70,10 +200,20 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
 }
 
 export default {
-  fetch: withSupabase({ auth: ['secret'], env: { secretKeys: CHIAVE_SEGRETA ? { default: CHIAVE_SEGRETA } : {} } }, async (req, ctx) => {
+  fetch: withSupabase({ auth: ['secret', 'none'], env: { secretKeys: CHIAVE_SEGRETA ? { default: CHIAVE_SEGRETA } : {} } }, async (req, ctx) => {
     try {
+      if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string }
+      if (body.azione === 'stato' || body.azione === 'ordina') {
+        // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
+        const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
+        if (!userId) return json(401, { errore: 'Accedi per guardare la partita.' })
+        const fixtureId = Number(body.fixture_id)
+        if (!Number.isInteger(fixtureId)) return json(400, { errore: 'Manca la partita.' })
+        return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
+      }
+      if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })
       if (body.azione !== 'prepara') return Response.json({ error: 'Azione sconosciuta.' }, { status: 400 })
       const leagueId = Number(body.league_id), giornata = Number(body.giornata)
       if (!Number.isInteger(leagueId) || !Number.isInteger(giornata)) return Response.json({ error: 'Servono league_id e giornata.' }, { status: 400 })

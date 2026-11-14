@@ -14,7 +14,7 @@
 //  t = secondi di partita, r = secondi veri dall'inizio di quel tempo.
 // ============================================================
 
-import { creaPartita, ordina } from '../motore-live/motore.js';
+import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
 import { creaRegistro, registraAzione } from './registro.js';
 import { creaRegia, tempoMotore, REGIA } from './regia.js';
 
@@ -95,6 +95,28 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
   }
   reg.effetti.sort((a, b) => a.t0 - b.t0);
   return { reg, regie, ordini: fatti, p, finita: p.finita };
+}
+
+// La partita com'e' in un certo istante vero (tm, r): chi e' in campo, la stanchezza, i cambi fatti, i numeri.
+// Serve al pannello degli ordini e all'analisi. dove: 'gioco' | 'intervallo' | 'fine'.
+// Si rigioca con gli ordini fino a quell'istante; non contiene niente che venga dopo.
+export function fotografia(squadre, seme, ordini = [], tm = 0, r = 0, dove = 'gioco', opt = {}) {
+  const g = giocaConOrdini(squadre, seme, ordini, opt);
+  const t = dove === 'fine' ? Infinity : dove === 'intervallo' ? g.reg.tempi[0].a - 0.001 : tempoMotore(g.regie[tm], Math.min(REGIA.SEC_TEMPO, Math.max(0, r)));
+  const p = creaPartita(squadre[0], squadre[1], { seme, campoNeutro: !!opt.campoNeutro });
+  let j = 0;
+  const applica = () => { while (j < g.ordini.length && g.ordini[j].t <= p.t) { const o = g.ordini[j++]; if (o.ordine.tipo === 'pilota') p.sq[o.lato].pilota = !!o.ordine.attivo; else ordina(p, o.lato, o.ordine); } };
+  while (!p.finita && p.t < t) { applica(); unaAzione(p); }
+  if (dove === 'intervallo') applica();   // gli ordini dati all'intervallo sono gia' in coda
+  const gio = (x) => ({ id: x.id, nome: x.nome, rep: x.rep ?? null, slot: x.slot ?? null, posizioni: x.posizioni, ovr: x.ovr, fatica: x.fatica ?? 0, gialli: x.gialli ?? 0, espulso: !!x.espulso, st: x.st });
+  return copia({
+    t: p.t, tm: p.tm, finita: p.finita, gol: p.gol, possSec: p.possSec,
+    sq: p.sq.map((q) => ({
+      pilota: q.pilota, cambi: q.cambi, finestre: q.finestre, tattica: q.tattica, tatticaBase: q.tatticaBase, stat: q.stat,
+      ordini: q.ordini.filter((o) => o.tipo === 'cambio'),
+      inCampo: q.inCampo.map(gio), panchina: q.panchina.map(gio), usciti: q.usciti.map(gio),
+    })),
+  });
 }
 
 const arrotonda = (v) => (typeof v === 'number' && !Number.isInteger(v) ? Math.round(v * 1000) / 1000 : v);
