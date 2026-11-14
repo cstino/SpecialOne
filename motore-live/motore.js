@@ -266,6 +266,31 @@ function azione(p) {
     return crossInArea(p, c, bu, bv, { casa: k.casa });
   }
 
+  // ---- la fuga sulla fascia: l'uomo di fascia punta il fondo di corsa ----
+  // Conta la velocita': ci prova piu' spesso chi e' veloce, e riesce se e' piu' veloce di chi lo marca. Se arriva
+  // sul fondo la mette in mezzo. E' quello che rende utile mettere uomini rapidi sulle fasce.
+  if (CFG.P_FUGA > 0 && c.rep !== 'GK' && (bv < 16 || bv > 52) && bu > CFG.FUGA_DA && bu < CFG.FUGA_A) {
+    const sc = voto(c, 'scatto');
+    if (rnd(p) < CFG.P_FUGA * clamp(1 + (sc - CFG.FUGA_RIF) / 18, 0.15, 2.4)) {
+      const dif = pr.vicino >= 0 ? D.inCampo[pr.vicino] : null;
+      const metri = tra(p, 13, 20), au = Math.min(98, bu + metri), av = bv < 34 ? clamp(bv - tra(p, 0, 3), 2, 14) : clamp(bv + tra(p, 0, 3), 54, 66);
+      const durata = metri / 7.5 + 0.4;
+      const passa = !dif || rnd(p) < duello(sc + 3 + k.casa, voto(dif, 'scatto') + (pr.int - CFG.INT_RIF) * 4);
+      const e = ev(p, 'conduzione', L, c, { da: xy(L, bu, bv), a: xy(L, passa ? au : bu + metri * 0.45, av), dur: r1(durata), fuga: 1 });
+      tempo(p, durata);
+      if (!passa) {
+        e.a = xy(L, bu + metri * 0.45, av);
+        D.stat.contrasti++; dif.st.contrasti++;
+        ev(p, 'contrasto', 1 - L, dif, { a: xy(L, bu + metri * 0.45, av) });
+        return cambiaPossesso(p, pr.vicino, bu + metri * 0.45, av);
+      }
+      p.palla = inCampo(L, au, av);
+      p.slancio = Math.min(1, p.slancio + 0.2);
+      if (au > 80 && rnd(p) < CFG.FUGA_CROSS) { tempo(p, tra(p, 0.8, 1.8)); return crossInArea(p, c, au, av, { casa: k.casa }); }
+      return;
+    }
+  }
+
   // ---- conduzione: campo libero davanti ----
   if (pr.dMin > CFG.SPAZIO_LIBERO && bu < 92 && rnd(p) < CFG.P_CONDUZIONE * (1 + 2 * p.slancio)) {
     const m = tra(p, 6, 12), a = avanti(p, bu, bv, m);

@@ -8,10 +8,13 @@
 //    node tools/validazione/prova-caratteristiche-live.mjs        N=8 ripetizioni per partita
 // ============================================================
 import { readFileSync } from 'node:fs';
-import { creaPartita, avanza } from '../../motore-live/motore.js';
+import { creaPartita, avanza, CFG } from '../../motore-live/motore.js';
 import { MODULI } from '../../engine/config.js';
 
+//    CFG='{"P_FUGA":0.08}' SOLO=1,3 node ...        con altre costanti del motore, e solo alcune prove (contate da 0)
+if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));
 const N = Number(process.env.N || 8);
+const SOLO = process.env.SOLO ? new Set(process.env.SOLO.split(',').map(Number)) : null;
 const d = JSON.parse(readFileSync(new URL('./rose-serie-f.json', import.meta.url)));
 const LINEA = { bassa: -1, media: 0, alta: 1 };
 const sq = (s, cambia) => { const slots = s.disposizione?.length === 11 ? s.disposizione : MODULI[s.modulo];
@@ -50,7 +53,8 @@ function gira(cambia) {
 }
 const m = (r, k) => r[k] / r.n, f = (x, c = 2) => x.toFixed(c);
 console.log(`\n  ${d.length} partite vere di Serie F, ${N} ripetizioni: si cambia solo la squadra di casa\n`);
-for (const [titolo, su, giu, A, B] of PROVE) {
+for (const [n, [titolo, su, giu, A, B]] of PROVE.entries()) {
+  if (SOLO && !SOLO.has(n)) continue;
   const a = gira(A), b = gira(B);
   console.log(`  ${titolo}  (${su}  contro  ${giu})`);
   console.log(`    gol fatti ${f(m(a, 'gol'))} contro ${f(m(b, 'gol'))}   punti a partita ${f(m(a, 'punti'))} contro ${f(m(b, 'punti'))}  (su 38 partite: ${f((m(a, 'punti') - m(b, 'punti')) * 38, 1)} punti)`);

@@ -32,7 +32,7 @@ export const STADI = [
   { id: 'n21', nome: "Tempio", rarita: 'ultimate', box: [158.0, 332.5, 601.0, 1043.0] },
 ];
 // quelli che hanno gia' il filmato d'ingresso (<id>-ingresso.mp4: il drone che si avvicina, 5 secondi, verticale)
-const CON_FILMATO = new Set(['n1', 'n3', 'n4', 'n5', 'n6', 'n7', 'n9', 'n11', 'n13']);
+const CON_FILMATO = new Set(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n11', 'n12', 'n13', 'n14', 'n16', 'n17', 'n19', 'n20']);
 
 export function stadioDi(teamId) {
   // in prova si pesca fra quelli col filmato, cosi' l'intro si vede completa

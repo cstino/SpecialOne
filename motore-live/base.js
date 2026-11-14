@@ -62,13 +62,13 @@ export const CFG = {
   FALLO_IN_AREA: 0.32,       // in area si entra molto meno
 
   // --- conclusione ---
-  P_TIRO: 1.2,               // era 1,6: sulle rose vere di Serie F si tirava 34 volte a partita (motore di oggi 25)
+  P_TIRO: 1.17,               // era 1,6: sulle rose vere di Serie F si tirava 34 volte a partita (motore di oggi 25)
   DIST_TIRO: 9,
   MALUS_PRESSIONE_TIRO: 0.165,
   MALUS_DISTANZA: 0.9,       // punti per metro oltre gli 11
   MALUS_ANGOLO: 10,
   MALUS_TESTA: 8,
-  MALUS_BARRIERA: 8,
+  MALUS_BARRIERA: 5,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
   VANTAGGIO_PORTIERE: 6.5,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi
@@ -95,6 +95,15 @@ export const CFG = {
   SLANCIO_SGANCIATI: 0.002,  // lo stesso per i singoli, per ogni metro di cui giocano piu' su del loro posto (ruoli.js). E' poco perche' chi
                              // sale si conta gia' fra gli uomini tagliati fuori: a 0,006 lo si pagava due volte
   CALO_SLANCIO: 0.7,
+
+  // --- la fuga sulla fascia (14/11/2026): l'uomo di fascia veloce punta il fondo ---
+  P_FUGA: 0.08,              // quanto spesso ci prova un uomo di fascia di velocita' media (0 = meccanica spenta)
+  FUGA_DA: 48, FUGA_A: 82,   // in che tratto di campo (metri dalla propria porta)
+  FUGA_RIF: 68,              // lo scatto di un uomo di fascia qualunque: sopra ci prova di piu', sotto di meno
+  FUGA_CROSS: 0.65,          // arrivato sul fondo, quante volte la mette subito in mezzo
+  // --- le punizioni tirate: quanto conta chi le batte ---
+  PUNIZIONE_RIF: 70,         // il voto di un battitore qualunque
+  PESO_PUNIZIONE: 0.5,       // 1 = conta tutta la differenza dal battitore qualunque; meno = lo specialista stacca di meno
 
   // --- stanchezza ---
   PESO_FATICA: 7,            // punti persi a fatica piena

@@ -83,7 +83,11 @@ export function tiro(p, c, o) {
   A.stat.tiri++; c.st.tiri++;
 
   const gesto = o.testa ? 'testa' : o.punizione ? 'punizione' : d > 20 ? 'lungo' : 'conclusione';
-  let q = voto(c, gesto) + o.casa - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
+  let v = voto(c, gesto);
+  // sulle punizioni il voto si schiaccia verso quello di un battitore qualunque: lo specialista resta piu' pericoloso,
+  // ma senza segnarne una su sei (misura del 14/11: a 95 entrava il 17,6%)
+  if (o.punizione) v = CFG.PUNIZIONE_RIF + (v - CFG.PUNIZIONE_RIF) * CFG.PESO_PUNIZIONE;
+  let q = v + o.casa - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
   if (o.testa) q -= CFG.MALUS_TESTA;
   if (o.punizione) q -= CFG.MALUS_BARRIERA;
   if (o.pr) q -= o.pr.voto * CFG.MALUS_PRESSIONE_TIRO * Math.min(1.6, o.pr.int / CFG.INT_RIF) * (1 - 0.6 * p.slancio);
