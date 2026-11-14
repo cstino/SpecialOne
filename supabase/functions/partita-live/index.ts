@@ -279,7 +279,7 @@ export default {
         db.from('teams').select('id, nome, sigla').in('id', idSquadre),
         db.from('lineups').select(CAMPI).eq('league_id', leagueId).eq('giornata', giornata).in('team_id', idSquadre),
         db.from('lineups').select(CAMPI).eq('league_id', leagueId).lt('giornata', giornata).in('team_id', idSquadre).order('automatica', { ascending: true }).order('giornata', { ascending: false }),
-        db.from('player_instances').select('id, team_id, player_id, overall_corrente, posizioni_override, infortunato_fino_a, squalificato_fino_a').eq('league_id', leagueId).in('team_id', idSquadre).is('prestito_id', null),
+        db.from('player_instances').select('id, team_id, player_id, overall_corrente, posizioni_override, infortunato_fino_a, squalificato_fino_a, numero_maglia').eq('league_id', leagueId).in('team_id', idSquadre).is('prestito_id', null),
       ])
       if (e2) throw e2; if (e2b) throw e2b; if (e3) throw e3
       const perSquadra = new Map<number, Formazione>()
@@ -293,12 +293,14 @@ export default {
       const perAttributi = new Map(((attributi ?? []) as Array<{ instance_id: number; attributi: Record<string, number> }>).map((r) => [r.instance_id, r.attributi]))
       const rose = new Map<number, Giocatore[]>()
       const fotoDi = new Map<number, string>()   // per la card del gol: l'indirizzo della foto nel catalogo (pubblico)
+      const magliaDi = new Map<number, number>() // il numero di maglia, per la presentazione delle formazioni
       for (const i of istanze ?? []) {
         const p = perAnagrafe.get(i.player_id), a = perAttributi.get(i.id)
         if (!p || !a) continue
         const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
         rose.set(i.team_id, [...(rose.get(i.team_id) ?? []), g])
         if (p.foto_url) fotoDi.set(i.id, p.foto_url as string)
+        if (i.numero_maglia != null) magliaDi.set(i.id, i.numero_maglia as number)
       }
       const nomi = new Map((squadre ?? []).map((s) => [s.id as number, s]))
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
@@ -316,7 +318,12 @@ export default {
           const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })
           const p = g.p, r = riepilogo(p)
           for (const z of taglia(g)) pezzi.push({ fixture_id: fx.id, tm: z.tm, k: z.k, dati: z })
-          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [],
+          // la presentazione prima del calcio d'inizio: gli undici di partenza, col posto, il numero e la foto. Il
+          // telefono la riceve 45 secondi prima (partita_live_guarda), non prima: fino ad allora le formazioni restano coperte
+          // deno-lint-ignore no-explicit-any
+          const presentazione = { squadre: [[casa, fc], [ospite, fo]].map(([s, f]: any[]) => ({ modulo: f.modulo ?? null,
+            undici: s.titolari.map((t: Riga, k: number) => ({ id: t.id, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: magliaDi.get(t.id as number) ?? null, foto: fotoDi.get(t.id as number) ?? null })) })) }
+          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [], presentazione,
             inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()].map((x) => ({ ...(x as Riga), foto: fotoDi.get((x as Riga).id as number) ?? null })), calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })
         } catch (e) { esiti.push({ fixture_id: fx.id, saltata: e instanceof Error ? e.message : String(e) }) }

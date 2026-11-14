@@ -35,13 +35,34 @@ async function avvia() {
   const { data: sessione } = await supabase.auth.getSession();
   if (!sessione.session) return messaggio('Devi entrare nell’app', 'Apri SpecialOne, accedi e riprova.');
 
-  const { data: fx, error: e1 } = await supabase.from('fixtures').select('id, home_team_id, away_team_id').eq('id', fixtureId).maybeSingle();
+  const { data: fx, error: e1 } = await supabase.from('fixtures').select('id, home_team_id, away_team_id, league_id, season_id, giornata, campo_neutro, bracket_tie_id').eq('id', fixtureId).maybeSingle();
   if (e1 || !fx) return messaggio('Partita non trovata', e1?.message ?? '');
-  const { data: squadreDb, error: e2 } = await supabase.from('teams').select('id, nome, sigla, stemma_url').in('id', [fx.home_team_id, fx.away_team_id]);
+  const { data: squadreDb, error: e2 } = await supabase.from('teams').select('id, nome, sigla, stemma_url, nome_stadio').in('id', [fx.home_team_id, fx.away_team_id]);
   if (e2 || !squadreDb || squadreDb.length < 2) return messaggio('Partita non trovata', e2?.message ?? '');
   const due = [fx.home_team_id, fx.away_team_id].map((id) => squadreDb.find((t) => t.id === id));
   const squadre = due.map((t) => ({ nome: t.nome, sigla: siglaDi(t) }));
   const stemmi = due.map((t) => stemmaDi(t.stemma_url));
+
+  // I dati dell'intro (campo-live/intro.js): giornata, stadio di casa e classifica. Le formazioni le manda il server
+  // 45 secondi prima del via. Se la classifica non si legge l'intro va avanti lo stesso, senza quella scena.
+  const [{ data: lega }, { data: righe }, { data: tutte }] = await Promise.all([
+    supabase.from('leagues').select('nome').eq('id', fx.league_id).maybeSingle(),
+    supabase.from('standings').select('team_id, posizione, punti, giocate, conferenza').eq('season_id', fx.season_id).order('posizione'),
+    supabase.from('teams').select('id, nome, sigla, stemma_url').eq('league_id', fx.league_id),
+  ]);
+  const perId = new Map((tutte ?? []).map((t) => [t.id, t]));
+  const classificaDi = (teamId) => {
+    const mia = (righe ?? []).find((r) => r.team_id === teamId);
+    return (righe ?? []).filter((r) => (mia?.conferenza ?? null) === (r.conferenza ?? null)).map((r) => { const t = perId.get(r.team_id);
+      return { id: r.team_id, nome: t?.nome ?? '', sigla: t ? siglaDi(t) : '', stemma: t ? stemmaDi(t.stemma_url) : null, posizione: r.posizione, punti: r.punti, giocate: r.giocate }; });
+  };
+  const intro = {
+    squadre: due.map((t, i) => ({ nome: t.nome, sigla: siglaDi(t), stemma: stemmi[i] })),
+    titolo: fx.bracket_tie_id ? 'Playoff' : `Giornata ${fx.giornata}`, sotto: lega?.nome ?? '',
+    stadio: { nome: fx.campo_neutro ? 'Campo neutro' : due[0].nome_stadio || null },
+    classifiche: fx.bracket_tie_id ? [[], []] : [classificaDi(fx.home_team_id), classificaDi(fx.away_team_id)],
+    idSquadre: [fx.home_team_id, fx.away_team_id], foto: (f) => urlFotoGiocatore(f) ?? '',
+  };
 
   const foto = {};   // id del giocatore -> indirizzo della foto: si riempie alla prima risposta, serve alla card del gol
   let primaRisposta = true;
@@ -78,7 +99,7 @@ async function avvia() {
 
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
-  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi });
+  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi, intro });
   document.getElementById('suoni').hidden = false;
 }
 

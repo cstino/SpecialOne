@@ -17,6 +17,11 @@ const tempi = { pezzo: FLUSSO.PEZZO, orizzonte: FLUSSO.ORIZZONTE, tempo: REGIA.S
 const inizio = Date.now() + (par.has('da') ? -Number(par.get('da')) : Number(par.get('fra')) || 4) * 1000;
 const iso = (ms) => new Date(ms).toISOString();
 let chiamate = 0;
+// l'intro (?fra=45 per vederla tutta): la presentazione come la manda il server, i dati come li prepara l'app
+const presentazione = { squadre: dati.squadre.map((s) => ({ modulo: s.modulo ?? null, undici: s.titolari.map((t, k) => ({ id: t.id, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: k + 1, foto: null })) })) };
+const finta = (i) => [0, 1, 2, 3, 4, 5, 6].map((k) => ({ id: k === 2 ? i : 100 + k + i * 10, nome: k === 2 ? dati.squadre[i].nome : `Squadra ${k + 1}`, sigla: k === 2 ? dati.squadre[i].sigla : `SQ${k + 1}`, stemma: k === 2 ? dati.stemmi[i] : null, posizione: k + 3 + i * 4, punti: 30 - k * 3 - i * 5, giocate: 12 }));
+const intro = { squadre: dati.squadre.map((s, i) => ({ nome: s.nome, sigla: s.sigla, stemma: dati.stemmi[i] })), titolo: 'Giornata 13', sotto: 'Serie F', stadio: { nome: 'Stadio delle prove' },
+  classifiche: [finta(0), finta(1)], idSquadre: [0, 1], foto: () => '' };
 // frasi e arbitro, come sul server (partita-live, azione 'frase'); ?avversario=N: l'altro allenatore dice una frase ogni N secondi
 const frasiDette = [], arbitro = [null, null];
 if (par.get('avversario')) setInterval(() => { frasiDette.push({ lato: 1, ...FRASI_PROVA[1], il: Date.now() }); }, Number(par.get('avversario')) * 1000);
@@ -24,7 +29,7 @@ async function chiedi(daTm, daK) {
   chiamate++;
   await new Promise((r) => setTimeout(r, 120));   // la rete
   const passati = (Date.now() - inizio) / 1000;
-  if (passati < -tempi.orizzonte) return { stato: 'attesa', inizio: iso(inizio), ora: iso(Date.now()), tempi };
+  if (passati < -tempi.orizzonte) return { stato: 'attesa', inizio: iso(inizio), ora: iso(Date.now()), tempi, intro: 40, presentazione: passati >= -45 ? presentazione : null };
   return {
     stato: passati >= 2 * tempi.tempo + tempi.intervallo ? 'finita' : 'in_corso', inizio: iso(inizio), ora: iso(Date.now()), tempi,
     giocatori: [...g.reg.giocatori.values()], squadre: dati.squadre.map((s) => ({ nome: s.nome, sigla: s.sigla })),
@@ -74,6 +79,6 @@ const comandi = {
     return { ok: true, vale_da: da, fra_secondi: da.tm * (tempi.tempo + tempi.intervallo) + da.k * tempi.pezzo - o.s };
   },
 };
-const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi });
+const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], FRASI_PROVA, { intro, ricevitore: creaRicevitore(chiedi), comandi });
 // per le prove automatiche
 window.__diretta = diretta; window.__vero = { get gol() { return g.p.gol; }, get cambiCasa() { return g.p.sq[0].cambi; }, get mentalita() { return g.p.sq[0].tattica.mentalita; },  chiamate: () => chiamate, pezzi: pezzi.length };

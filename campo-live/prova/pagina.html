@@ -204,6 +204,69 @@
   .ordini button:active:not(:disabled) { background: linear-gradient(180deg, rgba(166, 107, 255, .46), rgba(166, 107, 255, .2)); transform: scale(.98); }
   .guida { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font: 500 13px var(--carattere-card); letter-spacing: 0; text-transform: none; color: #a59bbd; }
   .guida span { flex: 1; min-width: 200px; } .guida button { border: 1px solid #2c2443; border-radius: 999px; background: transparent; color: #f0ecfa; padding: 7px 12px; font: 600 13px var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  /* ---------- l'intro prima del calcio d'inizio (campo-live/intro.js) ---------- */
+  .intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #07050d; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
+  .intro[hidden] { display: none; } .intro.via { animation: inEsce .45s ease-in both; }
+  .inFondo { position: absolute; inset: -20%; background: radial-gradient(60% 40% at 20% 15%, rgba(183, 139, 255, .34), transparent 70%), radial-gradient(60% 40% at 80% 85%, rgba(255, 190, 85, .26), transparent 70%), linear-gradient(160deg, #150d2b, #07050d 60%); animation: inRespira 9s ease-in-out infinite alternate; }
+  .inFondo::before, .inFondo::after { content: ""; position: absolute; top: -30%; bottom: -30%; width: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .07), transparent); transform: skewX(-22deg); animation: inLama 5.5s linear infinite; }
+  .inFondo::after { width: 14%; animation-duration: 3.7s; animation-delay: -1.6s; opacity: .7; }
+  .inBarra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .1); z-index: 3; } .inBarra i { display: block; height: 100%; width: calc(var(--avanti, 0) * 100%); background: linear-gradient(90deg, var(--casa), var(--accento), var(--ospite)); box-shadow: 0 0 12px var(--accento); }
+  .inScena { position: absolute; inset: 0; display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top)) 16px 28px; animation: inApre .55s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(0s - var(--salto, 0s)); }
+  .inScena.esce { animation: inChiude .5s cubic-bezier(.6, 0, .8, .2) both; z-index: 2; }
+  .inScena [style*="--d"] { animation: inSu .65s cubic-bezier(.2, .9, .25, 1.15) both; animation-delay: calc(var(--d) - var(--salto, 0s)); }
+  .inTitolo { margin: 0; font: italic 800 clamp(44px, 15vw, 84px)/.92 var(--carattere); letter-spacing: .01em; text-align: center; text-wrap: balance; text-shadow: 0 6px 30px rgba(0, 0, 0, .6); }
+  .inScena .inTitolo { animation-name: inBotta; animation-duration: .7s; } .inTitolo.piccolo { font-size: clamp(34px, 11vw, 58px); }
+  .inSopra { margin: 0 0 6px; font-size: 15px; font-weight: 600; color: var(--accento); text-align: center; } .inDove { margin: 14px 0 0; font-size: 15px; font-weight: 500; color: rgba(255, 255, 255, .72); text-align: center; }
+  .inLoc, .inClass { display: grid; justify-items: center; width: min(100%, 520px); }
+  .inSfida { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; width: 100%; margin-top: 26px; }
+  .inSq { display: grid; justify-items: center; gap: 12px; min-width: 0; text-align: center; } .inSq b { font-size: 18px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; text-wrap: balance; }
+  .inScena .inSq.sx { animation-name: inDaSx; } .inScena .inSq.dx { animation-name: inDaDx; }
+  .inStemma { width: clamp(84px, 27vw, 132px); height: clamp(84px, 27vw, 132px); object-fit: contain; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, .65)); }
+  .inSenza { display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, .1); font: 800 28px var(--carattere); }
+  .inVs { position: relative; font: italic 800 40px/1 var(--carattere); color: #fff; } .inScena .inVs { animation-name: inTimbro; animation-duration: .55s; }
+  .inVs::after { content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 2px solid var(--accento); animation: inOnda 1.1s ease-out both; animation-delay: calc(1.5s - var(--salto, 0s)); }
+  /* lo stadio */
+  .inStadio { position: absolute; inset: 0; } .inFilm { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .inFilm.fermo { animation: inZoom 7s ease-out both; animation-delay: calc(0s - var(--salto, 0s)); }
+  .inStadio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 5, 13, .55), transparent 30%, transparent 55%, rgba(7, 5, 13, .92)); }
+  .inFilm.luci { background: radial-gradient(80% 40% at 50% 100%, rgba(52, 224, 161, .22), transparent 70%), #07050d; overflow: hidden; }
+  .inFilm.luci i { position: absolute; bottom: -10%; left: calc(12% + var(--k, 0) * 25%); width: 26%; height: 130%; background: linear-gradient(0deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .16)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: inFaro 4.4s ease-in-out infinite alternate; }
+  .inFilm.luci i:nth-child(2) { --k: 1; animation-delay: -1.1s; } .inFilm.luci i:nth-child(3) { --k: 2; animation-delay: -2.3s; } .inFilm.luci i:nth-child(4) { --k: 3; animation-delay: -3.1s; }
+  .inTarga { position: absolute; left: 16px; right: 16px; bottom: 12%; z-index: 1; display: grid; gap: 2px; padding: 14px 18px; border-radius: 18px; background: rgba(20, 15, 38, .5); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), 0 18px 44px rgba(0, 0, 0, .5); }
+  .inTarga small { font-size: 13px; font-weight: 600; color: var(--accento); } .inTarga b { font: italic 800 clamp(30px, 9.5vw, 46px)/1 var(--carattere); overflow-wrap: anywhere; } .inTarga span { font-size: 14px; color: rgba(255, 255, 255, .72); }
+  /* la classifica */
+  .inScale { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; margin-top: 22px; }
+  .inScala { display: grid; gap: 6px; }
+  .inPosto { display: grid; grid-template-columns: 22px 24px minmax(0, 1fr) auto; align-items: center; gap: 7px; min-height: 42px; padding: 0 10px 0 8px; border-radius: 12px; background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); font-variant-numeric: tabular-nums; }
+  .inPosto i { color: rgba(255, 255, 255, .55); font: italic 800 19px/1 var(--carattere); text-align: center; } .inPosto img, .inPosto span { width: 24px; height: 24px; object-fit: contain; }
+  .inPosto b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inPosto u { text-decoration: none; font: italic 800 20px/1 var(--carattere); }
+  .inScala.sx .inPosto.io { background: linear-gradient(90deg, rgba(183, 139, 255, .5), rgba(183, 139, 255, .14)); box-shadow: inset 0 0 0 1.5px var(--casa), 0 0 24px rgba(183, 139, 255, .4); } .inScala.dx .inPosto.io { background: linear-gradient(90deg, rgba(255, 190, 85, .46), rgba(255, 190, 85, .12)); box-shadow: inset 0 0 0 1.5px var(--ospite), 0 0 24px rgba(255, 190, 85, .35); }
+  .inPosto.io i, .inPosto.io b { color: #fff; }
+  /* gli undici */
+  .inUndici { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: max(16px, env(safe-area-inset-top)) 10px 22px; }
+  .inUndici::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 50% at 50% 0%, color-mix(in srgb, var(--col) 38%, transparent), transparent 70%); }
+  .inUndici header { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 6px; } .inUndici header .inStemma { width: 56px; height: 56px; }
+  .inUndici header b { display: block; font: italic 800 clamp(26px, 8vw, 38px)/1 var(--carattere); overflow-wrap: anywhere; } .inUndici header small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--col) 70%, #fff); }
+  .inCampo { position: relative; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 10px 4px; border-radius: 22px; background: linear-gradient(180deg, rgba(20, 70, 48, .5), rgba(9, 32, 24, .66)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 50px rgba(0, 0, 0, .45); overflow: hidden; }
+  .inGesso i { position: absolute; border: 1.5px solid rgba(255, 255, 255, .16); } .inGesso i:nth-child(1) { left: 50%; top: -9%; width: 44%; aspect-ratio: 1; margin-left: -22%; border-radius: 50%; } .inGesso i:nth-child(2) { left: 22%; right: 22%; bottom: -2px; height: 17%; border-radius: 6px 6px 0 0; } .inGesso i:nth-child(3) { left: 36%; right: 36%; bottom: -2px; height: 7%; }
+  .inRiga { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; justify-items: center; }
+  .inGio { display: grid; justify-items: center; gap: 1px; min-width: 0; width: 100%; text-align: center; } .inScena .inGio { animation-name: inCade; animation-duration: .6s; }
+  .inFig { position: relative; width: min(100%, clamp(48px, 9.5vh, 78px)); aspect-ratio: 1; }
+  .inFig img, .inFig canvas, .inFig span { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--col) 60%, #1d1430), #150f24); box-shadow: 0 0 0 2px var(--col), 0 8px 18px rgba(0, 0, 0, .5); }
+  .inFig canvas { border-radius: 14px; box-shadow: none; background: none; } .inFig span { display: grid; place-items: center; font: 800 22px var(--carattere); }
+  .inFig i { position: absolute; right: -4px; bottom: -2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #fff; color: #150a2a; font: italic 800 14px/20px var(--carattere); text-align: center; } .inFig i:empty { display: none; }
+  .inGio b { max-width: 100%; font-size: clamp(11px, 3.1vw, 14px); font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inGio small { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--col) 65%, #fff); }
+  /* il conto alla rovescia */
+  .inVia { display: grid; justify-items: center; gap: 4px; } .inVia b { font: italic 800 clamp(150px, 52vw, 260px)/.86 var(--carattere); text-shadow: 0 0 60px rgba(226, 155, 255, .55); } .inVia b.batte { animation: inBatte .9s cubic-bezier(.2, .9, .2, 1) both; } .inVia span { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .8); }
+  @keyframes inEsce { to { opacity: 0; transform: scale(1.06); } } @keyframes inRespira { to { transform: translate3d(2%, -2%, 0) scale(1.06); } } @keyframes inLama { from { left: -40%; } to { left: 120%; } }
+  @keyframes inApre { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } }
+  @keyframes inChiude { to { opacity: 0; transform: translateX(-8%) scale(.97); filter: blur(6px); } }
+  @keyframes inSu { from { opacity: 0; transform: translateY(26px) scale(.96); } } @keyframes inBotta { 0% { opacity: 0; transform: scale(2.2); filter: blur(14px); } 60% { opacity: 1; transform: scale(.96); filter: blur(0); } 100% { transform: scale(1); } }
+  @keyframes inDaSx { from { opacity: 0; transform: translateX(-70vw) rotate(-10deg); } } @keyframes inDaDx { from { opacity: 0; transform: translateX(70vw) rotate(10deg); } }
+  @keyframes inTimbro { 0% { opacity: 0; transform: scale(3.4) rotate(-14deg); } 70% { opacity: 1; transform: scale(.9) rotate(0); } 100% { transform: scale(1); } } @keyframes inOnda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(9); } }
+  @keyframes inZoom { from { transform: scale(1.18); } to { transform: scale(1); } } @keyframes inFaro { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes inCade { 0% { opacity: 0; transform: translateY(-34px) scale(1.25); filter: blur(6px); } 70% { opacity: 1; transform: translateY(3px) scale(.98); filter: blur(0); } 100% { transform: none; } }
+  @keyframes inBatte { 0% { opacity: 0; transform: scale(2.4); filter: blur(12px); } 35% { opacity: 1; transform: scale(.94); filter: blur(0); } 100% { transform: scale(1); } }
   /* ---------- i fogli degli ordini: vetro smerigliato sopra il campo ---------- */
   .foglio { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(6, 4, 12, .4); font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; animation: foglioFondo .2s ease-out both; }
   .foglio[hidden] { display: none; }
@@ -286,6 +349,7 @@
     .stato.diretta::before, .cronaca li.nuova { animation: none; }
     .gol.su { animation: sfuma var(--durata) linear both; } .gol.su .golCard, .gol.su .golCard * { animation: none; } .avviso.su { animation: sfumaAvviso 1.4s linear both; }
     #possBarra { transition: none; }
+    .inFondo, .inFondo::before, .inFondo::after, .inFilm.luci i, .inFilm.fermo { animation: none; } .inScena, .inScena [style*="--d"] { animation-duration: .01s !important; }
     .foglio, .foglioCarta { animation: none; } .anRiga em i, .corsie em i, .gio { transition: none; }
   }
   @keyframes sfuma { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
@@ -358,6 +422,7 @@
     <p class="nota">Comandi di prova · <span id="seme"></span></p>
   </footer>
 </div>
+<div id="intro" class="intro" hidden aria-live="polite"><div class="inFondo"></div><div class="inBarra"><i></i></div></div>
 <div id="foglio" class="foglio" hidden>
   <div class="foglioCarta" role="dialog" aria-modal="true" aria-labelledby="foglioTitolo">
     <div class="foglioTesta"><div><b id="foglioTitolo"></b><span id="foglioSotto"></span></div><button data-chiudi aria-label="Chiudi">Chiudi</button></div>

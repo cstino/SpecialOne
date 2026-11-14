@@ -14,6 +14,7 @@ import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine } from './divise.js';
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
 import { avanza as avanzaArbitro } from './arbitro.js';
+import { creaIntro } from './intro.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -337,8 +338,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let inAttesaRete = false, partito = false, giocatoriMessi = false;
   const chiuso = [false, false];
   const mmss = (sec) => { const x = Math.max(0, Math.ceil(sec)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
+  // l'intro prima del calcio d'inizio (intro.js): la guida l'orologio del server
+  const intro = opzioni.intro ? creaIntro(radice, opzioni.intro) : null;
   function dalServer() {
     const s = ric.stato();
+    if (intro) { if (s.fase === 'attesa') intro.aggiorna(s.mancano, s.presentazione); else intro.chiudi(); }
     if (s.fase === 'assente') { scrivi('#minuto', ''); scriviStato('NON DISPONIBILE'); return false; }
     if (s.fase === 'attesa' || !s.reg || !s.regie) { scrivi('#minuto', s.mancano != null ? mmss(s.mancano) : ''); scriviStato(s.fase === 'attesa' ? 'TRA POCO' : 'COLLEGAMENTO'); return false; }
     reg = s.reg;
