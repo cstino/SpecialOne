@@ -1,6 +1,8 @@
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
 import { riepilogo } from '../../../motore-live/motore.js'
+import { risultatoUfficiale, cronacaUfficiale, dopoPartita } from '../../../motore-live/ufficiale.js'
+import { pagelleLive } from '../../../motore-live/pagelle.js'
 import { jwtVerify } from 'jose'
 import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../../../campo-live/flusso.js'
 import { ARBITRO, FRASI_PROVA, carattereDi, nuovoStato, avanza as avanzaArbitro, diFrase } from '../../../campo-live/arbitro.js'
@@ -244,6 +246,33 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
   }
 }
 
+// La partita finita, tradotta per la simulazione ufficiale (motore-live/ufficiale.js) e salvata in
+// partite_live.ufficiale. Si rigioca dagli ordini registrati: stesso seme e stessi ordini = stessa partita che gli
+// allenatori hanno visto. Le Map diventano elenchi di coppie, per stare in un JSON.
+// deno-lint-ignore no-explicit-any
+async function scriviUfficiale(db: any, fixtureId: number) {
+  const { data: pl } = await db.from('partite_live').select('fixture_id, seme, squadre, ordini, inizio').eq('fixture_id', fixtureId).maybeSingle()
+  if (!pl) return json(404, { errore: 'Questa partita non ha una live.' })
+  if (adesso(pl.inizio).dove !== 'fine') return json(409, { errore: 'La partita non è ancora finita.' })
+  const { data: fx } = await db.from('fixtures').select('home_team_id, away_team_id, campo_neutro').eq('id', fixtureId).single()
+  const g = giocaConOrdini(pl.squadre, pl.seme, pl.ordini, { campoNeutro: !!fx.campo_neutro })
+  const r = risultatoUfficiale(g.p) as Riga
+  const piatto = (o: Riga) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v instanceof Map ? [...v] : v]))
+  const perGiocatore = r.perGiocatore as Record<string, Riga>
+  const pg = pagelleLive(g.p)
+  const ufficiale = {
+    v: 1,
+    risultato: { ...r, perGiocatore: { casa: piatto(perGiocatore.casa), ospite: piatto(perGiocatore.ospite) } },
+    cronaca: cronacaUfficiale(g.p, [fx.home_team_id, fx.away_team_id]),
+    pagelle: [...pg.voti].map(([id, x]) => ({ id, ...(x as Riga) })), migliore: pg.migliore,
+    dopo: [...dopoPartita(g.p)].map(([id, x]) => ({ id, ...(x as Riga) })),
+    titolari: { casa: (pl.squadre[0].titolari as Riga[]).map((x) => x.id), ospite: (pl.squadre[1].titolari as Riga[]).map((x) => x.id) },
+  }
+  const { error } = await db.from('partite_live').update({ ufficiale, ufficiale_il: new Date().toISOString() }).eq('fixture_id', fixtureId)
+  if (error) throw error
+  return json(200, { ok: true, fixture_id: fixtureId, gol: [r.golC, r.golO], eventi: ufficiale.cronaca.length, voti: ufficiale.pagelle.length })
+}
+
 export default {
   fetch: withSupabase({ auth: ['secret', 'none'], env: { secretKeys: CHIAVE_SEGRETA ? { default: CHIAVE_SEGRETA } : {} } }, async (req, ctx) => {
     try {
@@ -260,6 +289,7 @@ export default {
         return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
       }
       if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })
+      if (body.azione === 'ufficiale') return await scriviUfficiale(ctx.supabaseAdmin, Number(body.fixture_id))
       if (body.azione !== 'prepara') return Response.json({ error: 'Azione sconosciuta.' }, { status: 400 })
       const leagueId = Number(body.league_id), giornata = Number(body.giornata)
       if (!Number.isInteger(leagueId) || !Number.isInteger(giornata)) return Response.json({ error: 'Servono league_id e giornata.' }, { status: 400 })
