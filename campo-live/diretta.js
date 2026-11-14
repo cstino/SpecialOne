@@ -633,7 +633,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       }
       if (quale === 'frasi') {
         const manca = Math.ceil(ARBITRO.attesa - (performance.now() - arb.ultima) / 1000);
-        nelDoc('#foglioTitolo').textContent = 'Frasi veloci'; nelDoc('#foglioSotto').textContent = `Arbitro ${tipoArbitro()} \u00b7 le frasi non cambiano la partita`;
+        nelDoc('#foglioTitolo').textContent = 'Talk'; nelDoc('#foglioSotto').textContent = `Arbitro ${tipoArbitro()} \u00b7 le frasi non cambiano la partita`;
         corpo.innerHTML = `<div class="paz"><div><span>Pazienza dell\u2019arbitro</span><b data-umore>${umoreArbitro()}</b></div>`
           + `<div class="pazBarra"><i data-paz style="width:${arb.paz.toFixed(0)}%" data-zona="${arb.paz >= ARBITRO.rosso ? 'rossa' : arb.paz >= ARBITRO.giallo ? 'gialla' : 'verde'}"></i><u style="left:${ARBITRO.giallo}%"></u><u style="left:${ARBITRO.rosso}%"></u></div>`
           + '<div class="pazScala"><span>Giallo</span><span>Zona rossa</span></div></div>'
