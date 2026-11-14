@@ -83,8 +83,10 @@ export const CFG = {
   P_TIRO_SU_CROSS: 0.62,
 
   // --- cartellini ---
-  P_GIALLO: 0.135,
+  P_GIALLO: 0.128,
   P_ROSSO: 0.003,
+  ROSSO_CHIARA: 0.008,       // in piu' se il fallo ferma una ripartenza lanciata verso la porta
+  GIALLO_AMMONITO: 0.3,       // chi e' gia' ammonito sta piu' attento (e l'arbitro ci pensa): quanta parte del rischio di giallo gli resta
 
   // --- ripartenza ---
   SLANCIO_UOMINI: 0.8,
@@ -119,7 +121,7 @@ export const CFG = {
 
   // --- infortuni (14/11/2026): dentro la partita, e dipendono da come si gioca ---
   INFORTUNI: true,
-  INF_BASE: 0.028,           // probabilita' per giocatore in una partita intera, fresco e riposato (il motore di oggi ha 0,025: il resto arriva dai falli)
+  INF_BASE: 0.0235,          // probabilita' per giocatore in una partita intera, fresco e riposato (il motore di oggi ha 0,025: il resto arriva dai falli)
   INF_FATICA: 3.2,           // chi e' stanco rischia di piu': 0,4 volte da fresco, 1 volta alla stanchezza media di una partita (0,19), 2,6 volte da sfinito
   INF_FALLO: 0.004,          // a ogni fallo subito, la probabilita' che chi lo subisce si faccia male
   INF_SOSTA: 45,             // secondi di gioco fermo per soccorrerlo e cambiarlo

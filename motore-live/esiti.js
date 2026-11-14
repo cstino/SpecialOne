@@ -198,8 +198,8 @@ export function fallo(p, autore, vittima, u, v) {
   const inArea = u > CAMPO.AREA_U && v > CAMPO.AREA_V0 && v < CAMPO.AREA_V1;
   ev(p, 'fallo', 1 - L, autore, { g2: vittima.id, a: xy(L, u, v) });
 
-  const pRosso = CFG.P_ROSSO + (p.slancio > 0.7 && u > 70 ? 0.04 : 0);
-  const pGiallo = CFG.P_GIALLO * (1 + 1.5 * p.slancio) + (inArea ? 0.2 : 0);
+  const pRosso = CFG.P_ROSSO + (p.slancio > 0.7 && u > 70 ? CFG.ROSSO_CHIARA : 0);
+  const pGiallo = (CFG.P_GIALLO * (1 + 1.5 * p.slancio) + (inArea ? 0.2 : 0)) * (autore.gialli ? CFG.GIALLO_AMMONITO : 1);
   const r = rnd(p);
   if (r < pRosso) {
     ev(p, 'rosso', 1 - L, autore);

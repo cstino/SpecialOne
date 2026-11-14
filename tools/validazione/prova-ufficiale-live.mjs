@@ -5,14 +5,15 @@
 //    N=10 node tools/validazione/prova-ufficiale-live.mjs
 // ============================================================
 import { readFileSync } from 'node:fs';
-import { creaPartita, avanza } from '../../motore-live/motore.js';
+import { creaPartita, avanza, CFG } from '../../motore-live/motore.js';
+if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));
 import { risultatoUfficiale } from '../../motore-live/ufficiale.js';
 import { MODULI } from '../../engine/config.js';
 const N = Number(process.env.N || 10);
 const d = JSON.parse(readFileSync(new URL('./rose-serie-f.json', import.meta.url)));
 const sq = (s) => ({ nome: s.nome, slots: s.disposizione?.length === 11 ? s.disposizione : MODULI[s.modulo], titolari: s.titolari, panchina: s.panchina, pilota: true });
 const errori = new Map(); const err = (k) => errori.set(k, (errori.get(k) ?? 0) + 1);
-let n = 0, gol = 0, piaz = 0, assist = 0, inf = 0, gialli = 0, rossi = 0, cambi = 0;
+let doppi = 0, n = 0, gol = 0, piaz = 0, assist = 0, inf = 0, gialli = 0, rossi = 0, cambi = 0;
 const tipi = {};
 for (const x of d) for (let k = 1; k <= N; k++) {
   const p = creaPartita(sq(x.casa), sq(x.ospite), { seme: x.id * 41 + k }); avanza(p); n++;
@@ -34,9 +35,9 @@ for (const x of d) for (let k = 1; k <= N; k++) {
   gol += r.golC + r.golO; piaz += r.piazzatiInPartita.length; inf += r.infortuniInPartita.length; cambi += r.cambiInPartita.length;
   assist += r.golMinuti.filter((g) => g.assist).length;
   for (const q of r.piazzatiInPartita) tipi[q.tipo] = (tipi[q.tipo] ?? 0) + 1;
-  for (const c of r.cartelliniInPartita) { if (c.tipo === 'giallo') gialli++; else rossi++; }
+  for (const c of r.cartelliniInPartita) { if (c.tipo === 'giallo') gialli++; else { rossi++; gialli += c.tipo === 'doppio_giallo' ? 2 : 0; if (c.tipo === 'doppio_giallo') doppi++; } }
   for (const i of r.infortuniInPartita) if (!i.entra && p.sq[i.lato === 'casa' ? 0 : 1].cambi < 5 && p.sq[i.lato === 'casa' ? 0 : 1].panchina.length > 2) err('infortunio senza cambio pur avendo cambi e riserve');
 }
 console.log(`\n  ${n} partite tradotte. A partita: gol ${(gol / n).toFixed(2)} (da piazzato ${(piaz / n).toFixed(2)}: ${JSON.stringify(tipi)}), con assist ${(100 * assist / gol).toFixed(0)}%,`);
-console.log(`  gialli ${(gialli / n).toFixed(2)}, espulsioni ${(rossi / n).toFixed(2)}, cambi ${(cambi / n).toFixed(1)}, infortuni ${(inf / n).toFixed(2)}`);
+console.log(`  gialli ${(gialli / n).toFixed(2)}, espulsioni ${(rossi / n).toFixed(3)} (per doppio giallo ${(doppi / n).toFixed(3)}), cambi ${(cambi / n).toFixed(1)}, infortuni ${(inf / n).toFixed(2)}`);
 console.log(errori.size ? '\n  ERRORI:\n' + [...errori].map(([k, v]) => `   ${v} volte: ${k}`).join('\n') : '\n  tutto a posto: i conti tornano in ogni partita');
