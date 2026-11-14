@@ -115,17 +115,16 @@ export function creaIntro(radice, dati) {
     // ognuno al suo posto sul campo: la profondita' la da' il ruolo, la larghezza il posto nel reparto (da sinistra a
     // destra, come sono elencati). Il portiere e' lontano, in alto; le punte vicine, in basso e piu' grandi.
     let n = 0, html = '';
-    const mini = dati.squadre[l].stemma ? `<img src="${esc(dati.squadre[l].stemma)}" alt="">` : '';
     for (const k of ['GK', 'DEF', 'MID', 'ATT']) {
       const R = righe[k], passo = PASSO[Math.min(R.length, 6)];
       R.forEach((g, i) => {
         const [xx, y, vicino] = puntoCampo(PROFONDO[g.slot] ?? 0.45, 0.5 + (i - (R.length - 1) / 2) * passo), d = 0.9 + n++ * 0.4;
         const x = Math.min(85, Math.max(15, xx));   // la targhetta col nome non deve uscire dallo schermo
-        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.8 + 0.26 * vicino).toFixed(3)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}<i>${g.numero ?? ''}</i></div><span class="inTarghetta ${cognome(g.nome).length > 9 ? 'lungo' : ''}">${mini}<b>${esc(cognome(g.nome))}</b></span></div></div>`;
+        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.8 + 0.26 * vicino).toFixed(3)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}</div><span class="inTarghetta ${cognome(g.nome).length > 9 ? 'lungo' : ''}"><i>${g.numero ?? ''}</i><b>${esc(cognome(g.nome))}</b></span></div></div>`;
       });
     }
     const st = dati.squadre[l].stemma;
-    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><div class="inFumo"><i></i><i></i><i></i></div>${st ? `<img class="inScudo" src="${esc(st)}" alt="" style="--d:.1s">` : ''}`
+    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><div class="inFumo dietro"><i></i></div>${st ? `<img class="inScudo" src="${esc(st)}" alt="" style="--d:.1s">` : ''}<div class="inFumo davanti"><i></i><i></i></div>`
       + `<header><div style="--d:.3s"><b>${esc(dati.squadre[l].nome)}</b><small>Formazione titolare${sq?.modulo ? ` · ${esc(sq.modulo)}` : ''}</small></div></header><div class="inCampo">${CAMPO_INTERO}${html}</div></div>`;
   }
 
