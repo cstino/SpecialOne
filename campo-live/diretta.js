@@ -342,7 +342,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     regia = s.regie[iTempo];
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
-      if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : ''); }
+      if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
+        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : ''); }
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
       r = dove;
@@ -619,7 +620,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }));
 
   campo.ridimensiona();
-  if (ric) { campo.azzera(); num = vuoti(); fase = 'attesa'; } else altra();
+  if (ric) { campo.azzera(); num = vuoti(); fase = 'attesa'; scriviGuida(); } else altra();
   requestAnimationFrame(fotogramma);
   return { nuova, stato: () => ({ fase, r, seme, gol }) };
 }
