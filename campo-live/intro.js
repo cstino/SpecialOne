@@ -20,29 +20,33 @@ export const SCENE = [[40, 34, 'locandina'], [34, 28, 'stadio'], [28, 23, 'class
 export const DURATA_INTRO = SCENE[0][0];
 const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
 const cognome = (n) => String(n).trim().split(/\s+/).pop();
-// Mezzo campo in prospettiva, disegnato coi conti invece che con una trasformazione: cosi' si sa dove cade ogni punto
-// del prato e i giocatori si mettono al loro posto. d = profondita' (0 la meta' campo, lontana; 1 la linea di porta,
-// vicina), v = larghezza (0 sinistra, 1 destra). Lo schermo e' in percentuali della scena.
-const PR = { y0: 17, y1: 99, w0: 52, w1: 128 };
-const larghezzaA = (d) => 1 / (1 / PR.w0 + d * (1 / PR.w1 - 1 / PR.w0));
-export const puntoCampo = (d, v) => { const w = larghezzaA(d); return [50 + (v - 0.5) * w, PR.y0 + (PR.y1 - PR.y0) * (w - PR.w0) / (PR.w1 - PR.w0), w / PR.w1]; };
-const MEZZO_CAMPO = (() => {
+// Il campo delle formazioni: tutto il campo in prospettiva, visto da dietro la porta avversaria, disegnato coi conti
+// (cosi' si sa dove cade ogni punto e i giocatori si mettono al loro posto). Niente erba: fondo scuro e righe del
+// colore della squadra, come nelle grafiche delle formazioni che si vedono in tv.
+//   d = profondita' (0 la propria linea di porta, lontana, in alto; 1 quella avversaria, vicina)
+//   v = larghezza (0 sinistra, 1 destra).  Lo schermo e' in percentuali della scena.
+// La prospettiva e' addolcita apposta: quella vera schiaccia le file lontane una sull'altra (portiere e difesa
+// finivano a quaranta punti di distanza), qui il campo si stringe verso il fondo ma le file restano leggibili.
+const PR = { y0: 33, y1: 95, w0: 64, w1: 118 };
+export const puntoCampo = (d, v) => { const t = Math.pow(Math.min(1, Math.max(0, d)), 0.85), w = PR.w0 + (PR.w1 - PR.w0) * t; return [50 + (v - 0.5) * w, PR.y0 + (PR.y1 - PR.y0) * t, t]; };
+const CAMPO_INTERO = (() => {
   const P = (d, v) => { const [x, y] = puntoCampo(d, v); return `${x.toFixed(2)} ${y.toFixed(2)}`; };
   const quadro = (d0, d1, v0, v1) => `M${P(d0, v0)}L${P(d0, v1)}L${P(d1, v1)}L${P(d1, v0)}Z`;
-  const m = (metri) => 1 - metri / 52.5, lato = (metri) => metri / 68;   // dalla linea di porta, e dalla linea laterale
+  const m = (metri) => metri / 105, lato = (metri) => metri / 68;
   let fasce = '';
-  for (let k = 0; k < 8; k++) fasce += `<path d="${quadro(k / 8, (k + 1) / 8, 0, 1)}" fill="${k % 2 ? '#1c7541' : '#186739'}"/>`;
+  for (let k = 0; k < 12; k += 2) fasce += `<path d="${quadro(k / 12, (k + 1) / 12, 0, 1)}" class="fascia"/>`;
   // i cerchi: punti presi sul cerchio vero (9,15 metri) e portati in prospettiva
-  const arco = (cd, cv, da, a) => { let p = ''; for (let k = 0; k <= 24; k++) { const t = da + (a - da) * k / 24; p += `${k ? 'L' : 'M'}${P(cd + Math.sin(t) * 9.15 / 52.5, cv + Math.cos(t) * 9.15 / 68)}`; } return p; };
-  const linee = [quadro(0, 1, 0, 1), arco(0, 0.5, 0, Math.PI), quadro(m(16.5), 1, lato(13.85), lato(54.15)), quadro(m(5.5), 1, lato(24.85), lato(43.15)), arco(m(11), 0.5, Math.PI + 0.927, 2 * Math.PI - 0.927)];
-  const punto = (d) => { const [x, y] = puntoCampo(d, 0.5); return `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx=".55" ry=".3" fill="#fff"/>`; };
-  return `<svg class="inErba" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="inLontano" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#07050d" stop-opacity=".88"/><stop offset=".42" stop-color="#07050d" stop-opacity="0"/></linearGradient></defs>`
-    + `${fasce}<g fill="none" stroke="rgba(255,255,255,.9)" stroke-width=".42" vector-effect="non-scaling-stroke" stroke-linejoin="round">${linee.map((d) => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join('')}</g>${punto(m(11))}${punto(0)}`
-    + `<path d="${quadro(0, 1, 0, 1)}" fill="url(#inLontano)"/></svg>`;
+  const arco = (cd, cv, da, a) => { let p = ''; for (let k = 0; k <= 28; k++) { const t = da + (a - da) * k / 28; p += `${k ? 'L' : 'M'}${P(cd + Math.sin(t) * 9.15 / 105, cv + Math.cos(t) * 9.15 / 68)}`; } return p; };
+  const linee = [quadro(0, 1, 0, 1), `M${P(0.5, 0)}L${P(0.5, 1)}`, arco(0.5, 0.5, 0, 2 * Math.PI),
+    quadro(0, m(16.5), lato(13.85), lato(54.15)), quadro(0, m(5.5), lato(24.85), lato(43.15)), arco(m(11), 0.5, 0.927, Math.PI - 0.927),
+    quadro(1 - m(16.5), 1, lato(13.85), lato(54.15)), quadro(1 - m(5.5), 1, lato(24.85), lato(43.15)), arco(1 - m(11), 0.5, Math.PI + 0.927, 2 * Math.PI - 0.927)];
+  const punto = (d) => { const [x, y, k] = puntoCampo(d, 0.5); return `<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="${(1.1 * k).toFixed(2)}" ry="${(0.5 * k).toFixed(2)}" class="punto"/>`; };
+  return `<svg class="inErba" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${quadro(0, 1, 0, 1)}" class="fondo"/>${fasce}`
+    + `<g class="righe">${linee.map((d) => `<path d="${d}" vector-effect="non-scaling-stroke"/>`).join('')}</g>${punto(m(11))}${punto(0.5)}${punto(1 - m(11))}</svg>`;
 })();
-// quanto sta avanti ogni ruolo sul mezzo campo (0 = meta' campo, 1 = porta) e di quanto si allargano i compagni di reparto
-const PROFONDO = { GK: 0.94, CB: 0.75, LB: 0.71, RB: 0.71, LWB: 0.65, RWB: 0.65, CDM: 0.6, CM: 0.49, LM: 0.46, RM: 0.46, CAM: 0.36, LW: 0.24, RW: 0.24, CF: 0.2, ST: 0.14 };
-const PASSO = [0, 0, 0.32, 0.31, 0.25, 0.2, 0.17];
+// quanto sta avanti ogni ruolo (0 = la propria porta, 1 = quella avversaria) e di quanto si allargano i compagni di reparto
+const PROFONDO = { GK: 0.035, CB: 0.2, LB: 0.235, RB: 0.235, LWB: 0.29, RWB: 0.29, CDM: 0.365, CM: 0.455, LM: 0.48, RM: 0.48, CAM: 0.57, LW: 0.68, RW: 0.68, CF: 0.72, ST: 0.795 };
+const PASSO = [0, 0, 0.34, 0.3, 0.3, 0.23, 0.19];
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function creaIntro(radice, dati) {
@@ -108,17 +112,21 @@ export function creaIntro(radice, dati) {
     const sq = pres?.squadre?.[l], U = sq?.undici ?? [];
     const righe = { GK: [], DEF: [], MID: [], ATT: [] };
     for (const g of U) (righe[REP[g.slot] ?? 'MID']).push(g);
-    // ognuno al suo posto sul prato: la profondita' la da' il ruolo, la larghezza il posto nel reparto (da sinistra a
-    // destra, come sono elencati). Entrano da dietro, il portiere per primo; chi e' piu' vicino sta sopra e piu' grande.
+    // ognuno al suo posto sul campo: la profondita' la da' il ruolo, la larghezza il posto nel reparto (da sinistra a
+    // destra, come sono elencati). Il portiere e' lontano, in alto; le punte vicine, in basso e piu' grandi.
     let n = 0, html = '';
+    const mini = dati.squadre[l].stemma ? `<img src="${esc(dati.squadre[l].stemma)}" alt="">` : '';
     for (const k of ['GK', 'DEF', 'MID', 'ATT']) {
       const R = righe[k], passo = PASSO[Math.min(R.length, 6)];
       R.forEach((g, i) => {
-        const [x, y, vicino] = puntoCampo(PROFONDO[g.slot] ?? 0.5, 0.5 + (i - (R.length - 1) / 2) * passo), d = 0.8 + n++ * 0.4;
-        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.7 + 0.36 * vicino).toFixed(3)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}</div><b>${esc(cognome(g.nome))}</b><small><i>${g.numero ?? ''}</i>${SIGLA[g.slot] ?? g.slot}</small></div></div>`;
+        const [xx, y, vicino] = puntoCampo(PROFONDO[g.slot] ?? 0.45, 0.5 + (i - (R.length - 1) / 2) * passo), d = 0.9 + n++ * 0.4;
+        const x = Math.min(85, Math.max(15, xx));   // la targhetta col nome non deve uscire dallo schermo
+        html += `<div class="inGio" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%;--k:${(0.8 + 0.26 * vicino).toFixed(3)};z-index:${Math.round(y)}"><div style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}<i>${g.numero ?? ''}</i></div><span class="inTarghetta ${cognome(g.nome).length > 9 ? 'lungo' : ''}">${mini}<b>${esc(cognome(g.nome))}</b></span></div></div>`;
       });
     }
-    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><div class="inCampo">${MEZZO_CAMPO}${html}</div><header><span style="--d:.1s">${stemma(l, 'inStemma')}</span><div style="--d:.25s"><b>${esc(dati.squadre[l].nome)}</b><small>Formazione titolare${sq?.modulo ? ` · ${esc(sq.modulo)}` : ''}</small></div></header></div>`;
+    const st = dati.squadre[l].stemma;
+    return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><div class="inFumo"><i></i><i></i><i></i></div>${st ? `<img class="inScudo" src="${esc(st)}" alt="" style="--d:.1s">` : ''}`
+      + `<header><div style="--d:.3s"><b>${esc(dati.squadre[l].nome)}</b><small>Formazione titolare${sq?.modulo ? ` · ${esc(sq.modulo)}` : ''}</small></div></header><div class="inCampo">${CAMPO_INTERO}${html}</div></div>`;
   }
 
   function monta(nome, salto, pres) {

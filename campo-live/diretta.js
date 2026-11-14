@@ -307,14 +307,15 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       for (const [chi, minuti] of per) { const li = document.createElement('li'), s = document.createElement('span'); li.textContent = chi + ' '; s.textContent = minuti.join(', '); li.append(s); ul.append(li); }
     }
     el('#sipMarc').hidden = gol[0] + gol[1] === 0;
-    const voci = [['Tiri', num.tiri], ['In porta', num.porta], ['Possesso', [parseInt(el('#poss0').textContent, 10) || 50, parseInt(el('#poss1').textContent, 10) || 50], '%']];
+    const voci = [['Possesso', [parseInt(el('#poss0').textContent, 10) || 50, parseInt(el('#poss1').textContent, 10) || 50], '%'], ['Tiri', num.tiri], ['In porta', num.porta]];
     const box = el('#sipNumeri'); box.textContent = '';
     for (const [nome, [a, b], unita = ''] of voci) {
       const r = document.createElement('div'); r.className = 'sipRiga';
       r.innerHTML = `<b>${a}${unita}</b><div><small>${nome}</small><em><i style="width:${a + b ? Math.round(100 * a / (a + b)) : 50}%"></i></em></div><b>${b}${unita}</b>`;
       box.append(r);
     }
-    el('#siparioTasti').hidden = !finale;
+    const tasti = el('#siparioTasti'); if (tasti) tasti.hidden = !finale;   // nella pagina dell'app questi tasti di prova non ci sono
+    scrivi('#sipNota', finale || fase === 'fine' ? '' : IO != null && (!ric || com?.lato != null) ? 'Puoi fare i cambi e cambiare tattica: valgono dalla ripresa.' : '');
     el('#sipario').hidden = false;
   }
 
