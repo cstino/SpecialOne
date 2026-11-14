@@ -20,6 +20,10 @@ const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], [
 // (ricevitore.js) e l'orologio e' quello del server, uguale per tutti. Senza, e' la pagina di prova di sempre.
 export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [], suoni = {}, loghi = [], casiDivise = [], frasi = [], opzioni = {}) {
   const ric = opzioni.ricevitore ?? null;
+  // opzioni.comandi (solo nella diretta vera): { lato, stato(): Promise<fotografia>, ordina(ordine): Promise<{ ok, errore }> }.
+  // lato = da che parte sta chi guarda (0 casa, 1 ospite, null se la partita non e' sua: allora solo l'analisi).
+  const com = opzioni.comandi ?? null, IO = com?.lato ?? 0;
+  let fotoServer = null;
   const el = (sel) => radice.querySelector(sel);
   // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
   // l'audio e' stato acceso con un tocco: il browser non lascia suonare niente prima di un gesto
@@ -103,7 +107,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
   const inGara = () => squadre;
   const inCoda = (q) => { const coda = [...ordini].sort((a, b) => a.t - b.t); let k = 0; return () => { while (k < coda.length && coda[k].t <= q.t) { const o = coda[k++]; if (o.ordine.tipo === 'pilota') q.sq[o.lato].pilota = o.ordine.attivo; else ordina(q, o.lato, o.ordine); } }; };
-  const guidoIo = () => { const u = [...ordini].filter((o) => o.ordine.tipo === 'pilota').pop(); return u ? !u.ordine.attivo : false; };
+  const guidoIo = () => { if (ric) return fotoServer && com?.lato != null ? !fotoServer.sq[IO].pilota : false; const u = [...ordini].filter((o) => o.ordine.tipo === 'pilota').pop(); return u ? !u.ordine.attivo : false; };
   function rigiocaFino(finoTempo) {
     const due = inGara();
     p = creaPartita(due[0], due[1], { seme }); reg = creaRegistro(p);
@@ -114,14 +118,31 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
   // la partita com'e' in questo momento (chi e' in campo, stanchezza, cambi fatti): serve al pannello degli ordini
   function statoOra() {
+    if (ric) return fotoServer;
     const due = inGara(), q = creaPartita(due[0], due[1], { seme }), applica = inCoda(q), t = oraDiGioco();
     while (!q.finita && q.t < t) { applica(); unaAzione(q); }
     applica();   // anche gli ordini dati proprio adesso (o all'intervallo), che aspettano la prossima azione
     return q;
   }
   const oraDiGioco = () => (fase === 'gioco' ? tempoMotore(regia, r) : fase === 'intervallo' ? reg.tempi[0].a - 0.001 : regia.a);
+  // nella diretta vera la partita com'e' adesso la dice il server; la si richiede quando serve
+  let fotoInVolo = false;
+  function aggiornaFoto() {
+    if (!com || fotoInVolo) return;
+    fotoInVolo = true;
+    com.stato().then((f) => { if (f && f.sq) { fotoServer = f; scriviGuida(); const fg = nelDoc('#foglio'); if (fg && !fg.hidden) ridisegna?.(); } }).catch(() => {}).finally(() => { fotoInVolo = false; });
+  }
+  let ridisegna = null;
   function ordina0(o) {
     if (fase === 'fine') return false;
+    if (ric) {
+      if (!com || com.lato == null || fase === 'attesa') return false;
+      com.ordina(o).then((x) => {
+        if (x?.ok) { aggiornaFoto(); setTimeout(aggiornaFoto, ((x.fra_secondi ?? 4) + 1.5) * 1000); }
+        else { avviso('ORDINE RIFIUTATO', 'rosso'); cronaca(x?.errore ?? 'Ordine non arrivato: riprova', '', 'rosso'); aggiornaFoto(); }
+      }).catch(() => { avviso('ORDINE NON ARRIVATO', 'rosso'); });
+      return true;
+    }
     const t = oraDiGioco();
     if (o.tipo !== 'pilota' && !guidoIo()) ordini.push({ t, lato: 0, ordine: { tipo: 'pilota', attivo: false } });   // al primo ordine si prende la squadra
     ordini.push({ t, lato: 0, ordine: o });
@@ -242,7 +263,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo');
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso'); if (!muto) avviso('ROSSO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m);
-    else if (e.tipo === 'tattica' && l === 0) cronaca(`${sq} cambia tattica`, m);
+    else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m);
   }
 
   function sipario(titolo, finale) {
@@ -398,10 +419,18 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     function apri(tipo) {
       if (arb.espulso || (fase === 'fine' && tipo !== 'analisi')) return;
+      if (ric && tipo !== 'analisi' && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
       quale = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
+      if (ric) aggiornaFoto();
     }
     function disegnaFoglio() {
-      const q = statoOra(), sq = q.sq[0], corpo = nelDoc('#foglioCorpo');
+      const q = statoOra(), corpo = nelDoc('#foglioCorpo');
+      if (!q) {   // la diretta vera aspetta la fotografia dal server
+        nelDoc('#foglioTitolo').textContent = quale === 'cambi' ? 'Sostituzioni' : quale === 'tattica' ? 'Tattica' : 'Analisi della partita';
+        nelDoc('#foglioSotto').textContent = ''; corpo.innerHTML = '<p>Carico la partita…</p>'; nelDoc('#foglioNota').textContent = ''; nelDoc('#foglioOk').hidden = true;
+        return;
+      }
+      const sq = q.sq[IO];
       const inAttesa = sq.ordini.filter((o) => o.tipo === 'cambio');
       nelDoc('#foglioOk').hidden = quale === 'analisi' || quale === 'frasi';
       if (quale === 'analisi') {
@@ -487,7 +516,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     });
     for (const b of radice.querySelectorAll('[data-ordini]')) b.addEventListener('click', () => apri(b.dataset.ordini));
     // il conto alla rovescia dell'ordine tattico si aggiorna mentre il foglio e' aperto
-    setInterval(() => { if (!foglio.hidden && (quale === 'tattica' || quale === 'analisi' || quale === 'frasi')) disegnaFoglio(); }, 1000);
+    let giri = 0;
+    setInterval(() => {
+      if (foglio.hidden) return;
+      if (ric && ++giri % 3 === 0) aggiornaFoto();   // nella diretta vera la fotografia si rinfresca ogni tre secondi
+      if (quale === 'tattica' || quale === 'analisi' || quale === 'frasi') disegnaFoglio();
+    }, 1000);
+    ridisegna = disegnaFoglio;
   }
 
   // ---- i comandi di prova ----

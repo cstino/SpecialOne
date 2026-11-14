@@ -4,12 +4,14 @@
 // entrare a partita cominciata da 200 secondi.
 import { avviaDiretta } from '../diretta.js';
 import { creaRicevitore } from '../ricevitore.js';
-import { giocaConOrdini, taglia, FLUSSO } from '../flusso.js';
+import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../flusso.js';
 import { REGIA } from '../regia.js';
 
 const dati = JSON.parse(document.getElementById('dati').textContent);
 const par = new URLSearchParams(location.search);
-const g = giocaConOrdini(dati.squadre.map((s) => ({ ...s, pilota: true })), Number(par.get('seme')) || 7), pezzi = taglia(g);
+const squadreMotore = dati.squadre.map((s) => ({ ...s, pilota: true })), seme = Number(par.get('seme')) || 7;
+let g = giocaConOrdini(squadreMotore, seme), pezzi = taglia(g);
+const ordini = [];
 const tempi = { pezzo: FLUSSO.PEZZO, orizzonte: FLUSSO.ORIZZONTE, tempo: REGIA.SEC_TEMPO, intervallo: FLUSSO.INTERVALLO };
 const inizio = Date.now() + (par.has('da') ? -Number(par.get('da')) : Number(par.get('fra')) || 4) * 1000;
 const iso = (ms) => new Date(ms).toISOString();
@@ -25,6 +27,35 @@ async function chiedi(daTm, daK) {
     pezzi: pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && z.tm * (tempi.tempo + tempi.intervallo) + z.k * tempi.pezzo <= passati + tempi.orizzonte),
   };
 }
-const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], [], { ricevitore: creaRicevitore(chiedi) });
+// il "server" degli ordini: le stesse regole della funzione partita-live (vale dal primo pezzo non ancora consegnato)
+function adesso() {
+  const s = (Date.now() - inizio) / 1000, T = tempi.tempo, I = tempi.intervallo;
+  if (s < 0) return { s, dove: 'attesa', tm: 0, r: 0 };
+  if (s < T) return { s, dove: 'gioco', tm: 0, r: s };
+  if (s < T + I) return { s, dove: 'intervallo', tm: 0, r: T };
+  if (s < 2 * T + I) return { s, dove: 'gioco', tm: 1, r: s - T - I };
+  return { s, dove: 'fine', tm: 1, r: T };
+}
+const comandi = {
+  lato: 0,
+  async stato() { await new Promise((r) => setTimeout(r, 150)); const o = adesso(); const f = fotografia(squadreMotore, seme, ordini, o.tm, o.r, o.dove); const u = ordini.filter((x) => x.ordine.tipo === 'pilota').pop(); if (u) f.sq[0].pilota = !!u.ordine.attivo; return { ...f, lato: 0, dove: o.dove }; },
+  async ordina(ordine) {
+    await new Promise((r) => setTimeout(r, 200));
+    const o = adesso(), n = pezziPerTempo();
+    if (o.dove === 'attesa' || o.dove === 'fine') return { ok: false, errore: 'Non si puo\' adesso.' };
+    const k0 = Math.floor((o.s + tempi.orizzonte) / tempi.pezzo) + 1, r2 = o.s - tempi.tempo - tempi.intervallo;
+    const da = k0 < n ? { tm: 0, k: k0 } : { tm: 1, k: r2 + tempi.orizzonte < 0 ? 0 : Math.floor((r2 + tempi.orizzonte) / tempi.pezzo) + 1 };
+    if (da.k >= n) return { ok: false, errore: 'Troppo tardi.' };
+    const guidaIlSecondo = !(ordini.filter((x) => x.ordine.tipo === 'pilota').pop()?.ordine.attivo === false);
+    if (ordine.tipo !== 'pilota' && guidaIlSecondo) ordini.push({ ...da, lato: 0, ordine: { tipo: 'pilota', attivo: false } });
+    ordini.push({ ...da, lato: 0, ordine });
+    g = giocaConOrdini(squadreMotore, seme, ordini);
+    const prima = (z) => z.tm < da.tm || (z.tm === da.tm && z.k < da.k);
+    pezzi = [...pezzi.filter(prima), ...taglia(g, da)];
+    window.__ordini = (window.__ordini ?? 0) + 1;
+    return { ok: true, vale_da: da, fra_secondi: da.tm * (tempi.tempo + tempi.intervallo) + da.k * tempi.pezzo - o.s };
+  },
+};
+const diretta = avviaDiretta(document.getElementById('diretta'), dati.squadre, dati.stemmi, dati.foto, dati.sfondi ?? [], dati.suoni ?? {}, dati.loghi ?? [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
 // per le prove automatiche
-window.__diretta = diretta; window.__vero = { gol: g.p.gol, golPrimoTempo: g.reg.quadri.filter((q) => q.t <= g.reg.tempi[0].a).pop().gol, chiamate: () => chiamate, pezzi: pezzi.length };
+window.__diretta = diretta; window.__vero = { get gol() { return g.p.gol; }, get cambiCasa() { return g.p.sq[0].cambi; }, get mentalita() { return g.p.sq[0].tattica.mentalita; },  chiamate: () => chiamate, pezzi: pezzi.length };

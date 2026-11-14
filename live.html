@@ -251,6 +251,7 @@
 </style>
     <style>
       .liveMessaggio { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; text-align: center; font: 600 16px/1.4 var(--carattere-card); color: var(--tenue); background: rgba(10, 8, 18, .72); }
+      .ordini { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
       .liveMessaggio b { display: block; color: var(--testo); font-size: 20px; margin-bottom: 6px; }
     </style>
   </head>
@@ -298,12 +299,21 @@
   </main>
 
   <footer class="fondo">
+    <div class="ordini"><button data-ordini="cambi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M7 4 3.5 7.500M7 4l3.500 3.500"/><path d="M17 20V7M17 20l-3.500-3.500M17 20l3.500-3.500"/></svg><span>Cambi</span></button><button data-ordini="tattica"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.500"/></svg><span>Tattica</span></button><button data-ordini="analisi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Analisi</span></button></div>
+    <div class="guida" id="guida"><span></span><button hidden>Ridai la squadra al secondo</button></div>
     <ul id="cronaca" class="cronaca" aria-live="polite"></ul>
     <div id="numeri" class="numeri"></div>
     <div class="comandi" id="suoni" hidden>
       <button data-audio aria-pressed="false">Accendi l’audio</button>
     </div>
   </footer>
+</div>
+<div id="foglio" class="foglio" hidden>
+  <div class="foglioCarta" role="dialog" aria-modal="true" aria-labelledby="foglioTitolo">
+    <div class="foglioTesta"><div><b id="foglioTitolo"></b><span id="foglioSotto"></span></div><button data-chiudi aria-label="Chiudi">Chiudi</button></div>
+    <div id="foglioCorpo" class="foglioCorpo"></div>
+    <div class="foglioPiede"><p id="foglioNota"></p><button id="foglioOk"></button></div>
+  </div>
 </div>
     <script type="module" src="/src/live/avvio.js"></script>
   </body>

@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
 # Rigenera live.html (la pagina della diretta dentro l'app) da campo-live/prova/pagina.html: stessi stili e stessa
-# struttura, senza i comandi di prova e senza gli ordini (che tornano con la tappa 4).
+# struttura, senza i comandi di prova e senza le frasi veloci (non ancora collegate al server).
 #   python3 tools/live/costruisci-pagina.py        dalla radice del progetto
 import re
 s = open('campo-live/prova/pagina.html').read()
 stile = s[s.index('<style>'):s.index('</style>') + 8]
 caratteri = re.search(r'<link rel="stylesheet" href="(https://fonts\.googleapis\.com[^"]+)"', s).group(1)
-corpo = s[s.index('<div id="diretta">'):s.index('<div id="foglio"')]
+corpo = s[s.index('<div id="diretta">'):s.index('<script type="application/json"')]
 
 def togli(c, inizio, fine):
     i = c.index(inizio); j = c.index(fine, i) + len(fine); return c[:i] + c[j:]
 
-corpo = togli(corpo, '    <div class="ordini">', '</div>\n')
-corpo = togli(corpo, '    <div class="guida" id="guida">', '</div>\n')
+corpo, quante = re.subn(r'<button data-ordini="frasi".*?</button>', '', corpo, flags=re.S)
+assert quante == 1, 'il tasto delle frasi non e\' dove ci si aspettava'
 i = corpo.index('    <div class="comandi">'); j = corpo.index('    <div class="comandi" id="suoni"'); corpo = corpo[:i] + corpo[j:]
 corpo = corpo.replace("      <button data-senti>Senti l’esultanza</button>\n", "")
 corpo = togli(corpo, '    <p class="nota">', '</p>\n')
 corpo = togli(corpo, '      <div id="siparioTasti" hidden>', '</div>\n')
-assert 'data-ordini' not in corpo and 'id="pausa"' not in corpo and 'data-prato' not in corpo, 'sono rimasti comandi di prova'
+assert 'data-ordini="frasi"' not in corpo and 'id="pausa"' not in corpo and 'data-prato' not in corpo, 'sono rimasti comandi di prova'
 
 open('live.html', 'w').write(f"""<!doctype html>
 <html lang="it">
@@ -34,6 +34,7 @@ open('live.html', 'w').write(f"""<!doctype html>
     {stile}
     <style>
       .liveMessaggio {{ position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; text-align: center; font: 600 16px/1.4 var(--carattere-card); color: var(--tenue); background: rgba(10, 8, 18, .72); }}
+      .ordini {{ grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }}
       .liveMessaggio b {{ display: block; color: var(--testo); font-size: 20px; margin-bottom: 6px; }}
     </style>
   </head>

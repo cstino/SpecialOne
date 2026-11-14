@@ -54,8 +54,25 @@ async function avvia() {
     return data;
   }
 
+  // Gli ordini e la fotografia della partita passano dalla funzione partita-live, col gettone di chi guarda.
+  async function funzione(corpo) {
+    const { data, error } = await supabase.functions.invoke('partita-live', { body: { ...corpo, fixture_id: fixtureId } });
+    if (!error) return data;
+    // il server spiega perche' ha detto di no: il testo sta nella risposta
+    try { const x = await error.context.json(); return { ok: false, errore: x.errore ?? x.error ?? 'Ordine rifiutato.' }; } catch { return { ok: false, errore: 'Il server non risponde: riprova.' }; }
+  }
+  // da che parte sta chi guarda (null: la partita non e' sua, niente ordini)
+  const { data: io } = await supabase.auth.getUser();
+  const { data: mie } = await supabase.from('teams').select('id').eq('user_id', io.user?.id ?? '').in('id', [fx.home_team_id, fx.away_team_id]);
+  const lato = mie?.length ? (mie[0].id === fx.home_team_id ? 0 : 1) : null;
+  if (lato == null) {
+    for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"]')) b.hidden = true;
+    const g = radice.querySelector('#guida'); if (g) g.hidden = true;
+  }
+  const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }) };
+
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
-  avviaDiretta(radice, squadre, stemmi, {}, [], suoni, [], [], [], { ricevitore: creaRicevitore(chiedi) });
+  avviaDiretta(radice, squadre, stemmi, {}, [], suoni, [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
   document.getElementById('suoni').hidden = false;
 }
 
