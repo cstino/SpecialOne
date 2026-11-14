@@ -204,7 +204,7 @@ const semeDi = (fixtureId: number, versione: number) => (fixtureId * 7919 + vers
 // Stessa regola della simulazione di oggi (simula-giornata, buildLineup): chi e' infortunato, squalificato o non piu'
 // in rosa viene rimpiazzato dal migliore nel ruolo, cercato prima in panchina, poi fra chi non sta in nessun elenco;
 // la tribuna si tocca solo se altrimenti non si arriva a undici. La panchina si completa fino a 9 senza la tribuna.
-function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocatore[], battitori: Riga | null = null) {
+function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocatore[], battitori: Riga | null = null, piano: Riga | null = null) {
   const slots = f.disposizione && f.disposizione.length === 11 ? f.disposizione : (MODULI as Record<string, string[]>)[f.modulo]
   if (!slots || slots.length !== 11 || f.titolari.length !== 11) throw new Error(`formazione non valida (modulo ${f.modulo})`)
   const perId = new Map(rosa.map((g) => [g.id, g]))
@@ -233,7 +233,9 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
   const pulito = ({ fuori: _f, ...g }: Giocatore) => g
   return {
     nome, sigla: sigla ?? nome.slice(0, 3).toUpperCase(), slots, titolari: titolari.map(pulito), panchina: panchina.map(pulito), rimpiazzi,
-    tattica: { linea: LINEA[f.linea_difensiva ?? 'media'] ?? 0 },
+    // il piano partita (tabella team_piano): con uno stile di difesa scelto, linea e pressing li decide lo stile
+    piano: (piano?.attacco as string | undefined) ?? 'equilibrato', difesa: (piano?.difesa as string | undefined) ?? 'equilibrato',
+    tattica: piano && piano.difesa !== 'equilibrato' ? {} : { linea: LINEA[f.linea_difensiva ?? 'media'] ?? 0 },
     ruoli: f.ruoli && f.ruoli.length === 11 ? f.ruoli : null,
     compiti: f.compiti && f.compiti.length === 11 ? f.compiti : null,
     pilota: true,
@@ -307,6 +309,8 @@ export default {
       const nomi = new Map((squadre ?? []).map((s) => [s.id as number, s]))
       const { data: scelte } = await db.from('team_battitori').select('team_id, rigori, punizioni, angoli').in('team_id', idSquadre)
       const battitoriDi = new Map(((scelte ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
+      const { data: piani } = await db.from('team_piano').select('team_id, attacco, difesa').in('team_id', idSquadre)
+      const pianoDi = new Map(((piani ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
       const versioni = new Map((giaFatte ?? []).map((r) => [r.fixture_id as number, r.versione as number]))
 
@@ -315,8 +319,8 @@ export default {
         try {
           const fc = perSquadra.get(fx.home_team_id), fo = perSquadra.get(fx.away_team_id)
           if (!fc || !fo) throw new Error('manca la formazione di una delle due squadre')
-          const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null)
-          const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null)
+          const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null, pianoDi.get(fx.home_team_id) ?? null)
+          const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null, pianoDi.get(fx.away_team_id) ?? null)
           const versione = (versioni.get(fx.id) ?? 0) + 1, seme = semeDi(fx.id, versione)
           const inizio = performance.now()
           const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })

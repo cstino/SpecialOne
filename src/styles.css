@@ -1168,6 +1168,19 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .battitori__barra { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
 .battitori__barra i { display: block; height: 100%; border-radius: 3px; background: var(--fz-luce, #b78bff); }
 .battitori__riga .battitori__voto { min-width: 0; height: 26px; font-size: .92rem; background: none; box-shadow: none; }
+.piano { margin-bottom: 6px; }
+.piano__titolo { max-width: 520px; margin: 14px auto 8px; padding: 0 2px; color: #fff; font: 700 1rem/1.2 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.piano__testa { grid-template-columns: minmax(0, 1fr); }
+.piano__testa .battitori__chi small { white-space: normal; }
+.piano__riga { display: grid; gap: 3px; width: 100%; padding: 10px 12px; border-radius: 11px; background: rgba(0,0,0,.24); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+.piano__riga.is-scelta { background: linear-gradient(90deg, color-mix(in srgb, var(--fz-luce, #b78bff) 34%, transparent), rgba(0,0,0,.24)); box-shadow: inset 0 0 0 1.5px var(--fz-luce, #b78bff); }
+.piano__riga:disabled { opacity: .6; cursor: default; }
+.piano__riga:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.piano__riga b { color: #fff; font-size: .98rem; font-weight: 700; }
+.piano__riga span { color: rgba(255,255,255,.82); font-size: .84rem; line-height: 1.4; }
+.piano__riga small { color: rgba(255,255,255,.62); font-size: .76rem; line-height: 1.4; }
+.piano__riga small i { font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--fz-luce, #b78bff) 55%, #fff); margin-right: 4px; }
+.piano__riga .piano__rischio i { color: #ffb86b; }
 .battitori__stato { min-height: 1.2em; margin: 0 4px; color: rgba(255,255,255,.6); font-size: .78rem; text-align: right; }
 .formazione-scheda { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; margin: 0; padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; color: rgba(255,255,255,.74); background: rgba(8,10,28,.55); backdrop-filter: blur(8px); font: 700 .9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .formazione-scheda b { display: grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; color: rgba(255,255,255,.6); background: rgba(255,255,255,.08); font: 800 .72rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }

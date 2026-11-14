@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactM
 import { supabase } from '../lib/supabase'
 import { attributiCorrenti } from '../lib/attributiGiocatore'
 import { Battitori } from './Battitori'
+import { PianoPartita } from './PianoPartita'
 import { disponiCard, nomeSchieramento, schieramentoInCampo } from '../lib/schieramento'
 import SchemaTattico, { type XpDisposizione, type IndicazioniGiocate } from './SchemaTattico'
 import { erroreSimmetriaSchema } from '../lib/simmetriaSchema'
@@ -1221,9 +1222,11 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
               </button>)}
             {league.partita_live && <button type="button" role="tab" aria-selected={piazzati}
               className={`formazione-scheda${piazzati ? ' is-attiva' : ''}`} onClick={() => setPiazzati(true)}>
-              <span>Piazzati</span>
+              <span>Piano</span>
             </button>}
           </div>
+          {piazzati && <PianoPartita leagueId={league.id} teamId={membership.id} />}
+          {piazzati && <h3 className="piano__titolo">Calci piazzati</h3>}
           {piazzati && <Battitori leagueId={league.id} teamId={membership.id}
             titolari={posti.flatMap(({ slot, index }) => { const g = players.find((x) => x.id === titolari[index]); return g ? [{ id: g.id, nome: g.nome, attributi: g.attributi, slot }] : [] })} />}
           {selected && !piazzati && <p className="formation-swap-hint">Tocca il giocatore (o uno slot libero) con cui spostare {selectedPlayer?.nome ?? ''}.</p>}
