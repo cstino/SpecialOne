@@ -73,11 +73,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     seme = nuovoSeme; ordini = []; ultimaTattica = -1e9; azzeraArbitro();
     rigiocaFino(0); scriviGuida();
     campo.azzera();
-    iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; iF = 0; iE = 0;
+    iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; storia.length = 0; iF = 0; iE = 0;
     iniziaTempo();
     el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
-    cronaca("Calcio d'inizio", '');
+    cronaca("Calcio d'inizio", "1'", 'forte', 'fischio');
   }
 
   // ---- gli ordini dell'allenatore (sostituzioni e tattica) ----
@@ -176,7 +176,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     r = 0; fase = 'gioco'; salto = true;
   }
 
-  function cronaca(testo, minuto, tono = '') {
+  // storia = tutta la cronaca della partita, dalla piu' recente: la si apre toccando le due righe sotto il campo.
+  // segno = che icona prende la riga nella cronaca completa (gol, parata, palo, rigore, giallo, rosso, cambio...)
+  const storia = [];
+  function cronaca(testo, minuto, tono = '', segno = null, lato = null) {
+    storia.unshift({ testo, minuto, tono, segno: segno ?? (tono.startsWith('rete') ? 'gol' : tono === 'giallo' || tono === 'rosso' ? tono : 'nota'), lato });
     righe.unshift({ testo, minuto, tono });
     righe.length = Math.min(righe.length, 4);
     el('#cronaca').replaceChildren(...righe.map((x, i) => {
@@ -204,13 +208,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (f.esito === 'gol') {
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
-      cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`);
+      cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l);
       if (!muto) { card(f, 'gol'); if (f.l === 0) suonaEsultanza(); }
     } else if (f.esito === 'parata') {
-      cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0));
+      cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
       if (!muto) card(f, 'parata');
     } else if (f.esito === 'palo') {
-      cronaca(`Palo di ${nome(f.g)}`, minutoA(f.t0), 'forte');
+      cronaca(`Palo di ${nome(f.g)}`, minutoA(f.t0), 'forte', 'palo', f.l);
       if (!muto) card(f, 'palo');
     } else if (f.esito === 'fuori') {
       if (!muto) card(f, 'fuori');
@@ -285,11 +289,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     else if (e.tipo === 'fallo') num.falli[l]++;
     else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) avviso('FUORIGIOCO', 'giallo'); }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
-    if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte'); if (!muto) avviso('RIGORE', 'chiaro'); }
-    else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo');
-    else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso'); if (!muto) avviso('ROSSO', 'rosso'); }
-    else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m);
-    else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m);
+    if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
+    else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
+    else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
+    else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l);
+    else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l);
   }
 
   function sipario(titolo, finale) {
@@ -329,14 +333,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!reg) return;
     if (!ric && fase === 'intervallo' && !pausa) {
       attesa -= dt;
-      if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'"); }
+      if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'", 'forte', 'fischio'); }
     }
     if (!ric && fase === 'gioco' && !pausa) r += dt * vel;
     if (!ric && fase === 'gioco' && r >= regia.durata) {
       r = regia.durata;
       passa(regia.a, salto);
-      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('Intervallo', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a)); sipario('Finale', true); }
+      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); sipario('Finale', true); }
     }
     const t = fase === 'gioco' ? tempoMotore(regia, r) : regia.a;
     const seg = segmentoA(regia, Math.min(r, regia.durata - 1e-6));
@@ -376,7 +380,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
       if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
-        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : ''); }
+        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : "1'", 'forte', 'fischio'); }
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
       r = dove;
@@ -385,8 +389,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // intervallo o fine: si chiude il tempo una volta sola, quando e' arrivato tutto
       chiuso[iTempo] = true; inAttesaRete = false;
       r = regia.durata; passa(regia.a, salto);
-      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a)); sipario('Intervallo', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a)); sipario('Finale', false); }
+      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); sipario('Finale', false); }
     } else if (!chiuso[iTempo]) { scriviStato('COLLEGAMENTO'); return false; }
     return true;
   }
@@ -420,6 +424,15 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       attesa: '<svg class="ic att" viewBox="0 0 16 16" role="img" aria-label="Cambio in attesa"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.3 1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
       gol: '<svg class="ic gol1" viewBox="0 0 16 16" role="img" aria-label="Gol"><circle cx="8" cy="8" r="7" fill="#fff"/><path d="M8 4.7l3 2.2-1.150 3.500h-3.700L5 6.900z" fill="#16102a"/><path d="M8 1v3.700M14.600 6l-3.600 .900M12 13.700l-2.150-3.300M4 13.700l2.150-3.300M1.400 6l3.600 .900" stroke="#16102a" stroke-width="1" fill="none"/></svg>',
     };
+    Object.assign(ICONA, {
+      cambio: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Cambio"><path d="M5 13V3.500M5 3.500 2.300 6.200M5 3.500l2.700 2.700" fill="none" stroke="#5df5bb" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M11 3v9.500M11 12.500l-2.700-2.700M11 12.500l2.700-2.700" fill="none" stroke="#ff5a6c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+      parata: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Parata"><path d="M4.500 9V4.200a1 1 0 0 1 2 0V3.200a1 1 0 0 1 2 0v1a1 1 0 0 1 2 0v1.300a1 1 0 0 1 2 0V10c0 2.500-1.800 4.500-4.300 4.500-1.900 0-3-.9-4-2.600L2.300 9.200a1 1 0 0 1 1.700-1z" fill="#ffc24a" stroke="#16102a" stroke-width=".7" stroke-linejoin="round"/></svg>',
+      palo: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Palo"><path d="M2.500 14V3h11v11" fill="none" stroke="#fff" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12.200" cy="6" r="2" fill="#ffc24a"/></svg>',
+      rigore: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Rigore"><path d="M1.500 12V2.500h13V12" fill="none" stroke="#fff" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="12.300" r="2.200" fill="#fff"/></svg>',
+      tattica: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Tattica"><rect x="2" y="2.500" width="12" height="11" rx="1.500" fill="none" stroke="#6cc2ff" stroke-width="1.500"/><path d="M8 2.500v11" stroke="#6cc2ff" stroke-width="1.200"/><circle cx="8" cy="8" r="1.700" fill="none" stroke="#6cc2ff" stroke-width="1.200"/></svg>',
+      fischio: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Fischio dell’arbitro"><path d="M1.500 5h8.200a4.300 4.300 0 1 1-4 5.800L1.500 8z" fill="#e7e2f3" stroke="#16102a" stroke-width=".7" stroke-linejoin="round"/><circle cx="9.700" cy="9.300" r="1.500" fill="#16102a"/><path d="M11 2.300l1-1.600M13 3.200l1.600-.9" stroke="#ffc24a" stroke-width="1.300" stroke-linecap="round"/></svg>',
+      nota: '<svg class="ic seg" viewBox="0 0 16 16" role="img" aria-label="Nota"><circle cx="8" cy="8" r="2.600" fill="rgba(255,255,255,.5)"/></svg>',
+    });
     const segni = (g, attesa) => (g.st?.gol ? ICONA.gol.repeat(Math.min(3, g.st.gol)) : '') + (g.espulso ? ICONA.rosso : g.gialli ? ICONA.giallo : '') + (g.infortunato ? ICONA.infortunio : '') + (attesa ? ICONA.attesa : '');
     const energiaDi = (g) => Math.round(100 * (1 - Math.min(1, g.fatica)));
     const tinta = (en) => (en > 60 ? '#34e0a1' : en > 35 ? '#ffc24a' : '#ff5a6c');
@@ -529,12 +542,23 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const chiudi = () => { foglio.hidden = true; quale = null; };
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     function apri(tipo) {
-      if ((arb.espulso || fase === 'fine') && tipo !== 'analisi') return;
-      if (ric && tipo !== 'analisi' && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
+      const soloDaGuardare = tipo === 'analisi' || tipo === 'cronaca';
+      if ((arb.espulso || fase === 'fine') && !soloDaGuardare) return;
+      if (ric && !soloDaGuardare && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
       quale = tipo; foglio.dataset.tipo = tipo; scelta = { esce: null, entra: null, tattica: null }; disegnaFoglio(); foglio.hidden = false;
       if (ric) aggiornaFoto();
     }
     function disegnaFoglio() {
+      if (quale === 'cronaca') {
+        // tutta la cronaca, dalla piu' recente; l'icona dice che cosa e' successo, il bordo di che squadra
+        nelDoc('#foglioTitolo').textContent = 'Cronaca'; nelDoc('#foglioSotto').textContent = `${squadre[0].sigla} ${gol[0]}\u2013${gol[1]} ${squadre[1].sigla}`;
+        nelDoc('#foglioOk').hidden = true; nelDoc('#foglioNota').textContent = '';
+        const corpoC = nelDoc('#foglioCorpo'), firma = String(storia.length);
+        if (corpoC.dataset.cronaca !== firma) { corpoC.dataset.cronaca = firma;
+          corpoC.innerHTML = storia.length ? `<div class="crLista">${storia.map((x) => `<div class="crRiga ${x.segno === 'fischio' ? 'tempo' : ''} ${x.segno === 'gol' ? 'gol' : ''}" style="--col:${x.lato == null ? 'rgba(255,255,255,.2)' : COLORE[x.lato]}"><i>${esc(x.minuto || '')}</i>${x.segno === 'gol' ? ICONA.gol.replace('gol1', 'seg') : x.segno === 'giallo' ? ICONA.giallo : x.segno === 'rosso' ? ICONA.rosso : ICONA[x.segno] ?? ICONA.nota}<span>${esc(x.testo)}</span></div>`).join('')}</div>` : '<p>La partita non è ancora cominciata.</p>'; }
+        return;
+      }
+      delete nelDoc('#foglioCorpo').dataset.cronaca;
       const q = statoOra(), corpo = nelDoc('#foglioCorpo');
       if (!q) {   // la diretta vera aspetta la fotografia dal server
         nelDoc('#foglioTitolo').textContent = quale === 'cambi' ? 'Sostituzioni' : quale === 'tattica' ? 'Tattica' : 'Analisi della partita';
@@ -640,12 +664,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       disegnaFoglio();
     });
     for (const b of radice.querySelectorAll('[data-ordini]')) b.addEventListener('click', () => apri(b.dataset.ordini));
+    // la cronaca sotto il campo si tocca per aprirla tutta
+    { const cr = radice.querySelector('#cronacaTasto'); cr?.addEventListener('click', () => apri('cronaca')); }
     // il conto alla rovescia dell'ordine tattico si aggiorna mentre il foglio e' aperto
     let giri = 0;
     setInterval(() => {
       if (foglio.hidden) return;
       if (ric && ++giri % 3 === 0) aggiornaFoto();   // nella diretta vera la fotografia si rinfresca ogni tre secondi
-      if (quale === 'tattica' || quale === 'analisi' || quale === 'frasi') disegnaFoglio();
+      if (quale === 'tattica' || quale === 'analisi' || quale === 'frasi' || quale === 'cronaca') disegnaFoglio();
     }, 1000);
     ridisegna = disegnaFoglio;
   }

@@ -399,6 +399,20 @@
   .guida { flex-wrap: nowrap; gap: 8px; min-height: 30px; font-size: 12.5px; line-height: 1.3; color: rgba(255, 255, 255, .66); }
   .guida::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5df5bb; box-shadow: 0 0 10px #5df5bb; } .guida[data-chi="io"]::before { background: var(--accento); box-shadow: 0 0 10px var(--accento); } .guida[data-chi="fuori"]::before { background: #ff5a6c; box-shadow: 0 0 10px #ff5a6c; }
   .guida span { flex: 1; min-width: 0; } .guida button { flex: none; border: 0; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); padding: 7px 12px; }
+  /* la cronaca si tocca: si apre tutta in un foglio di ghiaccio */
+  .cronacaTasto { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; width: 100%; padding: 4px 8px 4px 6px; border-radius: 12px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); text-align: left; }
+  .cronacaTasto:active { background: rgba(255, 255, 255, .1); } .cronacaTasto:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .cronacaTasto > svg { width: 18px; height: 18px; color: rgba(255, 255, 255, .55); }
+  .foglio[data-tipo="cronaca"] .foglioCarta { height: 80%; border-color: rgba(255, 255, 255, .38);
+    background: linear-gradient(180deg, rgba(214, 232, 255, .22), rgba(150, 184, 236, .1) 45%, rgba(120, 150, 210, .12)); -webkit-backdrop-filter: blur(30px) saturate(190%) brightness(1.08); backdrop-filter: blur(30px) saturate(190%) brightness(1.08);
+    box-shadow: 0 -24px 70px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .55), inset 0 0 40px rgba(200, 225, 255, .08); }
+  .foglio[data-tipo="cronaca"] .foglioPiede { display: none; } .foglio[data-tipo="cronaca"] .foglioTesta { border-bottom-color: rgba(255, 255, 255, .18); }
+  .crLista { display: grid; gap: 6px; padding-top: 4px; }
+  .crRiga { display: grid; grid-template-columns: 42px 20px minmax(0, 1fr); align-items: center; gap: 9px; min-height: 44px; padding: 6px 12px 6px 8px; border-radius: 12px; border-left: 3px solid var(--col); background: rgba(10, 14, 30, .34); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: 14.5px; line-height: 1.3; color: #fff; }
+  .crRiga i { padding: 2px 0; border-radius: 7px; background: rgba(255, 255, 255, .14); font: italic 800 14px/1.3 var(--carattere); font-variant-numeric: tabular-nums; text-align: center; } .crRiga i:empty { visibility: hidden; }
+  .crRiga .ic { justify-self: center; } .crRiga .ic.seg { width: 19px; height: 19px; } .crRiga span { overflow-wrap: anywhere; }
+  .crRiga.gol { background: linear-gradient(90deg, color-mix(in srgb, var(--col) 36%, transparent), rgba(10, 14, 30, .34) 75%); font-weight: 700; } .crRiga.gol i { background: var(--col); color: #150a2a; }
+  .crRiga.tempo { border-left-color: transparent; background: none; box-shadow: none; min-height: 34px; color: rgba(255, 255, 255, .8); font-weight: 600; }
   /* l'audio: un tasto piccolo in alto sul campo */
   .audioTasto { position: absolute; top: 8px; left: 10px; z-index: 6; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 8, 18, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .7); }
   .audioTasto svg { width: 20px; height: 20px; } .audioTasto .onde { opacity: 0; } .audioTasto[aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 1.5px var(--accento), 0 0 14px rgba(226, 155, 255, .4); } .audioTasto[aria-pressed="true"] .onde { opacity: 1; } .audioTasto[aria-pressed="true"] .barra { opacity: 0; }
@@ -473,7 +487,7 @@
   </main>
 
   <footer class="fondo">
-    <ul id="cronaca" class="cronaca" aria-live="polite"></ul>
+    <button id="cronacaTasto" class="cronacaTasto" type="button" aria-label="Apri tutta la cronaca"><ul id="cronaca" class="cronaca" aria-live="polite"></ul><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="ordini"><button data-ordini="cambi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M7 4 3.5 7.500M7 4l3.500 3.500"/><path d="M17 20V7M17 20l-3.500-3.500M17 20l3.500-3.500"/></svg><span>Cambi</span></button><button data-ordini="tattica"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.500"/></svg><span>Tattica</span></button><button data-ordini="analisi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Analisi</span></button><button data-ordini="frasi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span>Frasi</span><em class="pazMini"><i data-paz></i></em></button></div>
     <div class="guida" id="guida"><span></span><button hidden>Ridai al secondo</button></div>
     <div id="numeri" class="numeri"></div>
