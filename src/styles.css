@@ -1135,8 +1135,10 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .formazione-schede { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 16px; }
 /* con la partita live c'e' una quarta scheda, i calci piazzati: le schede si stringono */
 .formazione-schede--quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.formazione-schede--quattro .formazione-scheda { gap: 5px; padding: 0 4px; font-size: .78rem; }
-.formazione-schede--quattro .formazione-scheda b { min-width: 20px; padding: 0 4px; }
+/* in quattro non c'e' posto per scritta e numero affiancati: il numero va sotto, e le lettere si stringono */
+.formazione-schede--quattro .formazione-scheda { flex-direction: column; gap: 4px; height: 56px; padding: 0 3px; font-size: clamp(.6rem, 2.95vw, .74rem); letter-spacing: .03em; }
+.formazione-schede--quattro .formazione-scheda span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.formazione-schede--quattro .formazione-scheda b { min-width: 26px; height: 17px; padding: 0 6px; font-size: .68rem; }
 .formation-view-card[hidden] { display: none; }
 /* la scheda dei calci piazzati (Battitori.tsx): chi batte punizioni, angoli e rigori */
 .battitori { display: grid; gap: 10px; max-width: 520px; margin: 0 auto; }
