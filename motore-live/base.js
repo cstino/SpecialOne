@@ -85,8 +85,8 @@ export const CFG = {
   // --- cartellini ---
   P_GIALLO: 0.128,
   P_ROSSO: 0.003,
-  ROSSO_CHIARA: 0.008,       // in piu' se il fallo ferma una ripartenza lanciata verso la porta
-  GIALLO_AMMONITO: 0.3,       // chi e' gia' ammonito sta piu' attento (e l'arbitro ci pensa): quanta parte del rischio di giallo gli resta
+  ROSSO_CHIARA: 0.013,       // in piu' se il fallo ferma una ripartenza lanciata verso la porta
+  GIALLO_AMMONITO: 0.42,       // chi e' gia' ammonito sta piu' attento (e l'arbitro ci pensa): quanta parte del rischio di giallo gli resta
 
   // --- ripartenza ---
   SLANCIO_UOMINI: 0.8,
