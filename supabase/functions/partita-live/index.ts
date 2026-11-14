@@ -1,6 +1,7 @@
 import '@supabase/functions-js/edge-runtime.d.ts'
 import { withSupabase } from '@supabase/server'
-import { creaPartita, avanza, riepilogo } from '../../../motore-live/motore.js'
+import { riepilogo } from '../../../motore-live/motore.js'
+import { giocaConOrdini, taglia } from '../../../campo-live/flusso.js'
 import { MODULI } from '../../../engine/config.js'
 import { ovrEfficace } from '../../../engine/engine.js'
 
@@ -14,6 +15,9 @@ import { ovrEfficace } from '../../../engine/engine.js'
 //  leghe con leagues.partita_live acceso. Si chiama solo con la chiave di sistema.
 //
 //  POST { azione: 'prepara', league_id, giornata }   (giornata: anche una gia' giocata)
+//       fixture_id: solo quella partita;  inizio: ISO del calcio d'inizio (per le prove; di norma l'orario della giornata)
+//  La partita viene anche tagliata in pezzi (campo-live/flusso.js) e messa in partite_live_pezzi: e' da li' che
+//  il telefono la guarda, un pezzo alla volta, con public.partita_live_guarda.
 // ============================================================
 
 const CHIAVE_SEGRETA = Deno.env.get('CHIAVE_SEGRETA_PROGETTO') ?? ''
@@ -69,7 +73,7 @@ export default {
   fetch: withSupabase({ auth: ['secret'], env: { secretKeys: CHIAVE_SEGRETA ? { default: CHIAVE_SEGRETA } : {} } }, async (req, ctx) => {
     try {
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string }
       if (body.azione !== 'prepara') return Response.json({ error: 'Azione sconosciuta.' }, { status: 400 })
       const leagueId = Number(body.league_id), giornata = Number(body.giornata)
       if (!Number.isInteger(leagueId) || !Number.isInteger(giornata)) return Response.json({ error: 'Servono league_id e giornata.' }, { status: 400 })
@@ -78,9 +82,11 @@ export default {
       const { data: lega } = await db.from('leagues').select('id, partita_live').eq('id', leagueId).single()
       if (!lega || !(lega as Riga).partita_live) return Response.json({ error: 'In questa lega la partita live non e’ accesa.' }, { status: 409 })
       const { data: stagione } = await db.from('seasons').select('id').eq('league_id', leagueId).order('id', { ascending: false }).limit(1).single()
-      const { data: partite, error: e1 } = await db.from('fixtures').select('id, home_team_id, away_team_id, campo_neutro, stato')
+      const { data: tutte, error: e1 } = await db.from('fixtures').select('id, home_team_id, away_team_id, campo_neutro, stato, data_sim')
         .eq('league_id', leagueId).eq('season_id', (stagione as Riga).id).eq('giornata', giornata).order('id')
       if (e1) throw e1
+      const partite = (tutte ?? []).filter((p) => !body.fixture_id || p.id === Number(body.fixture_id))
+      const inizioChiesto = body.inizio && !Number.isNaN(Date.parse(body.inizio)) ? new Date(body.inizio).toISOString() : null
       if (!partite?.length) return Response.json({ league_id: leagueId, giornata, partite: [] })
       const idSquadre = [...new Set(partite.flatMap((p) => [p.home_team_id, p.away_team_id]))]
 
@@ -114,7 +120,7 @@ export default {
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
       const versioni = new Map((giaFatte ?? []).map((r) => [r.fixture_id as number, r.versione as number]))
 
-      const esiti: Riga[] = [], righe: Riga[] = []
+      const esiti: Riga[] = [], righe: Riga[] = [], pezzi: Riga[] = []
       for (const fx of partite) {
         try {
           const fc = perSquadra.get(fx.home_team_id), fo = perSquadra.get(fx.away_team_id)
@@ -123,14 +129,18 @@ export default {
           const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [])
           const versione = (versioni.get(fx.id) ?? 0) + 1, seme = semeDi(fx.id, versione)
           const inizio = performance.now()
-          const p = creaPartita(casa, ospite, { seme, campoNeutro: !!fx.campo_neutro })
-          avanza(p)
-          const r = riepilogo(p)
-          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, calcolata_il: new Date().toISOString() })
+          const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })
+          const p = g.p, r = riepilogo(p)
+          for (const z of taglia(g)) pezzi.push({ fixture_id: fx.id, tm: z.tm, k: z.k, dati: z })
+          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione,
+            inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()], calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })
         } catch (e) { esiti.push({ fixture_id: fx.id, saltata: e instanceof Error ? e.message : String(e) }) }
       }
       if (righe.length) { const { error } = await db.from('partite_live').upsert(righe); if (error) throw error }
+      // i pezzi: via quelli della versione prima, dentro i nuovi (a blocchi, sono 150 per partita)
+      if (righe.length) { const { error } = await db.from('partite_live_pezzi').delete().in('fixture_id', righe.map((x) => x.fixture_id)); if (error) throw error }
+      for (let i = 0; i < pezzi.length; i += 300) { const { error } = await db.from('partite_live_pezzi').insert(pezzi.slice(i, i + 300)); if (error) throw error }
       return Response.json({ league_id: leagueId, giornata, partite: esiti })
     } catch (e) {
       console.error('partita-live', e)
