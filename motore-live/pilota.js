@@ -59,7 +59,8 @@ function mentalitaDelPilota(p, lato) {
 }
 
 // Palla ferma: e' il momento in cui entrano i cambi (ordinati o decisi dal pilota).
-// "intervallo" = i cambi fatti qui non consumano una finestra.
+// Per l'allenatore non ci sono piu' finestre (deciso il 14/11): fino a cinque cambi, quando vuole. Le finestre restano
+// solo come passo del secondo, che i suoi cambi li fa a gruppi ("intervallo" = quelli fatti qui non contano come gruppo).
 export function giocoFermo(p, intervallo) {
   p.slancio = 0;
   for (let lato = 0; lato < 2; lato++) {
@@ -68,7 +69,6 @@ export function giocoFermo(p, intervallo) {
     const attesa = sq.ordini.filter((o) => o.tipo === 'cambio');
     sq.ordini = sq.ordini.filter((o) => o.tipo !== 'cambio');
     for (const o of attesa) {
-      if (!intervallo && sq.finestre >= MAX_FINESTRE) break;
       if (cambio(p, lato, o.esce, o.entra)) fatti++;
     }
     if (sq.pilota) { fatti += cambiDelPilota(p, lato, intervallo); mentalitaDelPilota(p, lato); }

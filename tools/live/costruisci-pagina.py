@@ -34,6 +34,8 @@ open('live.html', 'w').write(f"""<!doctype html>
       .liveMessaggio {{ position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; text-align: center; font: 600 16px/1.4 var(--carattere-card); color: var(--tenue); background: rgba(10, 8, 18, .72); }}
       .ordini {{ grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }}
       .liveMessaggio b {{ display: block; color: var(--testo); font-size: 20px; margin-bottom: 6px; }}
+      /* nell'app i numeri stanno nell'Analisi, l'audio e' il tasto sul campo, e il ritmo della regia non si mostra */
+      #numeri, #ritmo, #suoni {{ display: none !important; }}
     </style>
   </head>
   <body>

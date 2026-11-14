@@ -19,6 +19,10 @@ export const SCENE = [[40, 34, 'locandina'], [34, 28, 'stadio'], [28, 23, 'class
 export const DURATA_INTRO = SCENE[0][0];
 const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
 const cognome = (n) => String(n).trim().split(/\s+/).pop();
+// mezzo campo visto dalla meta' campo verso la porta: 68 metri di larghezza, linee regolamentari
+const MEZZO_CAMPO = '<svg viewBox="0 0 68 56" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.86)" stroke-width=".42">'
+  + '<path d="M1 0V55H67V0"/><path d="M0 3.5H68"/><circle cx="34" cy="3.5" r="9.150"/><rect x="13.850" y="38.500" width="40.300" height="16.500"/><rect x="24.850" y="49.500" width="18.300" height="5.500"/>'
+  + '<path d="M26.700 38.500A9.150 9.150 0 0 1 41.300 38.500"/><path d="M1 54A1 1 0 0 0 2 55M66 55A1 1 0 0 0 67 54"/></g><circle cx="34" cy="44" r=".5" fill="#fff"/><circle cx="34" cy="3.500" r=".5" fill="#fff"/></svg>';
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function creaIntro(radice, dati) {
@@ -51,11 +55,11 @@ export function creaIntro(radice, dati) {
     for (const g of U) (righe[REP[g.slot] ?? 'MID']).push(g);
     let n = 0;
     const riga = (k) => `<div class="inRiga" style="--n:${Math.max(1, righe[k].length)}">${righe[k].map((g) => { const d = 0.9 + n++ * 0.42;
-      return `<div class="inGio" style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="240" height="240" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}<i>${g.numero ?? ''}</i></div><b>${esc(cognome(g.nome))}</b><small>${SIGLA[g.slot] ?? g.slot}</small></div>`; }).join('')}</div>`;
+      return `<div class="inGio" style="--d:${d.toFixed(2)}s"><div class="inFig">${dati.figura ? `<canvas width="300" height="300" data-id="${g.id}"></canvas>` : g.foto ? `<img src="${esc(dati.foto?.(g.foto) ?? '')}" alt="" loading="eager">` : `<span>${esc(cognome(g.nome)[0])}</span>`}</div><b>${esc(cognome(g.nome))}</b><small><i>${g.numero ?? ''}</i>${SIGLA[g.slot] ?? g.slot}</small></div>`; }).join('')}</div>`;
     // dall'attacco in alto al portiere in basso, come si guarda un campo; a comparire pero' cominciano da dietro
     const giu = ['GK', 'DEF', 'MID', 'ATT'].map(riga);
     return `<div class="inUndici ${l ? 'dx' : 'sx'}" style="--col:${esc(dati.squadre[l].colore ?? (l ? '#ffbe55' : '#b78bff'))}"><header><span style="--d:.1s">${stemma(l, 'inStemma')}</span><div style="--d:.25s"><b>${esc(dati.squadre[l].nome)}</b><small>Formazione titolare${sq?.modulo ? ` · ${esc(sq.modulo)}` : ''}</small></div></header>`
-      + `<div class="inCampo"><div class="inGesso"><i></i><i></i><i></i></div>${giu.reverse().join('')}</div></div>`;
+      + `<div class="inCampo"><div class="inErba">${MEZZO_CAMPO}</div>${giu.reverse().join('')}</div></div>`;
   }
 
   function monta(nome, salto, pres) {

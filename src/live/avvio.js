@@ -10,6 +10,8 @@ import { supabase } from '../lib/supabase';
 import { urlFotoGiocatore } from '../lib/fotoGiocatore';
 import { avviaDiretta } from '../../campo-live/diretta.js';
 import { FRASI_PROVA } from '../../campo-live/arbitro.js';
+import { creaFigure } from './figure.js';
+import { stadioDi } from './stadi.js';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
 
 const radice = document.getElementById('diretta');
@@ -56,10 +58,20 @@ async function avvia() {
     return (righe ?? []).filter((r) => (mia?.conferenza ?? null) === (r.conferenza ?? null)).map((r) => { const t = perId.get(r.team_id);
       return { id: r.team_id, nome: t?.nome ?? '', sigla: t ? siglaDi(t) : '', stemma: t ? stemmaDi(t.stemma_url) : null, posizione: r.posizione, punti: r.punti, giocate: r.giocate }; });
   };
+  // Lo stadio di casa (per ora fisso per squadra, vedi stadi.js) e le divise: quelle create dalla squadra se ci sono,
+  // altrimenti i colori dello stemma. Da qui vengono anche i colori che accendono l'intro e la festa del gol.
+  const stadio = fx.campo_neutro ? null : stadioDi(fx.home_team_id);
+  const { data: diviseDb } = await supabase.from('team_divise').select('team_id, divise').in('team_id', [fx.home_team_id, fx.away_team_id]);
+  const figure = await creaFigure(due.map((t, i) => ({ stemma: stemmi[i], divise: (diviseDb ?? []).find((d) => d.team_id === t.id)?.divise ?? null })));
+  // un colore troppo scuro su fondo scuro non si vede: lo si schiarisce quel tanto che basta
+  const acceso = (c) => { const [r, g, b] = [1, 3, 5].map((k) => parseInt(c.slice(k, k + 2), 16)), luce = (0.3 * r + 0.59 * g + 0.11 * b) / 255, t = luce < 0.42 ? 0.42 - luce + 0.2 : 0;
+    return '#' + [r, g, b].map((v) => Math.round(v + (255 - v) * t).toString(16).padStart(2, '0')).join(''); };
+  const colori = figure.colori.map(acceso);
   const intro = {
-    squadre: due.map((t, i) => ({ nome: t.nome, sigla: siglaDi(t), stemma: stemmi[i] })),
+    figura: (tela, g, l) => figure.figura(tela, g, l, g.foto ? urlFotoGiocatore(g.foto) : null),
+    squadre: due.map((t, i) => ({ nome: t.nome, sigla: siglaDi(t), stemma: stemmi[i], colore: colori[i] })),
     titolo: fx.bracket_tie_id ? 'Playoff' : `Giornata ${fx.giornata}`, sotto: lega?.nome ?? '',
-    stadio: { nome: fx.campo_neutro ? 'Campo neutro' : due[0].nome_stadio || null },
+    stadio: { nome: fx.campo_neutro ? 'Campo neutro' : due[0].nome_stadio || (stadio ? `Stadio ${stadio.nome.toLowerCase()}` : null), immagine: stadio?.aerea ?? null, video: stadio?.filmato ?? null },
     classifiche: fx.bracket_tie_id ? [[], []] : [classificaDi(fx.home_team_id), classificaDi(fx.away_team_id)],
     idSquadre: [fx.home_team_id, fx.away_team_id], foto: (f) => urlFotoGiocatore(f) ?? '',
   };
@@ -99,8 +111,8 @@ async function avvia() {
 
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
-  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi, intro });
-  document.getElementById('suoni').hidden = false;
+  const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto }] : [];
+  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(chiedi), comandi, intro, prato: stadio ? 1 : 0, colori });
 }
 
 avvia().catch((e) => messaggio('La diretta non parte', String(e?.message ?? e)));

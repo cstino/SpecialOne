@@ -215,35 +215,40 @@
   /* ---------- la festa del gol: a tutto schermo, coi tempi della regia (--durata) ---------- */
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .festa.su { animation: feTutto var(--durata) linear both; }
-  .feFondo { position: absolute; inset: 0; background: radial-gradient(70% 50% at 50% 42%, color-mix(in srgb, var(--col) 62%, transparent), transparent 72%), linear-gradient(160deg, color-mix(in srgb, var(--col) 34%, #0b0714), #07050d 70%); }
-  .feFondo::before { content: ""; position: absolute; inset: -50%; background: repeating-linear-gradient(115deg, transparent 0 38px, rgba(255, 255, 255, .055) 38px 44px, transparent 44px 120px); }
+  .feFondo { position: absolute; inset: 0; background: radial-gradient(80% 46% at 50% 36%, color-mix(in srgb, var(--col) 70%, transparent), transparent 74%), linear-gradient(170deg, color-mix(in srgb, var(--col) 30%, #0b0714), #06040b 72%); }
+  .feFondo::before { content: ""; position: absolute; inset: -50%; background: repeating-linear-gradient(112deg, transparent 0 46px, rgba(255, 255, 255, .06) 46px 50px, transparent 50px 132px); }
   .festa.su .feFondo::before { animation: feStrisce calc(var(--durata) * .9) linear both; }
   .feLampo { position: absolute; inset: 0; background: #fff; opacity: 0; } .festa.su .feLampo { animation: feLampo calc(var(--durata) * .16) ease-out both; }
-  .feNastro { position: absolute; left: -20%; right: -20%; white-space: nowrap; color: transparent; font: italic 800 clamp(74px, 25vw, 150px)/.9 var(--carattere); -webkit-text-stroke: 1.5px color-mix(in srgb, var(--col) 55%, rgba(255, 255, 255, .5)); opacity: .34; }
-  .feNastro.a { top: 5%; } .feNastro.b { bottom: 7%; }
+  .feNastro { position: absolute; left: -20%; right: -20%; white-space: nowrap; color: transparent; font: italic 800 clamp(64px, 21vw, 124px)/.9 var(--carattere); -webkit-text-stroke: 1.5px color-mix(in srgb, var(--col) 50%, rgba(255, 255, 255, .5)); opacity: .3; }
+  .feNastro.a { top: 2.5%; } .feNastro.b { bottom: 2%; opacity: .2; }
   .festa.su .feNastro.a { animation: feScorreSx var(--durata) linear both; } .festa.su .feNastro.b { animation: feScorreDx var(--durata) linear both; }
-  .feStemma { position: absolute; left: 50%; top: 40%; width: min(86vw, 62vh); aspect-ratio: 1; object-fit: contain; opacity: .24; transform: translate(-50%, -50%); filter: drop-shadow(0 0 60px color-mix(in srgb, var(--col) 70%, transparent)); }
+  .feStemma { position: absolute; left: 50%; top: 34%; width: min(96vw, 66vh); aspect-ratio: 1; object-fit: contain; opacity: .2; transform: translate(-50%, -50%); }
   .festa.su .feStemma { animation: feStemma calc(var(--durata) * .9) cubic-bezier(.2, .8, .2, 1) both; }
-  .feCentro { position: relative; display: grid; justify-items: center; width: min(100%, 520px); padding: 0 14px; text-align: center; }
-  .feFoto { position: relative; width: clamp(150px, 46vw, 240px); aspect-ratio: 1; margin-bottom: -14px; }
-  .feFoto img, .feFoto span { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; border-radius: 50%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--col) 70%, #1d1430), #120c20); box-shadow: 0 0 0 4px #fff, 0 0 0 9px color-mix(in srgb, var(--col) 75%, transparent), 0 0 70px color-mix(in srgb, var(--col) 80%, transparent), 0 26px 50px rgba(0, 0, 0, .55); }
-  .feFoto span { display: grid; place-items: center; font: italic 800 96px var(--carattere); }
-  .feFoto i { position: absolute; right: -6px; bottom: 10px; display: grid; place-items: center; width: 64px; height: 64px; } .feFoto i img { width: 100%; height: 100%; object-fit: contain; border-radius: 0; background: none; box-shadow: none; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, .6)); }
-  .festa.su .feFoto { animation: feFoto calc(var(--durata) * .26) calc(var(--durata) * .1) cubic-bezier(.2, .9, .25, 1.2) both; }
-  .feScritta { position: relative; z-index: 1; display: flex; justify-content: center; font: italic 800 clamp(86px, 29vw, 170px)/.84 var(--carattere); letter-spacing: -.01em; text-shadow: 0 0 34px color-mix(in srgb, var(--col) 90%, transparent), 0 8px 0 rgba(0, 0, 0, .28); }
-  .feScritta span { display: inline-block; } .festa.su .feScritta span { animation: feLettera calc(var(--durata) * .2) calc(var(--durata) * (.07 + var(--i) * .028)) cubic-bezier(.2, .9, .2, 1.3) both; }
-  .feNome { margin-top: 10px; max-width: 100%; font: italic 800 clamp(34px, 10.5vw, 58px)/1 var(--carattere); overflow-wrap: anywhere; } .festa.su .feNome { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .3) cubic-bezier(.2, .8, .2, 1) both; }
-  .feRiga { margin-top: 4px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, .82); } .festa.su .feRiga { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .36) cubic-bezier(.2, .8, .2, 1) both; }
-  .feRis { display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 8px 20px; border-radius: 999px; background: rgba(8, 6, 16, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); font-size: 15px; font-weight: 700; }
-  .feRis b { font: italic 800 38px/1 var(--carattere); font-variant-numeric: tabular-nums; } .feRis b i { margin: 0 .14em; font-style: normal; color: rgba(255, 255, 255, .4); } .feRis .segna { color: color-mix(in srgb, var(--col) 60%, #fff); }
-  .festa.su .feRis { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .42) cubic-bezier(.2, .8, .2, 1) both; } .festa.su .feRis b span.nuovo { display: inline-block; animation: feNumero calc(var(--durata) * .2) calc(var(--durata) * .5) cubic-bezier(.2, .9, .2, 1.4) both; }
-  @keyframes feTutto { 0% { opacity: 0; } 3%, 88% { opacity: 1; transform: none; filter: none; } 100% { opacity: 0; transform: scale(1.08); filter: blur(8px); } }
+  .feCentro { position: relative; display: grid; justify-items: center; width: min(100%, 540px); padding: 0 12px; text-align: center; }
+  /* il marcatore: la foto ritagliata, grande, che sfuma in basso dietro la scritta */
+  .feFoto { position: relative; width: clamp(210px, 70vw, 340px); aspect-ratio: 1; margin-bottom: clamp(-84px, -19vw, -52px); }
+  .feFoto img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; -webkit-mask-image: linear-gradient(#000 64%, transparent 96%); mask-image: linear-gradient(#000 64%, transparent 96%); filter: drop-shadow(0 0 26px color-mix(in srgb, var(--col) 80%, transparent)) drop-shadow(0 14px 22px rgba(0, 0, 0, .5)); }
+  .feFoto span { display: grid; place-items: center; width: 100%; height: 100%; color: transparent; font: italic 800 clamp(150px, 50vw, 240px)/1 var(--carattere); -webkit-text-stroke: 3px color-mix(in srgb, var(--col) 60%, #fff); }
+  .festa.su .feFoto { animation: feFoto calc(var(--durata) * .24) calc(var(--durata) * .08) cubic-bezier(.2, .9, .25, 1.15) both; }
+  /* la scritta: bianca, inclinata, su una fascia del colore della squadra */
+  .feScritta { position: relative; z-index: 1; display: flex; justify-content: center; padding: 0 .16em .04em; font: italic 800 clamp(84px, 28vw, 164px)/.9 var(--carattere); letter-spacing: -.01em; color: #fff; transform: rotate(-4deg); }
+  .feScritta::before { content: ""; position: absolute; left: -30vw; right: -30vw; top: 16%; bottom: 8%; z-index: -1; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--col) 92%, #000) 18%, var(--col) 50%, color-mix(in srgb, var(--col) 92%, #000) 82%, transparent); box-shadow: 0 0 60px color-mix(in srgb, var(--col) 70%, transparent); transform: skewX(-14deg); }
+  .festa.su .feScritta::before { animation: feFascia calc(var(--durata) * .16) calc(var(--durata) * .05) cubic-bezier(.2, .9, .2, 1) both; }
+  .feScritta span { display: inline-block; text-shadow: 0 6px 0 rgba(0, 0, 0, .32); } .festa.su .feScritta span { animation: feLettera calc(var(--durata) * .18) calc(var(--durata) * (.09 + var(--i) * .026)) cubic-bezier(.2, .9, .2, 1.3) both; }
+  .feNome { position: relative; margin-top: 16px; padding: 4px 18px 3px; max-width: 100%; background: #fff; color: #0b0714; font: italic 800 clamp(30px, 9.5vw, 52px)/1.05 var(--carattere); overflow-wrap: anywhere; transform: skewX(-8deg); box-shadow: 8px 8px 0 color-mix(in srgb, var(--col) 80%, #000); }
+  .festa.su .feNome { animation: feDaSx calc(var(--durata) * .15) calc(var(--durata) * .3) cubic-bezier(.2, .8, .2, 1) both; }
+  .feRiga { margin-top: 16px; font-size: 15px; font-weight: 600; color: rgba(255, 255, 255, .86); text-wrap: balance; } .festa.su .feRiga { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .38) cubic-bezier(.2, .8, .2, 1) both; }
+  .feRis { display: flex; align-items: center; gap: 14px; margin-top: 14px; padding: 8px 22px; border-radius: 999px; background: rgba(8, 6, 16, .55); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); font-size: 15px; font-weight: 700; }
+  .feRis b { font: italic 800 40px/1 var(--carattere); font-variant-numeric: tabular-nums; } .feRis b i { margin: 0 .14em; font-style: normal; color: rgba(255, 255, 255, .4); } .feRis .segna { color: color-mix(in srgb, var(--col) 55%, #fff); }
+  .festa.su .feRis { animation: feSu calc(var(--durata) * .16) calc(var(--durata) * .44) cubic-bezier(.2, .8, .2, 1) both; } .festa.su .feRis b span.nuovo { display: inline-block; animation: feNumero calc(var(--durata) * .2) calc(var(--durata) * .52) cubic-bezier(.2, .9, .2, 1.4) both; }
+  @keyframes feTutto { 0% { opacity: 0; } 3%, 88% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.06); } }
   @keyframes feLampo { 0% { opacity: .95; } 100% { opacity: 0; } } @keyframes feStrisce { from { transform: translate3d(-8%, 0, 0); } to { transform: translate3d(8%, 0, 0); } }
   @keyframes feScorreSx { from { transform: translateX(8%); } to { transform: translateX(-22%); } } @keyframes feScorreDx { from { transform: translateX(-22%); } to { transform: translateX(8%); } }
-  @keyframes feStemma { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); } 22% { opacity: .3; transform: translate(-50%, -50%) scale(1) rotate(0); } 100% { opacity: .22; transform: translate(-50%, -50%) scale(1.12) rotate(4deg); } }
-  @keyframes feFoto { 0% { opacity: 0; transform: translateY(60px) scale(.6); } 100% { opacity: 1; transform: none; } }
-  @keyframes feLettera { 0% { opacity: 0; transform: translateY(-46px) scale(2.1) skewX(-14deg); filter: blur(10px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
-  @keyframes feSu { from { opacity: 0; transform: translateY(18px); } } @keyframes feNumero { 0% { transform: translateY(-26px) scale(1.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  @keyframes feStemma { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.2) rotate(-18deg); } 22% { opacity: .26; transform: translate(-50%, -50%) scale(1) rotate(0); } 100% { opacity: .18; transform: translate(-50%, -50%) scale(1.12) rotate(4deg); } }
+  @keyframes feFoto { 0% { opacity: 0; transform: translateY(70px) scale(.7); } 100% { opacity: 1; transform: none; } }
+  @keyframes feFascia { from { opacity: 0; transform: skewX(-14deg) scaleX(0); } to { opacity: 1; transform: skewX(-14deg) scaleX(1); } }
+  @keyframes feLettera { 0% { opacity: 0; transform: translateY(-50px) scale(2) skewX(-14deg); } 100% { opacity: 1; transform: none; } }
+  @keyframes feDaSx { from { opacity: 0; transform: skewX(-8deg) translateX(-60vw); } } @keyframes feSu { from { opacity: 0; transform: translateY(18px); } } @keyframes feNumero { 0% { transform: translateY(-26px) scale(1.9); opacity: 0; } 100% { transform: none; opacity: 1; } }
   /* ---------- l'intro prima del calcio d'inizio (campo-live/intro.js) ---------- */
   .intro { position: fixed; inset: 0; z-index: 30; overflow: hidden; background: #07050d; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .intro[hidden] { display: none; } .intro.via { animation: inEsce .45s ease-in both; }
@@ -267,7 +272,7 @@
   .inVs::after { content: ""; position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; margin: -10px; border-radius: 50%; border: 2px solid var(--accento); animation: inOnda 1.1s ease-out both; animation-delay: calc(1.5s - var(--salto, 0s)); }
   /* lo stadio */
   .inStadio { position: absolute; inset: 0; } .inFilm { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  .inFilm.fermo { animation: inZoom 7s ease-out both; animation-delay: calc(0s - var(--salto, 0s)); }
+  .inFilm.fermo { animation: inZoom 7s cubic-bezier(.3, .1, .3, 1) both; animation-delay: calc(0s - var(--salto, 0s)); }
   .inStadio::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 5, 13, .55), transparent 30%, transparent 55%, rgba(7, 5, 13, .92)); }
   .inFilm.luci { background: radial-gradient(80% 40% at 50% 100%, rgba(52, 224, 161, .22), transparent 70%), #07050d; overflow: hidden; }
   .inFilm.luci i { position: absolute; bottom: -10%; left: calc(12% + var(--k, 0) * 25%); width: 26%; height: 130%; background: linear-gradient(0deg, rgba(255, 255, 255, .0), rgba(255, 255, 255, .16)); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); transform-origin: 50% 100%; animation: inFaro 4.4s ease-in-out infinite alternate; }
@@ -282,31 +287,34 @@
   .inPosto b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inPosto u { text-decoration: none; font: italic 800 20px/1 var(--carattere); }
   .inScala.sx .inPosto.io { background: linear-gradient(90deg, rgba(183, 139, 255, .5), rgba(183, 139, 255, .14)); box-shadow: inset 0 0 0 1.5px var(--casa), 0 0 24px rgba(183, 139, 255, .4); } .inScala.dx .inPosto.io { background: linear-gradient(90deg, rgba(255, 190, 85, .46), rgba(255, 190, 85, .12)); box-shadow: inset 0 0 0 1.5px var(--ospite), 0 0 24px rgba(255, 190, 85, .35); }
   .inPosto.io i, .inPosto.io b { color: #fff; }
-  /* gli undici */
-  .inUndici { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: max(16px, env(safe-area-inset-top)) 10px 22px; }
-  .inUndici::before { content: ""; position: absolute; inset: 0; background: radial-gradient(90% 50% at 50% 0%, color-mix(in srgb, var(--col) 38%, transparent), transparent 70%); }
-  .inUndici header { position: relative; display: flex; align-items: center; gap: 12px; padding: 0 6px; } .inUndici header .inStemma { width: 56px; height: 56px; }
-  .inUndici header b { display: block; font: italic 800 clamp(26px, 8vw, 38px)/1 var(--carattere); overflow-wrap: anywhere; } .inUndici header small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--col) 70%, #fff); }
-  .inCampo { position: relative; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 10px 4px; border-radius: 22px; background: linear-gradient(180deg, rgba(20, 70, 48, .5), rgba(9, 32, 24, .66)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 50px rgba(0, 0, 0, .45); overflow: hidden; }
-  .inGesso i { position: absolute; border: 1.5px solid rgba(255, 255, 255, .16); } .inGesso i:nth-child(1) { left: 50%; top: -9%; width: 44%; aspect-ratio: 1; margin-left: -22%; border-radius: 50%; } .inGesso i:nth-child(2) { left: 22%; right: 22%; bottom: -2px; height: 17%; border-radius: 6px 6px 0 0; } .inGesso i:nth-child(3) { left: 36%; right: 36%; bottom: -2px; height: 7%; }
-  .inRiga { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: center; justify-items: center; }
-  .inGio { display: grid; justify-items: center; gap: 1px; min-width: 0; width: 100%; text-align: center; } .inScena .inGio { animation-name: inCade; animation-duration: .6s; }
-  .inFig { position: relative; width: min(100%, clamp(48px, 9.5vh, 78px)); aspect-ratio: 1; }
-  .inFig img, .inFig canvas, .inFig span { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--col) 60%, #1d1430), #150f24); box-shadow: 0 0 0 2px var(--col), 0 8px 18px rgba(0, 0, 0, .5); }
-  .inFig canvas { border-radius: 14px; box-shadow: none; background: none; } .inFig span { display: grid; place-items: center; font: 800 22px var(--carattere); }
-  .inFig i { position: absolute; right: -4px; bottom: -2px; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 10px; background: #fff; color: #150a2a; font: italic 800 14px/20px var(--carattere); text-align: center; } .inFig i:empty { display: none; }
-  .inGio b { max-width: 100%; font-size: clamp(11px, 3.1vw, 14px); font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .inGio small { font-size: 10.5px; font-weight: 600; color: color-mix(in srgb, var(--col) 65%, #fff); }
+  /* gli undici: mezzo campo in prospettiva, a tutto schermo, e sopra i giocatori in divisa */
+  .inUndici { position: absolute; inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding-top: max(14px, env(safe-area-inset-top)); }
+  .inUndici::before { content: ""; position: absolute; inset: 0; background: radial-gradient(100% 38% at 50% 0%, color-mix(in srgb, var(--col) 46%, transparent), transparent 72%); }
+  .inUndici header { position: relative; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 0 16px 0 14px; border-left: 5px solid var(--col); margin-left: 12px; } .inUndici header .inStemma { width: 54px; height: 54px; }
+  .inUndici header b { display: block; font: italic 800 clamp(26px, 8vw, 38px)/1 var(--carattere); overflow-wrap: anywhere; } .inUndici header small { font-size: 13px; font-weight: 600; color: color-mix(in srgb, var(--col) 60%, #fff); }
+  .inCampo { position: relative; display: grid; grid-template-rows: 1fr 1.02fr 1.06fr 1.08fr; padding: 5% 4px calc(14px + env(safe-area-inset-bottom)); }
+  .inErba { position: absolute; left: -26%; right: -26%; top: 9%; bottom: -3%; transform: perspective(620px) rotateX(48deg); transform-origin: 50% 100%; overflow: hidden; background: repeating-linear-gradient(180deg, #1d7a43 0 9%, #186a3a 9% 18%); box-shadow: 0 0 80px rgba(0, 0, 0, .7); }
+  .inErba svg { position: absolute; inset: 0; width: 100%; height: 100%; } .inErba::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #07050d 0%, rgba(7, 5, 13, .5) 22%, transparent 52%); }
+  .inScena .inErba { animation: inPrato 1.1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(0s - var(--salto, 0s)); }
+  .inRiga { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); align-items: end; justify-items: center; padding: 0 calc((5 - var(--n)) * 2.2%); }
+  .inGio { display: grid; justify-items: center; min-width: 0; width: 100%; text-align: center; } .inScena .inGio { animation-name: inCade; animation-duration: .6s; }
+  .inFig { position: relative; width: min(100%, clamp(58px, 11.5vh, 98px)); aspect-ratio: 1; }
+  .inFig canvas { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 10px rgba(0, 0, 0, .55)); }
+  .inFig img, .inFig span { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--col) 60%, #1d1430), #150f24); box-shadow: 0 0 0 2px var(--col), 0 8px 18px rgba(0, 0, 0, .5); } .inFig span { display: grid; place-items: center; font: 800 22px var(--carattere); }
+  .inGio b { position: relative; max-width: 100%; margin-top: -9px; padding: 2px 7px 1px; border-radius: 6px; background: rgba(8, 6, 16, .72); font-size: clamp(11px, 3.1vw, 14px); font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inGio small { margin-top: 2px; font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, .86); text-shadow: 0 1px 3px rgba(0, 0, 0, .8); } .inGio small i { margin-right: 4px; color: color-mix(in srgb, var(--col) 45%, #fff); font: italic 800 14px/1 var(--carattere); } .inGio small i:empty { display: none; }
   /* il conto alla rovescia */
-  .inVia { display: grid; justify-items: center; gap: 4px; } .inVia b { font: italic 800 clamp(150px, 52vw, 260px)/.86 var(--carattere); text-shadow: 0 0 60px rgba(226, 155, 255, .55); } .inVia b.batte { animation: inBatte .9s cubic-bezier(.2, .9, .2, 1) both; } .inVia span { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .8); }
+  .inVia { display: grid; justify-items: center; gap: 4px; } .inVia b { display: block; padding: 0 .16em; font: italic 800 clamp(150px, 52vw, 260px)/1 var(--carattere); color: #fff; }
+  .inVia { position: relative; } .inVia::before { content: ""; position: absolute; left: 50%; top: 42%; width: 62vw; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(226, 155, 255, .34), transparent 68%); } .inVia b.batte { animation: inBatte .9s cubic-bezier(.2, .9, .2, 1) both; } .inVia span { font-size: 17px; font-weight: 600; color: rgba(255, 255, 255, .8); }
   @keyframes inEsce { to { opacity: 0; transform: scale(1.06); } } @keyframes inRespira { to { transform: translate3d(2%, -2%, 0) scale(1.06); } } @keyframes inLama { from { left: -40%; } to { left: 120%; } }
   @keyframes inApre { from { clip-path: polygon(0 0, 0 0, -30% 100%, -30% 100%); } to { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); } }
-  @keyframes inChiude { to { opacity: 0; transform: translateX(-8%) scale(.97); filter: blur(6px); } }
-  @keyframes inSu { from { opacity: 0; transform: translateY(26px) scale(.96); } } @keyframes inBotta { 0% { opacity: 0; transform: scale(2.2); filter: blur(14px); } 60% { opacity: 1; transform: scale(.96); filter: blur(0); } 100% { transform: scale(1); } }
+  @keyframes inChiude { to { opacity: 0; transform: translateX(-8%) scale(.97); } }
+  @keyframes inSu { from { opacity: 0; transform: translateY(26px) scale(.96); } } @keyframes inBotta { 0% { opacity: 0; transform: scale(2.2); } 60% { opacity: 1; transform: scale(.96); } 100% { transform: scale(1); } }
   @keyframes inDaSx { from { opacity: 0; transform: translateX(-70vw) rotate(-10deg); } } @keyframes inDaDx { from { opacity: 0; transform: translateX(70vw) rotate(10deg); } }
   @keyframes inTimbro { 0% { opacity: 0; transform: scale(3.4) rotate(-14deg); } 70% { opacity: 1; transform: scale(.9) rotate(0); } 100% { transform: scale(1); } } @keyframes inOnda { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(9); } }
-  @keyframes inZoom { from { transform: scale(1.18); } to { transform: scale(1); } } @keyframes inFaro { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
-  @keyframes inCade { 0% { opacity: 0; transform: translateY(-34px) scale(1.25); filter: blur(6px); } 70% { opacity: 1; transform: translateY(3px) scale(.98); filter: blur(0); } 100% { transform: none; } }
-  @keyframes inBatte { 0% { opacity: 0; transform: scale(2.4); filter: blur(12px); } 35% { opacity: 1; transform: scale(.94); filter: blur(0); } 100% { transform: scale(1); } }
+  @keyframes inZoom { from { transform: scale(1.22); object-position: 22% 50%; } to { transform: scale(1.04); object-position: 68% 50%; } } @keyframes inPrato { from { opacity: 0; transform: perspective(620px) rotateX(74deg) translateY(30%); } } @keyframes inFaro { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+  @keyframes inCade { 0% { opacity: 0; transform: translateY(-34px) scale(1.25); } 70% { opacity: 1; transform: translateY(3px) scale(.98); } 100% { transform: none; } }
+  @keyframes inBatte { 0% { opacity: 0; transform: scale(2.4); } 35% { opacity: 1; transform: scale(.94); } 100% { transform: scale(1); } }
   /* ---------- i fogli degli ordini: vetro smerigliato sopra il campo ---------- */
   .foglio { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(6, 4, 12, .4); font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; animation: foglioFondo .2s ease-out both; }
   .foglio[hidden] { display: none; }
@@ -348,7 +356,9 @@
   /* niente nel fondo pagina puo' allargarlo oltre lo schermo: le righe vanno a capo, i numeri si stringono */
   .fondo { min-width: 0; } .fondo > * { min-width: 0; max-width: 100%; }
   /* sul telefono il campo ha un'altezza sua e la pagina scorre: i comandi sotto non gli rubano spazio */
-  @media (max-width: 560px) { html, body { height: auto; } #diretta { height: auto; min-height: 0; grid-template-rows: auto auto auto; } .palco { height: 92vw; min-height: 320px; } }
+  /* sul telefono tutto sta in uno schermo: tabellone in alto, plancia in basso, e il campo prende quello che resta.
+     Se lo schermo e' proprio basso il campo non scende sotto i 230 punti e la pagina scorre. */
+  @media (max-width: 560px) { html, body { height: 100%; } #diretta { height: 100%; min-height: 0; grid-template-rows: auto minmax(230px, 1fr) auto; } .palco { min-height: 230px; } }
   @media (max-width: 560px) { .numeri { grid-template-columns: repeat(3, minmax(0, 1fr)); } .comandi button { padding: 0 10px; } }
   .numero { display: grid; grid-template-columns: 1fr 1fr; text-align: center; font-variant-numeric: tabular-nums; background: rgba(255, 255, 255, .035); border-radius: 3px; padding: 2px 0 3px; }
   .numero span { grid-column: 1 / 3; grid-row: 1; font-size: 10px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; }
@@ -377,6 +387,34 @@
   @keyframes golScritta { 0% { opacity: 0; transform: skewX(-8deg) scale(2.2); } 60% { opacity: 1; transform: skewX(-8deg) scale(.95); } 100% { opacity: 1; transform: skewX(-8deg) scale(1); } }
   @keyframes golEntra { from { opacity: 0; transform: translateY(12px) scale(.92); } to { opacity: 1; transform: none; } }
 
+  /* ---------- la plancia sotto il campo: cronaca, comandi, chi guida ---------- */
+  .fondo { position: relative; padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); border-top: 0; background: linear-gradient(180deg, #17102c, #0a0812 78%); gap: 8px; }
+  .fondo::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--casa) 22%, var(--accento) 50%, var(--ospite) 78%, transparent); box-shadow: 0 0 16px var(--accento); }
+  .cronaca { height: 46px; grid-auto-rows: 23px; padding: 0 2px; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .cronaca li { align-items: center; font-size: 13.5px; font-weight: 500; color: rgba(255, 255, 255, .5); }
+  .cronaca li:first-child { color: #fff; font-weight: 600; font-size: 14.5px; }
+  .cronaca .min { width: auto; min-width: 34px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .78); font: italic 800 13px/1.35 var(--carattere); text-align: center; } .cronaca .min:empty { visibility: hidden; }
+  .cronaca li:first-child .min { background: var(--accento); color: #150a2a; }
+  .ordini { gap: 7px; }
+  .ordini button { --t: var(--accento); min-height: 66px; padding: 9px 2px 9px; border-radius: 4px 16px 4px 16px; background: linear-gradient(165deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03) 55%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 2px 0 color-mix(in srgb, var(--t) 85%, transparent), 0 8px 18px rgba(0, 0, 0, .4); font: 700 13px/1.1 var(--carattere-card); overflow: hidden; transition: transform .12s ease, background .15s ease; }
+  .ordini button::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--t) 34%, transparent), transparent 75%); pointer-events: none; }
+  .ordini button > * { position: relative; } .ordini button svg { width: 26px; height: 26px; color: var(--t); filter: drop-shadow(0 0 8px color-mix(in srgb, var(--t) 70%, transparent)); }
+  .ordini button[data-ordini="cambi"] { --t: #5df5bb; } .ordini button[data-ordini="tattica"] { --t: #6cc2ff; } .ordini button[data-ordini="analisi"] { --t: #d39bff; } .ordini button[data-ordini="frasi"] { --t: #ffc24a; }
+  .ordini button:active:not(:disabled) { transform: scale(.96); background: linear-gradient(165deg, color-mix(in srgb, var(--t) 40%, transparent), rgba(255, 255, 255, .05) 60%); }
+  .ordini button:disabled { opacity: .34; } .ordini button:disabled svg { filter: none; }
+  .pazMini { left: 14px; right: 14px; bottom: 5px; }
+  .guida { flex-wrap: nowrap; gap: 8px; min-height: 30px; font-size: 12.5px; line-height: 1.3; color: rgba(255, 255, 255, .66); }
+  .guida::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5df5bb; box-shadow: 0 0 10px #5df5bb; } .guida[data-chi="io"]::before { background: var(--accento); box-shadow: 0 0 10px var(--accento); } .guida[data-chi="fuori"]::before { background: #ff5a6c; box-shadow: 0 0 10px #ff5a6c; }
+  .guida span { flex: 1; min-width: 0; } .guida button { flex: none; border: 0; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); padding: 7px 12px; }
+  /* l'audio: un tasto piccolo in alto sul campo */
+  .audioTasto { position: absolute; top: 8px; left: 10px; z-index: 6; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 8, 18, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .7); }
+  .audioTasto svg { width: 20px; height: 20px; } .audioTasto .onde { opacity: 0; } .audioTasto[aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 1.5px var(--accento), 0 0 14px rgba(226, 155, 255, .4); } .audioTasto[aria-pressed="true"] .onde { opacity: 1; } .audioTasto[aria-pressed="true"] .barra { opacity: 0; }
+  .audioTasto:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  /* l'intervallo e il finale: riepilogo in vetro, col conto alla rovescia della ripresa */
+  .sipario { background: rgba(7, 5, 13, .62); -webkit-backdrop-filter: blur(14px) saturate(150%); backdrop-filter: blur(14px) saturate(150%); }
+  .sipCard { border: 0; border-radius: 22px; background: linear-gradient(180deg, rgba(74, 52, 132, .5), rgba(16, 12, 30, .78)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16), inset 0 1px 0 rgba(255, 255, 255, .22), 0 22px 60px rgba(0, 0, 0, .6); }
+  .sipTitolo { font: italic 800 26px/1 var(--carattere); color: #fff; } .sipRis { font: italic 800 clamp(40px, 13cqh, 60px)/1 var(--carattere); }
+  .sipConto { justify-self: center; padding: 6px 16px; border-radius: 999px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .16); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: #fff; } .sipConto:empty { display: none; }
   @media (min-width: 900px) {
     #diretta { grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: auto minmax(0, 1fr); }
     .tabellone { grid-column: 1 / -1; padding: 12px max(24px, env(safe-area-inset-right, 0px)) 10px max(24px, env(safe-area-inset-left, 0px)); }
@@ -400,6 +438,8 @@
       .liveMessaggio { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 24px; text-align: center; font: 600 16px/1.4 var(--carattere-card); color: var(--tenue); background: rgba(10, 8, 18, .72); }
       .ordini { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
       .liveMessaggio b { display: block; color: var(--testo); font-size: 20px; margin-bottom: 6px; }
+      /* nell'app i numeri stanno nell'Analisi, l'audio e' il tasto sul campo, e il ritmo della regia non si mostra */
+      #numeri, #ritmo, #suoni { display: none !important; }
     </style>
   </head>
   <body>
@@ -417,6 +457,7 @@
   <main class="palco">
     <canvas id="campo" aria-label="Campo di gioco in diretta"></canvas>
     <div id="ritmo" class="ritmo"></div>
+    <button class="audioTasto" data-audio data-icona="1" aria-pressed="false" aria-label="Accendi l’audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="onde" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="barra" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
     <div id="avviso" class="avviso" aria-hidden="true"></div>
     <div id="fumetti" class="fumetti" aria-live="polite"></div>
     <div id="espulso" class="espulso" role="status" hidden><div><b>Espulso</b><p>Guida il secondo</p></div></div>
@@ -434,6 +475,7 @@
     <div id="sipario" class="sipario" hidden>
       <div class="sipCard">
         <div id="siparioTitolo" class="sipTitolo"></div>
+        <div id="sipConto" class="sipConto" aria-live="off"></div>
         <div class="sipTesta">
           <div class="sipSq"><img id="sipStemma0" alt="" hidden><b id="sipNome0"></b></div>
           <div class="sipRis"><span id="sipGol0"></span><i>–</i><span id="sipGol1"></span></div>
@@ -446,9 +488,9 @@
   </main>
 
   <footer class="fondo">
-    <div class="ordini"><button data-ordini="cambi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M7 4 3.5 7.500M7 4l3.500 3.500"/><path d="M17 20V7M17 20l-3.500-3.500M17 20l3.500-3.500"/></svg><span>Cambi</span></button><button data-ordini="tattica"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.500"/></svg><span>Tattica</span></button><button data-ordini="analisi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Analisi</span></button><button data-ordini="frasi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span>Frasi</span><em class="pazMini"><i data-paz></i></em></button></div>
-    <div class="guida" id="guida"><span></span><button hidden>Ridai la squadra al secondo</button></div>
     <ul id="cronaca" class="cronaca" aria-live="polite"></ul>
+    <div class="ordini"><button data-ordini="cambi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v13M7 4 3.5 7.500M7 4l3.500 3.500"/><path d="M17 20V7M17 20l-3.500-3.500M17 20l3.500-3.500"/></svg><span>Cambi</span></button><button data-ordini="tattica"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.500" y="4" width="17" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="2.500"/></svg><span>Tattica</span></button><button data-ordini="analisi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg><span>Analisi</span></button><button data-ordini="frasi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4Z"/><path d="M8 9h8M8 12h5"/></svg><span>Frasi</span><em class="pazMini"><i data-paz></i></em></button></div>
+    <div class="guida" id="guida"><span></span><button hidden>Ridai al secondo</button></div>
     <div id="numeri" class="numeri"></div>
     <div class="comandi" id="suoni" hidden>
       <button data-audio aria-pressed="false">Accendi l’audio</button>
@@ -459,7 +501,7 @@
   <div class="feFondo"></div><div id="feNastroA" class="feNastro a"></div><div id="feNastroB" class="feNastro b"></div>
   <img id="feStemma" class="feStemma" alt="" hidden>
   <div class="feCentro">
-    <div class="feFoto"><img id="feFoto" alt="" hidden><span id="feIniziale"></span><i><img id="feStemmino" alt="" hidden></i></div>
+    <div class="feFoto"><img id="feFoto" alt="" hidden><span id="feIniziale"></span></div>
     <div id="feScritta" class="feScritta"></div>
     <strong id="feNome" class="feNome"></strong>
     <div id="feRiga" class="feRiga"></div>

@@ -44,13 +44,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const accendiTifo = (si) => { if (!tifo) return; if (si) tifo[tifoAttivo].play().catch(() => {}); else for (const l of tifo) l.pause(); };
   const suonaEsultanza = () => { if (esultanza && audio) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); } };
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
-    audio = !audio; b.setAttribute('aria-pressed', String(audio)); b.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio';
+    audio = !audio;
+    for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; }
     accendiTifo(audio);
     if (!esultanza) return;
     if (audio) { esultanza.muted = true; esultanza.play().then(() => { esultanza.pause(); esultanza.currentTime = 0; esultanza.muted = false; }).catch(() => { esultanza.muted = false; }); }
     else esultanza.pause();
   });
-  for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', 'true'); c.textContent = 'Audio acceso'; } accendiTifo(true); suonaEsultanza(); });
+  for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', 'true'); if (!c.dataset.icona) c.textContent = 'Audio acceso'; } accendiTifo(true); suonaEsultanza(); });
   const campo = creaCampo(el('#campo'));
   let p, reg, regia, seme = 0, iTempo = 0, r = 0, iF = 0, iE = 0;
   let fase = 'gioco', pausa = false, vel = 1, attesa = 0, salto = true, ultimo = 0;
@@ -161,9 +162,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
   function scriviGuida() {
     const s = radice.querySelector('#guida'); if (!s) return;
-    if (arb.espulso) { s.querySelector('span').textContent = 'Sei stato espulso: guida il secondo fino alla fine. Puoi ancora guardare la partita e l\u2019analisi.'; s.querySelector('button').hidden = true; return; }
+    if (arb.espulso) { s.dataset.chi = 'fuori'; s.querySelector('span').textContent = 'Sei stato espulso: guida il secondo fino alla fine.'; s.querySelector('button').hidden = true; return; }
     const io = guidoIo();
-    s.querySelector('span').textContent = io ? 'Guidi tu: il secondo non fa pi\u00f9 cambi n\u00e9 tattica.' : 'Guida il secondo: fa lui i cambi. Al tuo primo ordine la squadra passa a te.';
+    s.dataset.chi = io ? 'io' : 'secondo';
+    s.querySelector('span').textContent = io ? 'Guidi tu: il secondo non tocca pi\u00f9 niente.' : 'Guida il secondo. Al tuo primo ordine passa a te.';
     s.querySelector('button').hidden = !io;
   }
   radice.querySelector('#guida button')?.addEventListener('click', () => { if (guidoIo() && ordina0({ tipo: 'pilota', attivo: true })) avviso('TORNA IL SECONDO', 'chiaro'); });
@@ -233,11 +235,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function festa(f) {
     const F = nelDoc('#festa'); if (!F) return false;
     const chi = nome(f.g), l = f.l, assist = f.assist != null ? nome(f.assist) : null;
-    F.style.setProperty('--col', l === 0 ? 'var(--casa)' : 'var(--ospite)');
+    F.style.setProperty('--col', opzioni.colori?.[l] ?? (l === 0 ? 'var(--casa)' : 'var(--ospite)'));
     nelDoc('#feScritta').replaceChildren(...[...'GOOOL!'].map((x, i) => { const sp = document.createElement('span'); sp.textContent = x; sp.style.setProperty('--i', String(i)); return sp; }));
     const nastro = `${chi} \u00b7 GOOOL \u00b7 `.repeat(5); nelDoc('#feNastroA').textContent = nastro; nelDoc('#feNastroB').textContent = nastro;
     const img = nelDoc('#feFoto'), ini = nelDoc('#feIniziale'); img.hidden = !foto[f.g]; ini.hidden = !!foto[f.g]; ini.textContent = chi.charAt(0); if (foto[f.g]) img.src = foto[f.g];
-    for (const id of ['#feStemma', '#feStemmino']) { const e = nelDoc(id); e.hidden = !stemmi[l]; if (stemmi[l]) e.src = stemmi[l]; }
+    { const e = nelDoc('#feStemma'); e.hidden = !stemmi[l]; if (stemmi[l]) e.src = stemmi[l]; }
     nelDoc('#feNome').textContent = chi;
     nelDoc('#feRiga').textContent = `${minutoA(f.t0)}${f.rigore ? ' \u00b7 su rigore' : assist && assist !== chi ? ` \u00b7 assist di ${assist}` : ''} \u00b7 ${squadre[l].nome}`;
     nelDoc('#feSigla0').textContent = squadre[0].sigla; nelDoc('#feSigla1').textContent = squadre[1].sigla;
@@ -363,6 +365,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function dalServer() {
     const s = ric.stato();
     if (intro) { if (s.fase === 'attesa') intro.aggiorna(s.mancano, s.presentazione); else intro.chiudi(); }
+    // all'intervallo il sipario conta i secondi che mancano alla ripresa
+    scrivi('#sipConto', s.fase === 'intervallo' && s.mancano != null ? `Si riprende fra ${mmss(s.mancano)}` : s.fase === 'fine' ? '' : '');
     if (s.fase === 'assente') { scrivi('#minuto', ''); scriviStato('NON DISPONIBILE'); return false; }
     if (s.fase === 'attesa' || !s.reg || !s.regie) { scrivi('#minuto', s.mancano != null ? mmss(s.mancano) : ''); scriviStato(s.fase === 'attesa' ? 'TRA POCO' : 'COLLEGAMENTO'); return false; }
     reg = s.reg;
@@ -590,9 +594,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         return;
       }
       if (quale === 'cambi') {
-        const rimasti = 5 - sq.cambi - inAttesa.length, finestre = fase === 'intervallo' ? 'all’intervallo non consumano finestre' : `${3 - sq.finestre} finestre rimaste`;
+        const rimasti = 5 - sq.cambi - inAttesa.length;
         nelDoc('#foglioTitolo').textContent = 'Sostituzioni';
-        nelDoc('#foglioSotto').textContent = rimasti > 0 ? `${rimasti} cambi rimasti · ${finestre}` : 'Cambi finiti';
+        nelDoc('#foglioSotto').textContent = rimasti > 0 ? `${rimasti === 1 ? 'Ti resta 1 cambio' : `Ti restano ${rimasti} cambi`} su 5` : 'Hai finito i cambi';
         const riga = (g, lato, dove) => {
           const energia = energiaDi(g), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
           return `<button class="gio ${sel ? 'sel' : ''}" data-${dove}="${g.id}" aria-pressed="${sel}" ${attesa || rimasti <= 0 ? 'disabled' : ''}><i>${reg.giocatori.get(g.id)?.numero ?? ''}</i>`
@@ -661,8 +665,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   });
   const rigioca = () => nuova(seme), altra = () => nuova(1 + Math.floor(Math.random() * 999999));
   // prova dei prati da immagine: data-prato="0" e' quello disegnato, da 1 in su le immagini; data-linee le righe del gioco sopra
-  let prato = 0, linee = false;
-  const immagini = sfondi.map((x) => { const img = new Image(); img.src = x.src; img.onload = () => { if (sfondi[prato - 1] === x) cambiaPrato(); }; return img; });
+  let prato = opzioni.prato ?? 0, linee = false;
+  const immagini = sfondi.map((x) => { const img = new Image(); if (/^https?:/.test(x.src)) img.crossOrigin = 'anonymous'; img.src = x.src; img.onload = () => { if (sfondi[prato - 1] === x) cambiaPrato(); }; return img; });
   const filmati = new Map();
   // Le divise: casa con la sua divisa di casa, ospite con quella che si distingue di piu' (vedi divise.js).
   // casiDivise serve solo alla pagina di prova, per far vedere la scelta in situazioni diverse (tasto data-divise).
