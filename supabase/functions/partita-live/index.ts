@@ -243,18 +243,20 @@ export default {
       const perSquadra = new Map<number, Formazione>()
       for (const f of [...(formazioni ?? []), ...(precedenti ?? [])]) if (!perSquadra.has(f.team_id as number)) perSquadra.set(f.team_id as number, f as unknown as Formazione)
       const [{ data: anagrafe, error: e4 }, { data: attributi, error: e5 }] = await Promise.all([
-        db.from('players').select('id, nome, posizioni, overall').in('id', [...new Set((istanze ?? []).map((i) => i.player_id))]),
+        db.from('players').select('id, nome, posizioni, overall, foto_url').in('id', [...new Set((istanze ?? []).map((i) => i.player_id))]),
         db.rpc('attributi_correnti', { p_instance_ids: (istanze ?? []).map((i) => i.id) }),
       ])
       if (e4) throw e4; if (e5) throw e5
       const perAnagrafe = new Map((anagrafe ?? []).map((p) => [p.id as number, p]))
       const perAttributi = new Map(((attributi ?? []) as Array<{ instance_id: number; attributi: Record<string, number> }>).map((r) => [r.instance_id, r.attributi]))
       const rose = new Map<number, Giocatore[]>()
+      const fotoDi = new Map<number, string>()   // per la card del gol: l'indirizzo della foto nel catalogo (pubblico)
       for (const i of istanze ?? []) {
         const p = perAnagrafe.get(i.player_id), a = perAttributi.get(i.id)
         if (!p || !a) continue
         const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
         rose.set(i.team_id, [...(rose.get(i.team_id) ?? []), g])
+        if (p.foto_url) fotoDi.set(i.id, p.foto_url as string)
       }
       const nomi = new Map((squadre ?? []).map((s) => [s.id as number, s]))
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
@@ -273,7 +275,7 @@ export default {
           const p = g.p, r = riepilogo(p)
           for (const z of taglia(g)) pezzi.push({ fixture_id: fx.id, tm: z.tm, k: z.k, dati: z })
           righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione,
-            inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()], calcolata_il: new Date().toISOString() })
+            inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()].map((x) => ({ ...(x as Riga), foto: fotoDi.get((x as Riga).id as number) ?? null })), calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })
         } catch (e) { esiti.push({ fixture_id: fx.id, saltata: e instanceof Error ? e.message : String(e) }) }
       }

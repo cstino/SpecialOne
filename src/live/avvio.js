@@ -7,6 +7,7 @@
 //  E' JavaScript e non TypeScript perche' campo-live/ e motore-live/ sono JavaScript senza tipi.
 // ============================================================
 import { supabase } from '../lib/supabase';
+import { urlFotoGiocatore } from '../lib/fotoGiocatore';
 import { avviaDiretta } from '../../campo-live/diretta.js';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
 
@@ -41,6 +42,7 @@ async function avvia() {
   const squadre = due.map((t) => ({ nome: t.nome, sigla: siglaDi(t) }));
   const stemmi = due.map((t) => stemmaDi(t.stemma_url));
 
+  const foto = {};   // id del giocatore -> indirizzo della foto: si riempie alla prima risposta, serve alla card del gol
   let primaRisposta = true;
   async function chiedi(daTm, daK) {
     const { data, error } = await supabase.rpc('partita_live_guarda', { p_fixture_id: fixtureId, p_da_tm: daTm, p_da_k: daK });
@@ -51,6 +53,7 @@ async function avvia() {
       else if (data?.stato === 'attesa') messaggio('Tra poco si comincia', `Calcio d’inizio alle ${new Date(data.inizio).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}.`);
     } else if (data?.stato === 'in_corso' || data?.stato === 'finita') messaggio(null);
     if (data?.stato === 'in_corso' || data?.stato === 'finita') messaggio(null);
+    for (const g of data?.giocatori ?? []) if (g.foto && !foto[g.id]) { const u = urlFotoGiocatore(g.foto); if (u) foto[g.id] = u; }
     return data;
   }
 
@@ -72,7 +75,7 @@ async function avvia() {
   const comandi = { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }) };
 
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a' };
-  avviaDiretta(radice, squadre, stemmi, {}, [], suoni, [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
+  avviaDiretta(radice, squadre, stemmi, foto, [], suoni, [], [], [], { ricevitore: creaRicevitore(chiedi), comandi });
   document.getElementById('suoni').hidden = false;
 }
 
