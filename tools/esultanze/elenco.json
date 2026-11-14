@@ -1,15 +1,43 @@
 {
+ "a-perfect-circle-the-doomed": {
+  "titolo": "A Perfect Circle - The Doomed",
+  "da": "1:10"
+ },
  "abba-gimme-gimme-gimme": {
   "titolo": "ABBA - Gimme! Gimme! Gimme!",
   "da": "1:09"
  },
- "abba-mamma-mia": {
+ "abba-mamma-mia-b": {
   "titolo": "ABBA - Mamma Mia",
   "da": "2:04"
+ },
+ "avicii-hey-brother": {
+  "titolo": "Avicii - Hey Brother",
+  "da": "1:47"
+ },
+ "avicii-levels": {
+  "titolo": "Avicii - Levels",
+  "da": "0:24"
  },
  "bellini-samba-de-janeiro": {
   "titolo": "Bellini - Samba de Janeiro",
   "da": "0:28"
+ },
+ "blink-182-all-the-small-things": {
+  "titolo": "Blink-182 - All the Small Things",
+  "da": "0:49"
+ },
+ "blur-song-2": {
+  "titolo": "Blur - Song 2",
+  "da": "0:14"
+ },
+ "boney-m-rasputin": {
+  "titolo": "Boney M. - Rasputin",
+  "da": "1:01"
+ },
+ "coolio-gangstas-paradise": {
+  "titolo": "Coolio - Gangsta's Paradise",
+  "da": "1:03"
  },
  "daft-punk-one-more-time": {
   "titolo": "Daft Punk - One More Time",
@@ -19,9 +47,33 @@
   "titolo": "Blessed Mane - Death Is No More",
   "da": "0:25"
  },
+ "deorro-five-hours": {
+  "titolo": "Deorro - Five Hours",
+  "da": "2:23"
+ },
+ "dragonforce-through-the-fire-and-flames": {
+  "titolo": "DragonForce - Through the Fire and Flames",
+  "da": "3:28"
+ },
+ "eiffel-65-blue-da-ba-dee": {
+  "titolo": "Eiffel 65 - Blue (Da Ba Dee)",
+  "da": "0:33"
+ },
+ "eminem-without-me": {
+  "titolo": "Eminem - Without Me",
+  "da": "2:31"
+ },
+ "emma-l-amore-non-mi-basta": {
+  "titolo": "Emma - L'Amore Non Mi Basta",
+  "da": "1:12"
+ },
  "eternxlkz-slay": {
   "titolo": "Eternxlkz - Slay!",
   "da": "0:11"
+ },
+ "evanescence-bring-me-to-life": {
+  "titolo": "Evanescence - Bring Me to Life",
+  "da": "0:51"
  },
  "gala-freed-from-desire": {
   "titolo": "Gala - Freed from Desire",
@@ -31,72 +83,36 @@
   "titolo": "Glxxmstrider - Don't Stop",
   "da": "1:15"
  },
+ "haddaway-what-is-love": {
+  "titolo": "Haddaway - What Is Love",
+  "da": "0:27"
+ },
+ "katy-perry-dark-horse": {
+  "titolo": "Katy Perry - Dark Horse",
+  "da": "1:12"
+ },
+ "katy-perry-hot-n-cold": {
+  "titolo": "Katy Perry - Hot N Cold",
+  "da": "1:38"
+ },
  "kavinsky-rampage": {
   "titolo": "Kavinsky - Rampage",
   "da": "1:08"
- },
- "ogryzek-aura": {
-  "titolo": "Ogryzek - Aura",
-  "da": "0:45"
- },
- "rammstein-du-hast": {
-  "titolo": "Rammstein - Du Hast",
-  "da": "1:03"
- },
- "blur-song-2": {
-  "titolo": "Blur - Song 2",
-  "da": "0:14"
- },
- "six-dior-sonne": {
-  "titolo": "Six Dior - Sonne",
-  "da": "0:25"
- },
- "the-fratellis-chelsea-dagger": {
-  "titolo": "The Fratellis - Chelsea Dagger",
-  "da": "0:33"
- },
- "the-white-stripes-seven-nation-army-glit": {
-  "titolo": "The White Stripes - Seven Nation Army Glitch Mob remix",
-  "da": "2:34"
- },
- "tokio-hotel-monsoon": {
-  "titolo": "Tokio Hotel - Monsoon",
-  "da": "3:05"
- },
- "zombie-nation-kernkraft-400": {
-  "titolo": "Zombie Nation - Kernkraft 400",
-  "da": "0:46"
- },
- "zucchero-baila-sexy-thing": {
-  "titolo": "Zucchero - Baila Sexy Thing",
-  "da": "2:10"
- },
- "kpop-demon-hunters-golden": {
-  "titolo": "KPop Demon Hunters - Golden",
-  "da": "1:05"
- },
- "a-perfect-circle-the-doomed": {
-  "titolo": "A Perfect Circle - The Doomed",
-  "da": "1:10"
- },
- "avicii-levels": {
-  "titolo": "Avicii - Levels",
-  "da": "0:24"
- },
- "deorro-five-hours": {
-  "titolo": "Deorro - Five Hours",
-  "da": "2:23"
- },
- "evanescence-bring-me-to-life": {
-  "titolo": "Evanescence - Bring Me to Life",
-  "da": "0:51"
  },
  "kda-firestarter": {
   "titolo": "K/DA - Firestarter",
   "da": "1:47"
  },
- "ptasinski-e-rj-pasin-life-force": {
-  "titolo": "Ptasinski e RJ Pasin - Life Force",
+ "kpop-demon-hunters-golden": {
+  "titolo": "KPop Demon Hunters - Golden",
+  "da": "1:05"
+ },
+ "kylie-minogue-can-t-get-you-out-of-my-he": {
+  "titolo": "Kylie Minogue - Can't Get You Out of My Head",
+  "da": "2:32"
+ },
+ "linkin-park-faint": {
+  "titolo": "Linkin Park - Faint",
   "da": "0:59"
  },
  "madeon-finale": {
@@ -107,88 +123,112 @@
   "titolo": "Metallica - Enter Sandman",
   "da": "0:57"
  },
- "o-zone-dragostea-din-tei": {
-  "titolo": "O-Zone - Dragostea Din Tei",
-  "da": "1:54"
- },
- "pendulum-watercolour": {
-  "titolo": "Pendulum - Watercolour",
-  "da": "0:45"
- },
- "skrillex-bangarang": {
-  "titolo": "Skrillex - Bangarang",
-  "da": "0:26"
- },
- "stromae-alors-on-danse": {
-  "titolo": "Stromae - Alors on danse",
-  "da": "0:48"
- },
- "blink-182-all-the-small-things": {
-  "titolo": "Blink-182 - All the Small Things",
-  "da": "0:49"
- },
- "dragonforce-through-the-fire-and-flames": {
-  "titolo": "DragonForce - Through the Fire and Flames",
-  "da": "3:28"
- },
- "eiffel-65-blue-da-ba-dee": {
-  "titolo": "Eiffel 65 - Blue (Da Ba Dee)",
-  "da": "0:33"
- },
- "haddaway-what-is-love": {
-  "titolo": "Haddaway - What Is Love",
-  "da": "0:27"
+ "miki-matsubara-stay-with-me-b": {
+  "titolo": "Miki Matsubara - Stay with Me",
+  "da": "1:00"
  },
  "motorhead-ace-of-spades": {
   "titolo": "Motörhead - Ace of Spades",
   "da": "0:36"
  },
- "ricchi-e-poveri-sara-perche-ti-amo": {
-  "titolo": "Ricchi e Poveri - Sarà perché ti amo",
-  "da": "0:50"
- },
- "teriyaki-boyz-tokyo-drift": {
-  "titolo": "Teriyaki Boyz - Tokyo Drift",
-  "da": "0:04"
- },
- "tiziano-ferro-sere-nere": {
-  "titolo": "Tiziano Ferro - Sere nere",
-  "da": "1:03"
- },
- "boney-m-rasputin": {
-  "titolo": "Boney M. - Rasputin",
-  "da": "1:01"
- },
- "linkin-park-faint": {
-  "titolo": "Linkin Park - Faint",
-  "da": "0:59"
- },
- "coolio-gangstas-paradise": {
-  "titolo": "Coolio - Gangsta's Paradise",
-  "da": "1:03"
- },
- "miki-matsubara-stay-with-me": {
-  "titolo": "Miki Matsubara - Stay with Me",
-  "da": "1:00"
- },
  "no-doubt-don-t-speak": {
   "titolo": "No Doubt - Don't Speak",
   "da": "1:35"
+ },
+ "o-zone-dragostea-din-tei": {
+  "titolo": "O-Zone - Dragostea Din Tei",
+  "da": "1:54"
+ },
+ "ogryzek-aura": {
+  "titolo": "Ogryzek - Aura",
+  "da": "0:45"
+ },
+ "paola-e-chiara-vamos-a-bailar-b": {
+  "titolo": "Paola e Chiara - Vamos A Bailar",
+  "da": "1:11"
  },
  "pearl-jam-even-flow": {
   "titolo": "Pearl Jam - Even Flow",
   "da": "1:00"
  },
+ "pendulum-watercolour": {
+  "titolo": "Pendulum - Watercolour",
+  "da": "0:45"
+ },
+ "pino-daniele-yes-i-know-my-way": {
+  "titolo": "Pino Daniele - Yes I Know My Way",
+  "da": "0:43"
+ },
+ "ptasinski-e-rj-pasin-life-force": {
+  "titolo": "Ptasinski e RJ Pasin - Life Force",
+  "da": "0:59"
+ },
  "queen-the-show-must-go-on": {
   "titolo": "Queen - The Show Must Go On",
   "da": "2:14"
+ },
+ "rammstein-du-hast": {
+  "titolo": "Rammstein - Du Hast",
+  "da": "1:03"
+ },
+ "ricchi-e-poveri-sara-perche-ti-amo": {
+  "titolo": "Ricchi e Poveri - Sarà perché ti amo",
+  "da": "0:50"
+ },
+ "six-dior-sonne": {
+  "titolo": "Six Dior - Sonne",
+  "da": "0:25"
+ },
+ "skrillex-bangarang": {
+  "titolo": "Skrillex - Bangarang",
+  "da": "0:26"
  },
  "snap-the-power": {
   "titolo": "Snap! - The Power",
   "da": "1:13"
  },
+ "spiller-groovejet": {
+  "titolo": "Spiller - Groovejet",
+  "da": "1:35"
+ },
+ "stromae-alors-on-danse": {
+  "titolo": "Stromae - Alors on danse",
+  "da": "0:48"
+ },
+ "teriyaki-boyz-tokyo-drift": {
+  "titolo": "Teriyaki Boyz - Tokyo Drift",
+  "da": "0:04"
+ },
+ "the-chemical-brothers-galvanize-b": {
+  "titolo": "The Chemical Brothers - Galvanize",
+  "da": "2:50"
+ },
+ "the-fratellis-chelsea-dagger": {
+  "titolo": "The Fratellis - Chelsea Dagger",
+  "da": "0:33"
+ },
+ "the-white-stripes-seven-nation-army": {
+  "titolo": "The White Stripes - Seven Nation Army",
+  "da": "0:54"
+ },
+ "tiziano-ferro-sere-nere": {
+  "titolo": "Tiziano Ferro - Sere nere",
+  "da": "1:03"
+ },
+ "tokio-hotel-monsoon": {
+  "titolo": "Tokio Hotel - Monsoon",
+  "da": "3:05"
+ },
  "vanilla-ice-ice-ice-baby": {
   "titolo": "Vanilla Ice - Ice Ice Baby",
   "da": "0:58"
+ },
+ "zombie-nation-kernkraft-400": {
+  "titolo": "Zombie Nation - Kernkraft 400",
+  "da": "0:46"
+ },
+ "zucchero-baila-sexy-thing": {
+  "titolo": "Zucchero - Baila Sexy Thing",
+  "da": "2:10"
  }
 }
