@@ -7741,10 +7741,22 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .col-vetro__img img.is-logo { width: 62%; height: 62%; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
 .col-vetro__img .col-maglia { width: 100%; height: 118%; margin-top: 12%; }
 .col-vetro__img .col-segno { font-size: 3rem; }
-.col-giostra { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
-.col-giostra::-webkit-scrollbar { display: none; }
-.col-giostra > * { flex: 0 0 78%; aspect-ratio: 3 / 4; border-radius: 16px; object-fit: cover; scroll-snap-align: center; background: #0c0a16; }
-.col-giostra > :only-child { flex-basis: 100%; }
+.col-galleria { display: grid; gap: 8px; }
+.col-galleria__grande { position: relative; width: 100%; height: min(38vh, 300px); border-radius: 16px; overflow: hidden; background: #0c0a16; }
+.col-galleria__grande > video, .col-galleria__grande > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.col-galleria__grande em { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(10,8,18,.6); color: #fff; font: 700 .7rem/1.4 "Bai Jamjuree", ui-sans-serif, sans-serif; font-style: normal; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.col-galleria__mini { display: flex; gap: 8px; }
+.col-galleria__mini button { appearance: none; -webkit-appearance: none; display: grid; gap: 4px; justify-items: center; width: 64px; margin: 0; padding: 0; border: 0; background: none; color: #b9b0cd; font: 600 .66rem/1.2 "Bai Jamjuree", ui-sans-serif, sans-serif; cursor: pointer; }
+.col-galleria__mini span { position: relative; display: block; width: 64px; height: 48px; border-radius: 10px; overflow: hidden; background: #0c0a16; box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.col-galleria__mini img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.col-galleria__mini svg { position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; fill: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.8)); }
+.col-galleria__mini button[aria-pressed="true"] { color: #fff; } .col-galleria__mini button[aria-pressed="true"] span { outline: 2px solid var(--col); outline-offset: 1px; }
+.col-tessera__anim { position: absolute; right: 10px; top: 10px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(10,8,18,.6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.col-tessera__anim svg { width: 11px; height: 11px; fill: #fff; }
+.col-brilla { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.col-brilla i { position: absolute; background: radial-gradient(circle, #fffbe6 0 18%, #ffd866 38%, #ffb300 70%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); filter: drop-shadow(0 0 3px #ffd24a); opacity: 0; animation: col-brilla 3.4s ease-in-out infinite; }
+@keyframes col-brilla { 0%, 62%, 100% { opacity: 0; transform: scale(.2) rotate(0deg); } 76% { opacity: 1; transform: scale(1) rotate(40deg); } 88% { opacity: .5; transform: scale(.6) rotate(70deg); } }
+@media (prefers-reduced-motion: reduce) { .col-brilla i { animation: none; opacity: .7; } }
 .col-vetro__tipo { display: flex; align-items: center; gap: 7px; margin: 4px 0 0; color: var(--col); font-size: .78rem; font-weight: 700; }
 .col-vetro__tipo i { width: 8px; height: 8px; border-radius: 50%; background: var(--col); box-shadow: 0 0 10px var(--col); }
 .col-vetro h3 { margin: 0; font: italic 700 1.45rem/1.12 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
