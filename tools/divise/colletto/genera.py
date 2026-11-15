@@ -59,7 +59,12 @@ def polo(serie):
     tot=np.zeros(R.shape,np.float32); note=[]
     for i,(J,T,P) in enumerate(PUNTI[serie]):
         s=-1 if i==0 else 1
-        sotto,e1=bordo(R,P,T,-s); fianco,e2=bordo(R,T,J,-s); note.append((round(e1,2),round(e2,2)))
+        # la normale deve guardare FUORI dall'aletta (via dal suo centro): prima guardava dentro, e il bordo finiva
+        # nell'ombra sotto l'aletta, qualche punto piu' in la' del vero
+        centro=(np.array(J,float)+np.array(T,float)+np.array(P,float))/3
+        def fuori(a,b):
+            a=np.array(a,float); b=np.array(b,float); t=(b-a)/np.linalg.norm(b-a); n0=np.array([-t[1],t[0]]); return 1 if np.dot(n0,(a+b)/2-centro)>0 else -1
+        sotto,e1=bordo(R,P,T,fuori(P,T)); fianco,e2=bordo(R,T,J,fuori(T,J)); note.append((round(e1,2),round(e2,2)))
         poli=[(360,0),(360,sotto[0][1]-1)]+sotto+fianco[1:]+[(J[0]+s*90,J[1]-70),(J[0]+s*90,0)]
         m=np.zeros(R.shape,np.uint8); cv2.fillPoly(m,[np.round(np.array(poli)*K).astype(np.int32)],1,lineType=cv2.LINE_AA); tot=np.maximum(tot,m.astype(np.float32))
     m=tot*(A/255.0)*(~((H==1)&(dentro>1.5)))
@@ -79,3 +84,4 @@ for serie in ('busto','base'):
         o=np.minimum(1.1,r/255/0.79); k=np.minimum(1.12,o**2.2)[...,None]; luce=(np.maximum(0,o-1)*120+np.maximum(0,1-k[...,0])*12)[...,None]
         out=np.clip(col*k+luce,0,255); out=out*(a[...,3:4]/255.0)+np.array([14,11,24.0])*(1-a[...,3:4]/255.0)
         im=Image.fromarray(out.astype('uint8')).crop(box); im=im.resize((im.width*3,im.height*3),Image.LANCZOS); im.save('prova-%s%d.png'%(serie,n))
+        if n==2: im2=Image.fromarray(out.astype('uint8')).crop((box[0]+30,box[1]+10,box[2]-30,box[3]-20)); im2.resize((im2.width*5,im2.height*5),Image.LANCZOS).save('polo-grande-%s.png'%serie)

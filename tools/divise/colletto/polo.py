@@ -1,7 +1,7 @@
 import numpy as np, cv2
 from PIL import Image
 from misura import carica, K
-def bordo(R, a, b, verso, cerca=6.0, passo=0.5):
+def bordo(R, a, b, verso, cerca=7.0, passo=0.5):
     """Da a a b (punti dell'immagine): per ogni passo cerca lungo la normale (verso = +1/-1 sceglie il lato esterno)
     il punto in cui la luce cala di piu' andando verso l'esterno: e' il bordo dell'aletta. Poi liscia la linea."""
     a=np.array(a,float); b=np.array(b,float); L=np.linalg.norm(b-a); t=(b-a)/L; nrm=np.array([-t[1],t[0]])*verso
@@ -10,7 +10,13 @@ def bordo(R, a, b, verso, cerca=6.0, passo=0.5):
     for s in ss:
         p=a+t*s; pts=p[None,:]+us[:,None]*nrm[None,:]
         v=cv2.remap(R,(pts[:,0]*K).astype(np.float32).reshape(-1,1),(pts[:,1]*K).astype(np.float32).reshape(-1,1),cv2.INTER_LINEAR).ravel()
-        g=np.gradient(v); off.append(us[np.argmin(g)])
+        g=np.gradient(v); k=int(np.argmin(g))
+        # Il bordo vero dell'aletta e' dove la luce COMINCIA a calare, non a meta' del calo: quello che viene dopo e'
+        # l'ombra che l'aletta fa sulla maglia, e deve restare della maglia. Si torna indietro, verso l'aletta, finche'
+        # la luce non e' di nuovo quella piena dell'aletta (meno un decimo del salto).
+        piena=np.max(v[max(0,k-28):max(1,k)]); fondo=v[k:min(len(v),k+10)].min(); soglia=piena-0.04*(piena-fondo)
+        while k>0 and v[k]<soglia: k-=1
+        off.append(us[k])
     off=np.array(off)
     med=np.array([np.median(off[max(0,i-6):i+7]) for i in range(len(off))])
     # una retta o una curva dolce: polinomio di secondo grado sugli scostamenti (robusto: due giri togliendo gli scarti)
