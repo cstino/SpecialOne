@@ -22,6 +22,12 @@ import { bonusRuolo, energiaCompito } from './ruoli.js';
 // ------------------------------------------------------------
 export const CFG = {
   SEC_TEMPO: 45 * 60,
+  // --- supplementari e rigori (solo nelle partite che devono avere un vincitore: opt.supplementari) ---
+  SEC_SUPPL: 15 * 60,        // ogni tempo supplementare
+  CAMBI_SUPPL: 1,            // un cambio in piu' ai supplementari, come nel motore ufficiale
+  RIG_SERIE: 5,              // i rigori della serie, poi a oltranza
+  RIG_MAX: 50,               // oltre, decide il sorteggio (mai raggiunto nelle prove)
+  RIG_SOSTA: 45,             // secondi fra un rigore e l'altro
   // Ripidita' del duello: la costante piu' delicata (vedi il prototipo). Piu' e' bassa, piu' ogni duello premia il
   // migliore, e i duelli sono centinaia.
   SCALA_DUELLO: 15,
@@ -360,7 +366,9 @@ export function piuVicino(sq, tattica, inPoss, u, v, escluso = -1, senzaPortiere
 // ------------------------------------------------------------
 //  Minuto di gioco, per la cronaca e per le regole a tempo
 // ------------------------------------------------------------
-export const minuto = (p) => (p.tm - 1) * 45 + Math.min(45, Math.floor(p.s / 60) + 1);
+// nei supplementari (tempi 3 e 4) si va da 91' a 120'
+export const minutoDiTempo = (tm, s) => (tm <= 2 ? (tm - 1) * 45 + Math.min(45, Math.floor(s / 60) + 1) : 90 + (tm - 3) * 15 + Math.min(15, Math.floor(s / 60) + 1));
+export const minuto = (p) => minutoDiTempo(p.tm, p.s);
 
 // ------------------------------------------------------------
 //  Sostituzioni ed espulsioni
@@ -373,7 +381,7 @@ export function cambio(p, lato, esceId, entraId) {
   const sq = p.sq[lato];
   const i = sq.inCampo.findIndex((g) => g.id === esceId);
   const j = sq.panchina.findIndex((g) => g.id === entraId);
-  if (i < 0 || j < 0 || sq.cambi >= MAX_CAMBI) return false;
+  if (i < 0 || j < 0 || sq.cambi >= MAX_CAMBI + (sq.cambiExtra ?? 0)) return false;
   const esce = sq.inCampo[i], entra = sq.panchina[j];
   entra.slot = esce.slot; entra.rep = esce.rep; entra.base = esce.base;
   entra.ruolo = esce.ruolo; entra.compito = esce.compito; entra.su = esce.su;

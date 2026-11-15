@@ -18,7 +18,7 @@
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
 import { CFG, PIANI, DIFESE, infortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
-import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa } from './esiti.js';
+import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa, serieRigori } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
 
@@ -82,6 +82,9 @@ export function creaPartita(casa, ospite, opt = {}) {
     liv: 0, poss: 0, port: 0, palla: [CAMPO.L / 2, CAMPO.W / 2], slancio: 0, fermo: null, ultimo: null,
     rif: [CAMPO.L / 2, CAMPO.W / 2], tRif: 0,
     gol: [0, 0], possSec: [0, 0], finita: false, eventi: [],
+    // Partite che devono avere un vincitore (eliminatorie): se alla fine dei 90' il conto e' pari (contando lo
+    // scarto dell'andata, visto dalla squadra di casa) si giocano due supplementari da 15' e poi, se serve, i rigori.
+    suppl: !!opt.supplementari, scartoAndata: opt.scartoAndata | 0, gol90: null, rigori: null,
   };
   // livello della partita: i riferimenti assoluti (lo specchio della porta, la voglia di tirare) si spostano con la
   // forza media delle due squadre, altrimenti tra squadre forti piovono gol e tra squadre deboli non segna nessuno
@@ -398,12 +401,37 @@ function fineTempo(p) {
     calcioInizio(p, 1 - p.primo);
     return;
   }
-  p.finita = true; p.fermo = null;
-  ev(p, 'fine', null, null, { ris: [p.gol[0], p.gol[1]] });
+  const pari = () => p.suppl && p.scartoAndata + p.gol[0] - p.gol[1] === 0;
+  if (p.tm === 2 && pari()) {
+    // si va ai supplementari: breve pausa, un cambio in piu' per squadra, si sorteggia di nuovo chi batte
+    p.gol90 = [p.gol[0], p.gol[1]];
+    ev(p, 'intervallo', null, null, { ris: [p.gol[0], p.gol[1]], verso: 'supplementari' });
+    p.tm = 3; p.s = 0; p.fermo = null;
+    p.rec.push(30 + Math.floor(rnd(p) * 60), 30 + Math.floor(rnd(p) * 90));
+    for (const sq of p.sq) { sq.cambiExtra = CFG.CAMBI_SUPPL; for (const g of sq.inCampo) g.fatica = Math.max(0, g.fatica - 0.03); }
+    giocoFermo(p, true);
+    p.primoSuppl = rnd(p) < 0.5 ? 0 : 1;
+    ev(p, 'inizio', null, null, { tempo: 3 });
+    calcioInizio(p, p.primoSuppl);
+    return;
+  }
+  if (p.tm === 3) {
+    // cambio di campo, senza vero intervallo
+    ev(p, 'intervallo', null, null, { ris: [p.gol[0], p.gol[1]], verso: 'secondo_supplementare' });
+    p.tm = 4; p.s = 0; p.fermo = null;
+    giocoFermo(p, true);
+    ev(p, 'inizio', null, null, { tempo: 4 });
+    calcioInizio(p, 1 - p.primoSuppl);
+    return;
+  }
+  p.fermo = null;
+  if (p.tm === 4 && pari()) serieRigori(p);
+  p.finita = true;
+  ev(p, 'fine', null, null, { ris: [p.gol[0], p.gol[1]], ...(p.gol90 ? { ris90: p.gol90 } : {}), ...(p.rigori ? { rigori: [p.rigori[0], p.rigori[1]] } : {}) });
 }
 
 function passo(p) {
-  const limite = CFG.SEC_TEMPO + p.rec[p.tm - 1];
+  const limite = (p.tm <= 2 ? CFG.SEC_TEMPO : CFG.SEC_SUPPL) + p.rec[p.tm - 1];
   if (p.s >= limite) {
     // l'arbitro lascia finire l'azione pericolosa, ma non all'infinito
     const u = p.poss === 0 ? p.palla[0] : CAMPO.L - p.palla[0];
@@ -437,6 +465,8 @@ export function riepilogo(p) {
   const tot = p.possSec[0] + p.possSec[1] || 1;
   return {
     gol: [p.gol[0], p.gol[1]], minuto: minuto(p), finita: p.finita,
+    // solo se ci sono stati: il risultato dei 90', e i rigori (segnati da casa e ospite, e la serie tiro per tiro)
+    ...(p.gol90 ? { supplementari: true, gol90: p.gol90 } : {}), ...(p.rigori ? { rigori: [p.rigori[0], p.rigori[1]], serie: p.serieRigori } : {}),
     squadre: p.sq.map((sq, i) => ({
       nome: sq.nome, sigla: sq.sigla, ...sq.stat, possesso: p.possSec[i] / tot, cambi: sq.cambi,
       giocatori: [...sq.inCampo, ...sq.usciti].map((g) => ({

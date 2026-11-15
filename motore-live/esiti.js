@@ -269,6 +269,42 @@ export function fallo(p, autore, vittima, u, v) {
   giocoFermo(p);
 }
 
+// ------------------------------------------------------------
+//  I calci di rigore dopo i supplementari. Cinque a testa, poi a oltranza; si ferma appena una squadra non puo'
+//  piu' essere raggiunta. Tirano i giocatori di movimento in campo, dal migliore dal dischetto in giu', e si
+//  ricomincia il giro se servono piu' tiri di quanti sono. La probabilita' e' quella dei rigori in partita.
+//  Non contano come gol ne' come tiri nelle statistiche: scrivono p.rigori = [casa, ospite] e p.serieRigori.
+// ------------------------------------------------------------
+export function serieRigori(p) {
+  const ordine = (sq) => sq.inCampo.filter((g) => g.rep !== 'GK').sort((a, b) => voto(b, 'rigore') - voto(a, 'rigore') || a.id - b.id);
+  const chi = [ordine(p.sq[0]), ordine(p.sq[1])], gk = [0, 1].map((l) => { const i = portiere(p.sq[l]); return i >= 0 ? p.sq[l].inCampo[i] : null; });
+  const primo = rnd(p) < 0.5 ? 0 : 1, segnati = [0, 0], tirati = [0, 0], serie = [];
+  ev(p, 'rigori_inizio', primo, null, { ris: [p.gol[0], p.gol[1]] });
+  tempo(p, 90, true);
+  const deciso = () => {
+    const restano = [0, 1].map((l) => Math.max(0, CFG.RIG_SERIE - tirati[l]));
+    if (tirati[0] <= CFG.RIG_SERIE && tirati[1] <= CFG.RIG_SERIE && (tirati[0] < CFG.RIG_SERIE || tirati[1] < CFG.RIG_SERIE)) return segnati[0] > segnati[1] + restano[1] || segnati[1] > segnati[0] + restano[0];
+    return tirati[0] === tirati[1] && segnati[0] !== segnati[1];   // serie finita o oltranza: si decide a parita' di tiri
+  };
+  for (let n = 0; n < CFG.RIG_MAX * 2 && !deciso(); n++) {
+    const L = n % 2 === 0 ? primo : 1 - primo, lista = chi[L];
+    if (!lista.length) { tirati[L]++; continue; }   // nessuno puo' tirare (non dovrebbe succedere): tiro perso
+    const c = lista[tirati[L] % lista.length], por = gk[1 - L];
+    const pGol = clamp(0.76 + (voto(c, 'rigore') - (por ? voto(por, 'parata') : 30)) / 250, 0.6, 0.9);
+    const r = rnd(p), esito = r < pGol ? 'gol' : r < pGol + (1 - pGol) * 0.6 && por ? 'parata' : 'fuori';
+    tirati[L]++; if (esito === 'gol') segnati[L]++;
+    const e = ev(p, 'rigori_tiro', L, c, { esito, n: tirati[L], oltranza: tirati[L] > CFG.RIG_SERIE ? 1 : 0, rig: [segnati[0], segnati[1]] });
+    if (por) e.g2 = por.id;
+    // dove va il pallone, come per i rigori in partita: serve a chi lo disegna
+    e.da = xy(L, 94, 34); e.a = xy(L, CAMPO.L + (esito === 'fuori' ? 1.5 : 0), esito === 'gol' ? (rnd(p) < 0.5 ? 31.2 : 36.8) : esito === 'parata' ? (rnd(p) < 0.5 ? 32 : 36) : (rnd(p) < 0.5 ? 28.5 : 39.5));
+    serie.push({ l: L, g: c.id, esito });
+    tempo(p, CFG.RIG_SOSTA, true);
+  }
+  if (segnati[0] === segnati[1]) segnati[rnd(p) < 0.5 ? 0 : 1]++;   // la monetina, oltre RIG_MAX
+  p.rigori = segnati; p.serieRigori = serie;
+  ev(p, 'rigori_fine', segnati[0] > segnati[1] ? 0 : 1, null, { rig: [segnati[0], segnati[1]] });
+}
+
 function migliore(sq, gesto) {
   let best = 0, vBest = -1;
   sq.inCampo.forEach((g, i) => { if (g.rep === 'GK') return; const x = voto(g, gesto); if (x > vBest) { vBest = x; best = i; } });

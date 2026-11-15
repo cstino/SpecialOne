@@ -22,11 +22,12 @@ function bisogno(g) { return g.fatica + (g.gialli ? 0.12 : 0); }
 
 function cambiDelPilota(p, lato, intervallo) {
   const sq = p.sq[lato];
-  if (sq.cambi >= MAX_CAMBI || (!intervallo && sq.finestre >= MAX_FINESTRE)) return 0;
+  const tetto = MAX_CAMBI + (sq.cambiExtra ?? 0);
+  if (sq.cambi >= tetto || (!intervallo && sq.finestre >= MAX_FINESTRE)) return 0;
   const m = minuto(p);
   const soglia = PILOTA.MINUTI_FINESTRE[Math.min(sq.finestre, 2)] + sq.scartoPilota;
   if (p.tm < 2 || m < soglia) return 0;
-  const quanti = Math.min(sq.finestre >= 2 ? 2 : 2, MAX_CAMBI - sq.cambi);
+  const quanti = Math.min(sq.finestre >= 2 ? 2 : 2, tetto - sq.cambi);
   const candidati = sq.inCampo.filter((g) => g.rep !== 'GK' && g.fatica >= PILOTA.FATICA_MINIMA)
     .sort((a, b) => bisogno(b) - bisogno(a));
   let fatti = 0;
