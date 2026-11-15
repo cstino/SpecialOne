@@ -103,6 +103,10 @@ function traccia(reg, q1, evs) {
       // su un calcio piazzato chi riceve e' coi compagni (piazzati.js) e parte quando la palla lascia il piede
       const fermoCoiCompagni = disposti && e.t - prec.t < 0.2;
       G.push({ t0: fermoCoiCompagni ? parte : e.t - prima, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte, fg: e.fg ? 1 : 0 });
+      // Sui palloni messi in mezzo chi marca salta insieme a chi riceve: va sul punto di caduta, un passo dalla parte
+      // della sua porta. Senza, quando il cross non riusciva la palla scendeva su un attaccante solo e un istante dopo
+      // era degli avversari, senza che si vedesse chi gliel'aveva tolta.
+      if (e.m != null && PER_ARIA.has(e.tipo)) G.push({ t0: fermoCoiCompagni ? parte : e.t - prima, t1: e.t + e.dur + 0.5, id: e.m, x: a[0] + (e.l === 0 ? 1.1 : -1.1), y: a[1] + (a[1] < 34 ? 0.7 : -0.7) });
       F.push({ tipo: 'passaggio', t0: parte, t1: e.t + e.dur, da, a, l: e.l, ok: e.ok, filtrante: e.tipo === 'filtrante', come: e.tipo, fg: e.fg ? 1 : 0, g: e.g, g2: e.g2 });
       continue;
     }

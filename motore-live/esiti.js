@@ -194,7 +194,8 @@ export function crossInArea(p, c, u, v, o) {
   const t = A.inCampo[it], m = D.inCampo[im];
   const au = tra(p, 93, 99), av = tra(p, 27, 41);
   const riesce = rnd(p) < duello(voto(c, 'cross') + CFG.BONUS_CROSS + (o.piazzato ? 5 : 0) + o.casa, voto(m, 'aereo'));
-  ev(p, o.tipo ?? 'cross', L, c, { da: xy(L, u, v), a: xy(L, au, av), g2: t.id, ok: riesce ? 1 : 0, dur: 2.5 });
+  // m = chi marca: la scena lo porta sul punto di caduta insieme a chi riceve, cosi' il duello aereo si vede
+  ev(p, o.tipo ?? 'cross', L, c, { da: xy(L, u, v), a: xy(L, au, av), g2: t.id, m: m.id, ok: riesce ? 1 : 0, dur: 2.5 });
   tempo(p, 2.5);
   p.palla = inCampo(L, au, av);
   if (!riesce) return respinta(p, im, au, av);
