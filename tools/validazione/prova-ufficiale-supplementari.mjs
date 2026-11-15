@@ -17,7 +17,7 @@ for (let i = 0; i < 80 && visti < 4; i++) {
   if (!r.supplementari || r.golRegolamentari.casa !== r.golRegolamentari.ospite) er('parziale dei 90');
   if (r.golPerBlocco.length !== 8 || r.presenzePerBlocco.casa.length !== 8) er('blocchi');
   if (r.golPerBlocco.reduce((n, b) => n + b.casa, 0) !== r.golC || r.golPerBlocco.reduce((n, b) => n + b.ospite, 0) !== r.golO) er('gol per blocco');
-  if (r.rigori.golA === r.rigori.golB || r.rigori.serie.filter((x) => x.lato === 'A' && x.segnato).length !== r.rigori.golA) er('rigori');
+  if (r.rigori.golA === r.rigori.golB || r.rigori.serie.filter((x) => x.lato === 'casa' && x.segnato).length !== r.rigori.golA) er('rigori');
   if (r.presenzePerBlocco.casa[7].length < 7) er(`presenze nell'ultimo blocco: ${r.presenzePerBlocco.casa[7].length}`);
   if (c.some((x) => x.minuto > 120 || x.blocco > 8)) er('cronaca oltre il 120');
   if (visti === 1) console.log(`  esempio: ${r.golC}-${r.golO} (90': ${r.golRegolamentari.casa}-${r.golRegolamentari.ospite}), rigori ${r.rigori.golA}-${r.rigori.golB}, serie ${r.rigori.serie.length} tiri, primo ${JSON.stringify(r.rigori.serie[0])}, eventi di cronaca dopo il 90': ${c.filter((x) => x.minuto > 90).length}`);

@@ -115,11 +115,15 @@ async function avvia() {
       reg = x; via = Date.now() + 43000;
     }
     const T = reg.tempi, s = secondiReplay();
+    // l'orario della partita rivista: quello vero (con supplementari e rigori, se ci sono stati), consegnato un tempo
+    // alla volta come in diretta; le partite registrate prima non lo hanno e valgono i due tempi di sempre
+    const O = Array.isArray(reg.orario) && reg.orario.length ? reg.orario : [{ da: 0, dur: T.tempo }, { da: T.tempo + T.intervallo, dur: T.tempo }];
+    const totale = O[O.length - 1].da + O[O.length - 1].dur;
     const base = { inizio: new Date(via).toISOString(), ora: new Date().toISOString(), tempi: T };
     if (s < -T.orizzonte) return { ...base, stato: 'attesa', intro: 40, presentazione: reg.presentazione ?? null };
-    return { ...base, stato: s >= 2 * T.tempo + T.intervallo ? 'finita' : 'in_corso', versione: reg.versione, giocatori: reg.giocatori, squadre: reg.squadre,
-      lato: null, frasi: [], arbitro: null,
-      pezzi: reg.pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && z.tm * (T.tempo + T.intervallo) + z.k * T.pezzo <= s + T.orizzonte) };
+    return { ...base, stato: s >= totale ? 'finita' : 'in_corso', versione: reg.versione, giocatori: reg.giocatori, squadre: reg.squadre,
+      lato: null, frasi: [], arbitro: null, prolungabile: !!reg.prolungabile, orario: O.filter((t, i) => i < 2 || s >= O[i - 1].da + O[i - 1].dur),
+      pezzi: reg.pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && O[z.tm] && O[z.tm].da + z.k * T.pezzo <= s + T.orizzonte) };
   }
 
   // Gli ordini e la fotografia della partita passano dalla funzione partita-live, col gettone di chi guarda.

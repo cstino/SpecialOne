@@ -93,10 +93,10 @@ export function risultatoUfficiale(p) {
     presenzePerBlocco: { casa: presenze(0), ospite: presenze(1) }, infortuniInPartita, cartelliniInPartita, cambiInPartita,
     portieriDiMovimento: [], piazzatiInPartita, golMinuti,
     // come il motore di oggi: il parziale dei 90' solo se i supplementari si sono giocati, e i rigori nella forma di
-    // engine/rigori.js (A = casa, B = ospite; n = il numero della serie, una coppia di tiri)
+    // engine/rigori.js (golA = casa, golB = ospite; ogni tiro col suo lato «casa»/«ospite» e il numero della serie, cioe' della coppia di tiri)
     supplementari: !!p.gol90, golRegolamentari: p.gol90 ? { casa: p.gol90[0], ospite: p.gol90[1] } : null,
     rigori: p.rigori ? (() => { const quanti = [0, 0];
-      const serie = p.serieRigori.map((x) => ({ numero: ++quanti[x.l], lato: x.l === 0 ? 'A' : 'B', tiratoreId: x.g, tiratore: nomi.get(x.g) ?? '', segnato: x.esito === 'gol' }));
+      const serie = p.serieRigori.map((x) => ({ numero: ++quanti[x.l], lato: x.l === 0 ? 'casa' : 'ospite', tiratoreId: x.g, tiratore: nomi.get(x.g) ?? '', segnato: x.esito === 'gol' }));
       return { golA: p.rigori[0], golB: p.rigori[1], vincitore: p.rigori[0] > p.rigori[1] ? 'A' : 'B', primaSquadra: p.serieRigori[0]?.l === 1 ? 'B' : 'A', serie, sorteggio: false }; })() : null };
 }
 

@@ -4,7 +4,7 @@ import { riepilogo } from '../../../motore-live/motore.js'
 import { risultatoUfficiale, cronacaUfficiale, dopoPartita } from '../../../motore-live/ufficiale.js'
 import { pagelleLive } from '../../../motore-live/pagelle.js'
 import { jwtVerify } from 'jose'
-import { giocaConOrdini, taglia, fotografia, pezziPerTempo, FLUSSO } from '../../../campo-live/flusso.js'
+import { giocaConOrdini, taglia, fotografia, pezziPerTempo, orarioDi, FLUSSO } from '../../../campo-live/flusso.js'
 import { ARBITRO, FRASI_PROVA, carattereDi, nuovoStato, avanza as avanzaArbitro, diFrase } from '../../../campo-live/arbitro.js'
 import { REGIA } from '../../../campo-live/regia.js'
 import { MODULI } from '../../../engine/config.js'
@@ -48,37 +48,50 @@ async function utenteDalToken(req: Request): Promise<string | null> {
 
 const TEMPO = REGIA.SEC_TEMPO as number, INTERVALLO = FLUSSO.INTERVALLO as number, PEZZO = FLUSSO.PEZZO as number, ORIZZONTE = FLUSSO.ORIZZONTE as number
 const SEC_FRA_TATTICHE = 15
+// L'orario di una partita: quando comincia e quanto dura ogni tempo, in secondi veri dal calcio d'inizio. Due tempi
+// per tutte; i supplementari e la serie dei rigori solo per le eliminatorie che ci arrivano (partite_live.orario,
+// riscritto a ogni ricalcolo: un ordine dato in corsa puo' aggiungerli o toglierli).
+type Tempo = { da: number; dur: number; rigori?: number }
+const DUE_TEMPI: Tempo[] = [{ da: 0, dur: TEMPO }, { da: TEMPO + INTERVALLO, dur: TEMPO }]
 // a che punto e' la diretta, dall'orologio del server
-function adesso(inizio: string, secondi: number | null = null) {
+function adesso(inizio: string, secondi: number | null = null, orario: Tempo[] | null = null) {
   // secondi: a che punto e' chi sta rivedendo la partita (null = la diretta, con l'orologio vero)
-  const s = secondi ?? (Date.now() - Date.parse(inizio)) / 1000
+  const s = secondi ?? (Date.now() - Date.parse(inizio)) / 1000, T = orario?.length ? orario : DUE_TEMPI
   if (s < 0) return { s, dove: 'attesa', tm: 0, r: 0 }
-  if (s < TEMPO) return { s, dove: 'gioco', tm: 0, r: s }
-  if (s < TEMPO + INTERVALLO) return { s, dove: 'intervallo', tm: 0, r: TEMPO }
-  if (s < 2 * TEMPO + INTERVALLO) return { s, dove: 'gioco', tm: 1, r: s - TEMPO - INTERVALLO }
-  return { s, dove: 'fine', tm: 1, r: TEMPO }
+  for (let i = 0; i < T.length; i++) {
+    if (s < T[i].da) return { s, dove: 'intervallo', tm: i - 1, r: T[i - 1].dur }
+    if (s < T[i].da + T[i].dur) return { s, dove: 'gioco', tm: i, r: s - T[i].da }
+  }
+  return { s, dove: 'fine', tm: T.length - 1, r: T[T.length - 1].dur }
 }
 // Da quale pezzo puo' valere un ordine dato adesso: il primo che nessun telefono puo' avere gia' ricevuto
-// (si ricevono i pezzi che cominciano entro ORIZZONTE secondi). null: la partita e' finita o sta finendo.
-function primoPezzoLibero(s: number): { tm: number; k: number } | null {
-  const n = pezziPerTempo() as number
-  const k0 = Math.floor((s + ORIZZONTE) / PEZZO) + 1
-  if (k0 < n) return { tm: 0, k: Math.max(0, k0) }
-  const r2 = s - TEMPO - INTERVALLO, k1 = r2 + ORIZZONTE < 0 ? 0 : Math.floor((r2 + ORIZZONTE) / PEZZO) + 1
-  return k1 < n ? { tm: 1, k: k1 } : null
+// (si ricevono i pezzi che cominciano entro ORIZZONTE secondi). null: la partita e' finita o sta finendo, oppure si e'
+// ai rigori (li' non si danno ordini).
+function primoPezzoLibero(s: number, orario: Tempo[] | null = null): { tm: number; k: number } | null {
+  const T = orario?.length ? orario : DUE_TEMPI
+  for (let i = 0; i < T.length; i++) {
+    if (T[i].rigori) return null
+    const n = pezziPerTempo(i, T[i].dur) as number, r = s - T[i].da
+    const k = r + ORIZZONTE < 0 ? 0 : Math.floor((r + ORIZZONTE) / PEZZO) + 1
+    if (k < n) return { tm: i, k: Math.max(0, k) }
+  }
+  return null
 }
+// le opzioni con cui la partita e' stata giocata: vanno ripassate uguali a ogni ricalcolo
+// deno-lint-ignore no-explicit-any
+const opzioniDi = (pl: any, campoNeutro: boolean) => ({ campoNeutro, supplementari: !!pl.opzioni?.supplementari, scartoAndata: Number(pl.opzioni?.scartoAndata ?? 0) | 0 })
 
 type Ordine = { tm: number; k: number; lato: number; ordine: Riga; quando: number }
 // deno-lint-ignore no-explicit-any
 async function partitaDi(db: any, userId: string, fixtureId: number) {
-  const { data: pl } = await db.from('partite_live').select('fixture_id, league_id, seme, squadre, ordini, inizio, versione, arbitro').eq('fixture_id', fixtureId).maybeSingle()
+  const { data: pl } = await db.from('partite_live').select('fixture_id, league_id, seme, squadre, ordini, inizio, versione, arbitro, orario, opzioni').eq('fixture_id', fixtureId).maybeSingle()
   if (!pl || !pl.inizio) return { errore: json(404, { errore: 'Per questa partita non c’è una diretta.' }) }
   const { data: fx } = await db.from('fixtures').select('home_team_id, away_team_id, campo_neutro').eq('id', fixtureId).single()
   const { data: mie } = await db.from('teams').select('id').eq('league_id', pl.league_id).eq('user_id', userId)
   const mia = (mie ?? []).map((t: Riga) => t.id)
   if (!mia.length) return { errore: json(403, { errore: 'Non fai parte di questa lega.' }) }
   const lato = mia.includes(fx.home_team_id) ? 0 : mia.includes(fx.away_team_id) ? 1 : null
-  return { pl, lato, campoNeutro: !!fx.campo_neutro }
+  return { pl, lato, campoNeutro: !!fx.campo_neutro, opz: opzioniDi(pl, !!fx.campo_neutro), orario: (pl.orario ?? null) as Tempo[] | null }
 }
 
 // Le frasi veloci (campo-live/arbitro.js). indice = quale delle frasi dell'allenatore; senza indice si chiede solo di
@@ -89,7 +102,7 @@ async function frase(db: any, userId: string, fixtureId: number, indice: unknown
   const x = await partitaDi(db, userId, fixtureId)
   if (x.errore) return x.errore
   if (x.lato == null) return json(403, { errore: 'Questa partita non è della tua squadra.' })
-  const ora = adesso(x.pl.inizio), ms = Date.now(), lato = x.lato as number
+  const ora = adesso(x.pl.inizio, null, x.orario), ms = Date.now(), lato = x.lato as number
   if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
   const carattere = carattereDi(x.pl.seme)
   const prima = ((x.pl.arbitro as Riga[] | null)?.[lato] ?? nuovoStato(ms)) as ReturnType<typeof nuovoStato>
@@ -118,10 +131,10 @@ async function statoPartita(db: any, userId: string, fixtureId: number, rivediS:
   const x = await partitaDi(db, userId, fixtureId)
   if (x.errore) return x.errore
   // il replay vale solo a partita finita: prima si vedrebbe il futuro
-  const finita = adesso(x.pl.inizio).dove === 'fine'
-  const ora = adesso(x.pl.inizio, finita && rivediS != null && Number.isFinite(rivediS) ? rivediS : null)
+  const finita = adesso(x.pl.inizio, null, x.orario).dove === 'fine'
+  const ora = adesso(x.pl.inizio, finita && rivediS != null && Number.isFinite(rivediS) ? rivediS : null, x.orario)
   if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
-  const foto = fotografia(x.pl.squadre, x.pl.seme, x.pl.ordini, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro })
+  const foto = fotografia(x.pl.squadre, x.pl.seme, x.pl.ordini, ora.tm, ora.r, ora.dove, x.opz)
   const ultima = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
   // chi guida la mia squadra: l'ultimo ordine dato, anche se deve ancora entrare in vigore
   const mioPilota = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'pilota').pop()
@@ -145,9 +158,9 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     const x = await partitaDi(db, userId, fixtureId)
     if (x.errore) return x.errore
     if (x.lato == null) return json(403, { errore: 'Questa partita non è della tua squadra.' })
-    const ora = adesso(x.pl.inizio)
+    const ora = adesso(x.pl.inizio, null, x.orario)
     if (ora.dove === 'attesa') return json(409, { errore: 'La partita non è ancora cominciata.' })
-    const da = ora.dove === 'fine' ? null : primoPezzoLibero(ora.s)
+    const da = ora.dove === 'fine' ? null : primoPezzoLibero(ora.s, x.orario)
     if (!da) return json(409, { errore: 'Troppo tardi: la partita è finita.' })
     const fatti = x.pl.ordini as Ordine[], lato = x.lato as number
     // l'allenatore espulso non da' piu' ordini (l'unico che passa e' ridare la squadra al secondo: lo manda il server)
@@ -156,7 +169,7 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
       if (!arb.espulso) await frase(db, userId, fixtureId, null)   // scaduto adesso: si registra e la squadra torna al secondo
       return json(403, { errore: 'Sei stato espulso: la squadra la guida il secondo.' })
     }
-    const foto = fotografia(x.pl.squadre, x.pl.seme, fatti, ora.tm, ora.r, ora.dove, { campoNeutro: x.campoNeutro }), sq = foto.sq[lato]
+    const foto = fotografia(x.pl.squadre, x.pl.seme, fatti, ora.tm, ora.r, ora.dove, x.opz), sq = foto.sq[lato]
 
     if (ordine.tipo === 'tattica') {
       const ultima = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
@@ -186,12 +199,18 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     const guidaIlSecondo = ultimoPilota ? !!ultimoPilota.ordine.attivo : !!sq.pilota
     if (ordine.tipo !== 'pilota' && guidaIlSecondo) nuovi.push({ ...da, lato, ordine: { tipo: 'pilota', attivo: false }, quando })
     nuovi.push({ ...da, lato, ordine, quando })
-    const g = giocaConOrdini(x.pl.squadre, x.pl.seme, nuovi, { campoNeutro: x.campoNeutro })
+    const g = giocaConOrdini(x.pl.squadre, x.pl.seme, nuovi, x.opz)
     const pezzi = (taglia(g, da) as Riga[]).map((z) => ({ fixture_id: fixtureId, tm: z.tm, k: z.k, dati: z }))
+    // L'ordine puo' aver cambiato come finisce la partita: supplementari che spariscono o compaiono, una serie dei
+    // rigori piu' corta. I pezzi di tempi che non esistono piu' si tolgono (nessuno li ha ancora ricevuti: stanno
+    // dopo il punto da cui vale l'ordine).
+    const orarioNuovo = orarioDi(g.regie) as Tempo[], ultimoTm = orarioNuovo.length - 1
+    { const { error } = await db.from('partite_live_pezzi').delete().eq('fixture_id', fixtureId).gt('tm', Math.max(ultimoTm, da.tm)); if (error) throw error }
+    if (ultimoTm > da.tm) { const { error } = await db.from('partite_live_pezzi').delete().eq('fixture_id', fixtureId).eq('tm', ultimoTm).gte('k', pezziPerTempo(ultimoTm, orarioNuovo[ultimoTm].dur) as number); if (error) throw error }
     for (let i = 0; i < pezzi.length; i += 300) { const { error } = await db.from('partite_live_pezzi').upsert(pezzi.slice(i, i + 300)); if (error) throw error }
-    const { error } = await db.from('partite_live').update({ ordini: nuovi, riepilogo: riepilogo(g.p), versione: x.pl.versione + 1, blocco_tm: null, blocco_k: null, blocco_il: null, calcolata_il: new Date().toISOString() }).eq('fixture_id', fixtureId)
+    const { error } = await db.from('partite_live').update({ ordini: nuovi, riepilogo: riepilogo(g.p), orario: orarioNuovo, versione: x.pl.versione + 1, blocco_tm: null, blocco_k: null, blocco_il: null, calcolata_il: new Date().toISOString() }).eq('fixture_id', fixtureId)
     if (error) throw error
-    const fra = da.tm * (TEMPO + INTERVALLO) + da.k * PEZZO - (Date.now() - Date.parse(x.pl.inizio)) / 1000
+    const fra = (orarioNuovo[da.tm]?.da ?? 0) + da.k * PEZZO - (Date.now() - Date.parse(x.pl.inizio)) / 1000
     return json(200, { ok: true, vale_da: da, fra_secondi: Math.max(0, Math.round(fra * 10) / 10) })
   }
   return json(409, { errore: 'La partita si sta aggiornando: riprova fra un attimo.' })
@@ -254,11 +273,11 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
 // allenatori hanno visto. Le Map diventano elenchi di coppie, per stare in un JSON.
 // deno-lint-ignore no-explicit-any
 async function scriviUfficiale(db: any, fixtureId: number) {
-  const { data: pl } = await db.from('partite_live').select('fixture_id, seme, squadre, ordini, inizio').eq('fixture_id', fixtureId).maybeSingle()
+  const { data: pl } = await db.from('partite_live').select('fixture_id, seme, squadre, ordini, inizio, orario, opzioni').eq('fixture_id', fixtureId).maybeSingle()
   if (!pl) return json(404, { errore: 'Questa partita non ha una live.' })
-  if (adesso(pl.inizio).dove !== 'fine') return json(409, { errore: 'La partita non è ancora finita.' })
+  if (adesso(pl.inizio, null, pl.orario).dove !== 'fine') return json(409, { errore: 'La partita non è ancora finita.' })
   const { data: fx } = await db.from('fixtures').select('home_team_id, away_team_id, campo_neutro').eq('id', fixtureId).single()
-  const g = giocaConOrdini(pl.squadre, pl.seme, pl.ordini, { campoNeutro: !!fx.campo_neutro })
+  const g = giocaConOrdini(pl.squadre, pl.seme, pl.ordini, opzioniDi(pl, !!fx.campo_neutro))
   const r = risultatoUfficiale(g.p) as Riga
   const piatto = (o: Riga) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v instanceof Map ? [...v] : v]))
   const perGiocatore = r.perGiocatore as Record<string, Riga>
@@ -301,13 +320,28 @@ export default {
       const { data: lega } = await db.from('leagues').select('id, partita_live').eq('id', leagueId).single()
       if (!lega || !(lega as Riga).partita_live) return Response.json({ error: 'In questa lega la partita live non e’ accesa.' }, { status: 409 })
       const { data: stagione } = await db.from('seasons').select('id').eq('league_id', leagueId).order('id', { ascending: false }).limit(1).single()
-      const { data: tutte, error: e1 } = await db.from('fixtures').select('id, home_team_id, away_team_id, campo_neutro, stato, data_sim')
+      const { data: tutte, error: e1 } = await db.from('fixtures').select('id, home_team_id, away_team_id, campo_neutro, stato, data_sim, bracket_tie_id, mano')
         .eq('league_id', leagueId).eq('season_id', (stagione as Riga).id).eq('giornata', giornata).order('id')
       if (e1) throw e1
       const partite = (tutte ?? []).filter((p) => !body.fixture_id || p.id === Number(body.fixture_id))
       const inizioChiesto = body.inizio && !Number.isNaN(Date.parse(body.inizio)) ? new Date(body.inizio).toISOString() : null
       if (!partite?.length) return Response.json({ league_id: leagueId, giornata, partite: [] })
       const idSquadre = [...new Set(partite.flatMap((p) => [p.home_team_id, p.away_team_id]))]
+      // Supplementari e rigori: solo nelle partite di tabellone che devono dare un vincitore, cioe' il ritorno (se
+      // la somma con l'andata e' pari) e la finale in gara secca, che parte da zero. Stessa regola della simulazione
+      // ufficiale (simula-giornata): nell'andata i ruoli erano invertiti, quindi lo scarto di chi ora gioca in casa
+      // e' gol_away meno gol_home. In campionato mai.
+      // deno-lint-ignore no-explicit-any
+      const decisive: any[] = partite.filter((f: any) => f.bracket_tie_id != null && f.mano === 2)
+      const scartoAndata = new Map<number, number>()
+      if (decisive.length) {
+        const { data: andate, error: eA } = await db.from('fixtures').select('bracket_tie_id, matches(gol_home, gol_away)').in('bracket_tie_id', decisive.map((f) => f.bracket_tie_id)).eq('mano', 1)
+        if (eA) throw eA
+        const perTie = new Map<number, { gol_home: number; gol_away: number }>()
+        // deno-lint-ignore no-explicit-any
+        for (const r of (andate ?? []) as any[]) { const m = Array.isArray(r.matches) ? r.matches[0] : r.matches; if (m) perTie.set(r.bracket_tie_id, m) }
+        for (const f of decisive) { const a = perTie.get(f.bracket_tie_id as number); scartoAndata.set(f.id, a ? a.gol_away - a.gol_home : 0) }
+      }
 
       // Formazione della giornata; se una squadra non l'ha salvata vale l'ultima precedente (prima quelle fatte a mano),
       // come nella simulazione di oggi. La rosa si legge intera: serve per rimpiazzare gli indisponibili.
@@ -357,7 +391,8 @@ export default {
           // body.seme (solo prove di sistema): un seme scelto a mano, per rigiocare una partita in cui succede una certa cosa
           const versione = (versioni.get(fx.id) ?? 0) + 1, seme = Number.isInteger(body.seme) && body.fixture_id ? (body.seme as number) : semeDi(fx.id, versione)
           const inizio = performance.now()
-          const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro })
+          const opzioni = { supplementari: scartoAndata.has(fx.id), scartoAndata: scartoAndata.get(fx.id) ?? 0 }
+          const g = giocaConOrdini([casa, ospite], seme, [], { campoNeutro: !!fx.campo_neutro, ...opzioni })
           const p = g.p, r = riepilogo(p)
           for (const z of taglia(g)) pezzi.push({ fixture_id: fx.id, tm: z.tm, k: z.k, dati: z })
           // la presentazione prima del calcio d'inizio: gli undici di partenza, col posto, il numero e la foto. Il
@@ -365,7 +400,7 @@ export default {
           // deno-lint-ignore no-explicit-any
           const presentazione = { squadre: [[casa, fc], [ospite, fo]].map(([s, f]: any[]) => ({ modulo: f.modulo ?? null,
             undici: s.titolari.map((t: Riga, k: number) => ({ id: t.id, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: magliaDi.get(t.id as number) ?? null, foto: fotoDi.get(t.id as number) ?? null })) })) }
-          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [], presentazione,
+          righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [], presentazione, opzioni, orario: orarioDi(g.regie),
             inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()].map((x) => ({ ...(x as Riga), foto: fotoDi.get((x as Riga).id as number) ?? null })), calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })
         } catch (e) { esiti.push({ fixture_id: fx.id, saltata: e instanceof Error ? e.message : String(e) }) }

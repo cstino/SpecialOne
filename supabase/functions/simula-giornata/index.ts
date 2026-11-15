@@ -1756,7 +1756,10 @@ export default {
         // in posto a ogni sostituzione, quindi tirano davvero gli undici
         // rimasti in campo, come vuole il design §10.7.
         const aiRigori = decisiva && scartoAndata + result.golC - result.golO === 0
-        const rigori = aiRigori
+        // Dal vivo i rigori sono gia' stati tirati davanti agli allenatori: si registrano quelli, non se ne tirano altri.
+        const rigori = aiRigori && dalVivo && (result as { rigori?: unknown }).rigori
+          ? (result as { rigori: ReturnType<typeof calciaRigori> }).rigori
+          : aiRigori
           ? calciaRigori(
               { lato: 'casa', tiratori: tiratoriDaLineup(homeLineup), portiere: portiereDaLineup(homeLineup) },
               { lato: 'ospite', tiratori: tiratoriDaLineup(awayLineup), portiere: portiereDaLineup(awayLineup) },
