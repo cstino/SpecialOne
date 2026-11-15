@@ -413,7 +413,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
     setCrediti(r.crediti)
     if (r.bustine_gratis != null) setGratis(r.bustine_gratis)
     setScoperte(new Set()); setStrappo(false); setBusta(r.figurine)
-    const premi = r.premi.map((p) => p.album ? '📒 Album completato!' : `Pagina di ${dati.teamById.get(p.pagina ?? 0)?.nome ?? 'una squadra'} completa: +200 crediti`)
+    const premi = r.premi.map((p) => p.album ? '📒 Album completato!' : `Pagina di ${dati.teamById.get(p.pagina ?? 0)?.nome ?? 'una squadra'} completa: +200 $One`)
     if (premi.length) setAvviso(premi.join(' · '))
     void carica()
   }
@@ -477,7 +477,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
     if (error) { setErrore(error.message); return }
     const r = data as { riciclati: number; crediti_guadagnati: number; crediti?: number }
     if (r.crediti != null) setCrediti(r.crediti)
-    setAvviso(r.riciclati ? `Riciclati ${r.riciclati} doppioni: +${fmt(r.crediti_guadagnati)} crediti` : 'Nessun doppione da riciclare.')
+    setAvviso(r.riciclati ? `Riciclati ${r.riciclati} doppioni: +${fmt(r.crediti_guadagnati)} $One` : 'Nessun doppione da riciclare.')
     void carica()
   }
 
@@ -504,7 +504,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
         <small>{archivio ? `Archivio · Stagione ${mostrata}` : `Stagione ${stagione}`}</small>
         <strong>{attaccate}<span>/{base.length}</span></strong>
         <div className="alb-barra" aria-label={`Completamento ${Math.round(attaccate * 100 / Math.max(1, base.length))}%`}><i style={{ width: `${(attaccate * 100) / Math.max(1, base.length)}%` }} /></div>
-        <p>{classica ? '' : `${ultimateTot} ultimate · `}{ultraTot} ultrarare{archivio ? '' : ` · ${fmt(crediti)} crediti`}</p>
+        <p>{classica ? '' : `${ultimateTot} ultimate · `}{ultraTot} ultrarare{archivio ? '' : ` · ${fmt(crediti)} $One`}</p>
       </div>
     </div>
     {archivio && <p className="alb-archivio-nota">Album chiuso: si sfoglia e basta. Bustine e scambi valgono solo per l'album della stagione in corso. <button type="button" onClick={() => sfoglia(null)}>Torna all'album di oggi ›</button></p>}
@@ -514,11 +514,11 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
       {gratis > 0
         ? <button type="button" className="alb-compra alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}>
           <span className="alb-compra__busta" aria-hidden="true" />
-          <span><b>{compro ? 'Apro…' : 'Apri una bustina gratis'}</b><small>🎁 {gratis} {gratis === 1 ? 'bustina vinta' : 'bustine vinte'} al casinò</small></span>
+          <span><b>{compro ? 'Apro…' : 'Apri una bustina'}</b><small>🎁 {gratis} {gratis === 1 ? 'bustina' : 'bustine'} da aprire</small></span>
         </button>
         : <button type="button" className="alb-compra" disabled={compro || crediti < PREZZO} onClick={() => void compra()}>
           <span className="alb-compra__busta" aria-hidden="true" />
-          <span><b>{compro ? 'Apro…' : 'Compra una bustina'}</b><small>{PREZZO} crediti · 3 figurine</small></span>
+          <span><b>{compro ? 'Apro…' : 'Compra una bustina'}</b><small>{PREZZO} $One · 3 figurine</small></span>
         </button>}
       <button type="button" className="alb-ricicla" disabled={doppioni === 0} onClick={() => void ricicla()}>
         <b>{doppioni}</b><small>doppioni</small><em>{doppioni ? `+${fmt(valoreDoppioni)}` : 'ricicla'}</em>
@@ -686,8 +686,8 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
             : <>
               <button type="button" className="button button--secondary" onClick={() => setBusta(null)}>Chiudi</button>
               {gratis > 0
-                ? <button type="button" className="alb-compra alb-compra--piccola alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}><span><b>Un'altra</b><small>🎁 gratis ({gratis})</small></span></button>
-                : <button type="button" className="alb-compra alb-compra--piccola" disabled={compro || crediti < PREZZO} onClick={() => void compra()}><span><b>Un'altra</b><small>{PREZZO} crediti</small></span></button>}
+                ? <button type="button" className="alb-compra alb-compra--piccola alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}><span><b>Un'altra</b><small>ne hai ancora {gratis}</small></span></button>
+                : <button type="button" className="alb-compra alb-compra--piccola" disabled={compro || crediti < PREZZO} onClick={() => void compra()}><span><b>Un'altra</b><small>{PREZZO} $One</small></span></button>}
             </>}
         </div>
       </>}

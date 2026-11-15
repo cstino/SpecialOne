@@ -5,7 +5,7 @@ import { Icona as IconaTonda } from './Icona'
 import { supabase } from '../lib/supabase'
 import { EVENTO_MENU_MOBILE } from './VisitaGuidata'
 
-export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'quizzone' | 'sponsor' | 'live'
+export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'lootone' | 'shopone' | 'divise' | 'prepartita' | 'quizzone' | 'sponsor' | 'live'
 type GameNavProps = { league: League; active: GameView; onNavigate?: (view: GameView) => void }
 
 // Icone disegnate a mano: i glifi Unicode di prima (▦ ♜ ♙ ◆ ◉ ≡) venivano resi dal
@@ -37,6 +37,9 @@ const ICONE: Record<string, ReactNode> = {
   quizzone: <><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6" /><path d="M12 17h.01" /></>,
   casinone: <><rect x="4" y="4" width="16" height="16" rx="3" /><circle cx="9" cy="9" r="1.3" /><circle cx="15" cy="15" r="1.3" /><circle cx="15" cy="9" r="1.3" /><circle cx="9" cy="15" r="1.3" /></>,
   album: <><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /><path d="M9.5 7.5h5v4h-5z" /></>,
+  lootone: <><circle cx="12" cy="12" r="8.5" /><path d="M12 8.2l3.4 2.5-1.3 4H9.9l-1.3-4z" /><path d="M12 3.5v4.7M20 10l-4.6.7M17 19l-2.9-4.3M7 19l2.9-4.3M4 10l4.6.7" /></>,
+  shopone: <><path d="M3 4h2.5l2.2 11h10.3l2-8H7" /><circle cx="9.5" cy="19" r="1.4" /><circle cx="17" cy="19" r="1.4" /></>,
+  divise: <><path d="M8.5 4 4 6.5 2.5 11l3 1V20h13v-8l3-1L20 6.5 15.5 4a3.5 3.5 0 0 1-7 0z" /></>,
   extra: <><path d="m12 3 2.2 5.2L20 9l-4.3 3.8L17 18.5 12 15.6 7 18.5l1.3-5.7L4 9l5.8-.8z" /></>,
   betone: <><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2.2a2 2 0 0 0 0 3.6V16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2.2a2 2 0 0 0 0-3.6z" /><path d="M10 8v8" strokeDasharray="1.6 2.4" /><path d="m13.5 11 1.5 1.5L17.5 10" /></>,
   sponsor: <><path d="M4 9.5 12 4l8 5.5v9.5H4z" /><path d="M9 19v-5h6v5M8 10.5h8" /></>,
@@ -185,10 +188,13 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
   const eAdmin = league.admin_id === notifiche?.userId
   const [albumAttivo, setAlbumAttivo] = useState(false)
   const [quizAttivo, setQuizAttivo] = useState(false)
+  const [lootAttivo, setLootAttivo] = useState(false)
   useEffect(() => {
     if (!league.conferenze_stampa) return
     void supabase.rpc('album_attivo', { p_league_id: league.id }).then(({ data }) => setAlbumAttivo(data === true))
     void supabase.rpc('quizzone_attivo', { p_league_id: league.id }).then(({ data }) => setQuizAttivo(data === true))
+    // LootOne (Season 4): la voce compare solo dove il server lo ha acceso; se la funzione non esiste ancora, resta nascosta
+    void supabase.rpc('loot_attivo', { p_league_id: league.id }).then(({ data, error }) => setLootAttivo(!error && data === true))
   }, [league.id, league.conferenze_stampa])
   // Extra campo (prova in LegaBot): prima di Avvisi.
   // Spogliatoio sta in Gestione (richieste dei giocatori): solo nelle leghe con le novita'.
@@ -197,13 +203,19 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
         ? { ...voce, children: [...voce.children, { view: 'spogliatoio' as GameView, label: 'Spogliatoio' }] }
         : voce)
     : baseItems
+  // Divise (LootOne): in Gestione, dove la lega ha LootOne acceso.
+  const conDivise: readonly NavEntry[] = lootAttivo
+    ? conSpogliatoio.map((voce) => eGruppo(voce) && voce.group === 'gestione'
+        ? { ...voce, children: [...voce.children, { view: 'divise' as GameView, label: 'Divise' }, { view: 'prepartita' as GameView, label: 'Stadio' }] }
+        : voce)
+    : conSpogliatoio
   // Sponsor (Season 3): in Extra campo da quando la lega accende le novita' della Season 3, a stagione in corso.
   const extra: NavGroup = league.stadio_attivo && league.stato === 'stagione' && league.fase_carriera === 'normale'
     ? { ...gruppoExtra, children: [...gruppoExtra.children, { view: 'sponsor', label: 'Sponsor' }] }
     : gruppoExtra
   const conExtra: readonly NavEntry[] = league.conferenze_stampa && league.stato !== 'draft'
-    ? conSpogliatoio.flatMap((voce) => !eGruppo(voce) && voce.view === 'notifications' ? [extra, voce] : [voce])
-    : conSpogliatoio
+    ? conDivise.flatMap((voce) => !eGruppo(voce) && voce.view === 'notifications' ? [extra, voce] : [voce])
+    : conDivise
   const conAdmin: readonly NavEntry[] = eAdmin && league.fase_carriera !== 'offseason'
     ? [...conExtra, { view: 'admin', label: 'Admin' }]
     : conExtra
@@ -217,10 +229,11 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     { view: 'casinone', label: 'CasinOne' },
     ...(quizAttivo ? [{ view: 'quizzone' as GameView, label: 'QuizOne' }] : []),
   ] }
-  // Partita live (Season 4): in prova, solo dove la lega l'ha accesa (leagues.partita_live).
   const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: [
     ...(albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : []),
     // dal 15/11 la live non sta piu' qui: si apre dalla dashboard e dai Risultati (ElencoLive)
+    ...(lootAttivo ? [{ view: 'lootone' as GameView, label: 'LootOne' }] : []),
+    ...(lootAttivo ? [{ view: 'shopone' as GameView, label: 'ShopOne' }] : []),
   ] }
   const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]

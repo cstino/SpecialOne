@@ -48,7 +48,7 @@ const RAMI: readonly { id: Ramo; nome: string; descrizione: string; immagine: st
   {
     id: 'stadio',
     nome: 'Stadio',
-    descrizione: 'Più è grande, più il tuo pubblico può spingere la squadra nelle partite in casa. E ogni partita in casa porta crediti del casinò dai biglietti.',
+    descrizione: 'Più è grande, più il tuo pubblico può spingere la squadra nelle partite in casa. E ogni partita in casa porta $One del casinò dai biglietti.',
     immagine: '/stadio/stadio-0-2.webp',
   },
 ]
@@ -67,7 +67,7 @@ const ETICHETTE: Record<string, { testo: string; formato: (v: number) => string 
   riduzione_calo_residuo_pct: { testo: 'Recupero post-partita', formato: (v) => (v === 0 ? 'nessun bonus' : `+${v}% recuperato`) },
   recupero_infortuni_pct: { testo: 'Guarigione', formato: (v) => (v === 0 ? 'tempi pieni' : `${v}% a giornata di rientrare prima`) },
   bonus_casa_massimo: { testo: 'Bonus casa massimo', formato: (v) => `+${v.toFixed(1).replace('.', ',')} di overall` },
-  biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} crediti`) },
+  biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} $One`) },
 }
 
 function livelloDi(risorse: Risorse, ramo: Ramo) {

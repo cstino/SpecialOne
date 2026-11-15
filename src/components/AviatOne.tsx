@@ -262,7 +262,7 @@ export function AviatOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
     // Incasso valido al momento del tocco: se la risposta arriva a volo gia' finito, l'esito si mostra qui.
     const inc = r?.mio_incasso
     if (inc && inc.giro !== r?.giro.id) {
-      suoni.vincita(); setAvviso(`Incassata a ${fx(inc.molt)}: +${fmt(inc.vinto)} crediti!`)
+      suoni.vincita(); setAvviso(`Incassata a ${fx(inc.molt)}: +${fmt(inc.vinto)} $One!`)
       window.setTimeout(() => setAvviso(''), 5000)
     } else if (!inc && r && id === r.giro.id && r.giro.crash != null && r.giocate.find((q) => q.mia)?.incassato == null) {
       setAvviso('Troppo tardi: l\'aereo era già volato via quando hai toccato.'); window.setTimeout(() => setAvviso(''), 5000)
@@ -277,9 +277,9 @@ export function AviatOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
   const puntatoTot = stato.giocate.reduce((t, q) => t + q.puntata, 0)
   const messaggio = errore ? <span className="slot-errore">{errore}</span>
     : avviso ? avviso
-    : fase === 'puntate' ? (mia ? `Sei a bordo con ${fmt(mia.puntata)} crediti${mia.auto ? `, incasso automatico a ${fx(mia.auto)}` : ''}.` : 'Puntate aperte: sali a bordo prima del decollo!')
-      : fase === 'volo' ? (mia ? (mia.incassato != null ? `Incassato a ${fx(mia.incassato)}: +${fmt(mia.vinto)} crediti!` : 'Incassa prima che voli via!') : prenotata ? 'Puntata prenotata per il prossimo volo.' : 'Volo in corso: puoi prenotare la puntata per il prossimo.')
-        : (mia ? (mia.incassato != null ? `Volato via a ${fx(stato.giro.crash ?? 1)}. Hai incassato +${fmt(mia.vinto)} crediti.` : `Volato via a ${fx(stato.giro.crash ?? 1)}! Puntata persa.`) : `Volato via a ${fx(stato.giro.crash ?? 1)}.`)
+    : fase === 'puntate' ? (mia ? `Sei a bordo con ${fmt(mia.puntata)} $One${mia.auto ? `, incasso automatico a ${fx(mia.auto)}` : ''}.` : 'Puntate aperte: sali a bordo prima del decollo!')
+      : fase === 'volo' ? (mia ? (mia.incassato != null ? `Incassato a ${fx(mia.incassato)}: +${fmt(mia.vinto)} $One!` : 'Incassa prima che voli via!') : prenotata ? 'Puntata prenotata per il prossimo volo.' : 'Volo in corso: puoi prenotare la puntata per il prossimo.')
+        : (mia ? (mia.incassato != null ? `Volato via a ${fx(stato.giro.crash ?? 1)}. Hai incassato +${fmt(mia.vinto)} $One.` : `Volato via a ${fx(stato.giro.crash ?? 1)}! Puntata persa.`) : `Volato via a ${fx(stato.giro.crash ?? 1)}.`)
 
   let azione: ReactNode
   if (fase === 'puntate' && mia) azione = <button type="button" className="av-azione av-azione--annulla" disabled={invio} onClick={() => void ritira()}><small>A BORDO</small><b>Annulla</b></button>
@@ -294,7 +294,7 @@ export function AviatOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
 
   return <section className="av" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={crediti} /></strong></div>
       <span className="slot-ricarica av-dal-vivo"><i aria-hidden="true" />LIVE</span>
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>
@@ -338,7 +338,7 @@ export function AviatOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
     </div>
 
     <section className="av-giocate">
-      <header><h2>Puntate del volo</h2><span>{stato.giocate.length} a bordo · {fmt(puntatoTot)} crediti</span></header>
+      <header><h2>Puntate del volo</h2><span>{stato.giocate.length} a bordo · {fmt(puntatoTot)} $One</span></header>
       {stato.giocate.length === 0 ? <p className="bet-nota">Nessuno a bordo per ora.</p> : <ol>
         {stato.giocate.map((q, i) => {
           const t = dati.teamById.get(q.team_id)

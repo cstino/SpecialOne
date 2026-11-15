@@ -97,7 +97,7 @@ export function Quizzone({ leagueId, dati }: { leagueId: number; dati: Dati }) {
 
   return <section className="qz" onPointerDown={() => suoni.sblocca()}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={st.crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={st.crediti} /></strong></div>
       <span className="slot-ricarica av-dal-vivo"><i aria-hidden="true" />LIVE</span>
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>
@@ -115,8 +115,8 @@ export function Quizzone({ leagueId, dati }: { leagueId: number; dati: Dati }) {
       {fase === 'entra' && d && <div className="qz-entra">
         <small>Domanda delle {hh(d.ora)}</small>
         <Anello resto={10_000 - dt} totale={10_000} />
-        {mia ? <p className="qz-dentro">Sei dentro {mia.puntata > 0 ? <>con <b>{fmt(mia.puntata)}</b> crediti</> : <b>gratis</b>}. La domanda sta per arrivare…</p> : <>
-          <p>Gratis o con puntata, se indovini vinci sempre <b>{fmt(premio)} crediti</b>. Puntando vinci anche il doppio della puntata (se sbagli, perdi solo la puntata).</p>
+        {mia ? <p className="qz-dentro">Sei dentro {mia.puntata > 0 ? <>con <b>{fmt(mia.puntata)}</b> $One</> : <b>gratis</b>}. La domanda sta per arrivare…</p> : <>
+          <p>Gratis o con puntata, se indovini vinci sempre <b>{fmt(premio)} $One</b>. Puntando vinci anche il doppio della puntata (se sbagli, perdi solo la puntata).</p>
           <div className="qz-puntate">{PUNTATE.map((p) => <button key={p} type="button" className={`fiche-casino fiche-casino--${p >= 100 ? 100 : p === 50 ? 50 : 10}${puntata === p ? ' is-scelta' : ''}`} disabled={p > st.crediti} onClick={() => setPuntata(p)}><span>{p}</span></button>)}</div>
           <div className="qz-scelta">
             <button type="button" className="qz-tasto qz-tasto--gratis" disabled={invio} onClick={() => void entra(0)}><span>Gioca gratis</span><small>se indovini +{fmt(premio)}</small></button>
@@ -144,7 +144,7 @@ export function Quizzone({ leagueId, dati }: { leagueId: number; dati: Dati }) {
         <p className="qz-esito" role="status">
           {fase === 'domanda' ? (!mia ? <>Non sei entrato in tempo: giochi <b>gratis</b>. Scegli una risposta!</> : mia.risposta == null ? 'Scegli una risposta!' : 'Risposta data. Aspetta il risultato…')
             : fase === 'controllo' ? 'Controllo le risposte…'
-              : !mia ? 'Non hai giocato questa domanda.' : mia.corretta ? <>Esatto! <b>+{fmt(mia.vinto)}</b> crediti</> : mia.risposta == null ? 'Tempo scaduto: nessuna risposta.' : <>Sbagliato{mia.puntata > 0 ? <>: persi {fmt(mia.puntata)} crediti</> : ''}.</>}
+              : !mia ? 'Non hai giocato questa domanda.' : mia.corretta ? <>Esatto! <b>+{fmt(mia.vinto)}</b> $One</> : mia.risposta == null ? 'Tempo scaduto: nessuna risposta.' : <>Sbagliato{mia.puntata > 0 ? <>: persi {fmt(mia.puntata)} $One</> : ''}.</>}
         </p>
         {fase === 'risultato' && d.esiti && d.esiti.length > 0 && <ol className="qz-esiti">
           {d.esiti.map((e, i) => <li key={i} className={e.corretta ? 'is-giusta' : 'is-sbagliata'}>
@@ -179,7 +179,7 @@ export function Quizzone({ leagueId, dati }: { leagueId: number; dati: Dati }) {
       })()}
       {scheda === 'oggi' && ((st.vincitori ?? []).length > 0
         ? <p className="bet-nota">Vincitore di oggi: {(st.vincitori ?? []).map((w) => dati.teamById.get(w.team_id)?.nome ?? '—').join(', ')} (+{fmt((st.vincitori ?? [])[0].crediti)} crediti).</p>
-        : <p className="bet-nota">Alle 21:30 il primo della classifica di oggi vince 500 crediti.</p>)}
+        : <p className="bet-nota">Alle 21:30 il primo della classifica di oggi vince 500 $One.</p>)}
       {scheda === 'totale' && <p className="bet-nota">Risposte dall’inizio della stagione: a ogni nuova stagione si riparte da zero.</p>}
       {scheda === 'winrate' && <p className="bet-nota">Percentuale di risposte giuste in questa stagione, per chi ha giocato almeno {MIN_WIN_RATE} domande.</p>}
     </section>
@@ -203,7 +203,7 @@ export function PaginaQuizzone({ membership, onNavigate }: { membership: Members
         <div className="bet-hero__testo">
           <p className="bet-kicker">{league.nome}</p>
           <h1>Quiz<b>One</b></h1>
-          <p className="bet-sottotitolo">Il quiz di SpecialOne: una domanda ogni ora sulla stagione. Crediti a chi indovina, chi punta raddoppia la puntata e il primo della giornata vince 500 crediti.</p>
+          <p className="bet-sottotitolo">Il quiz di SpecialOne: una domanda ogni ora sulla stagione. $One a chi indovina, chi punta raddoppia la puntata e il primo della giornata vince 500 $One.</p>
         </div>
       </section>
       {dati.loading ? <section className="slot-caricamento"><p>Preparo lo studio…</p></section> : <Quizzone leagueId={league.id} dati={dati} />}

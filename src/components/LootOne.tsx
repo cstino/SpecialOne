@@ -1,0 +1,299 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { useSeasonData } from '../lib/useSeasonData'
+import type { League, Membership } from '../types'
+import { GameNav, type GameView } from './GameNav'
+import { LoadingLogo } from './LoadingLogo'
+import { CimelioDisegno, type Cimelio } from './CimelioDisegno'
+import { media } from '../lib/media'
+
+// LootOne (Season 4, docs/decisioni-lootone.md): i PallOni da aprire e la collezione degli oggetti. Si comprano nello ShopOne (ShopOne.tsx).
+// L'estrazione del premio avviene nel database (loot_apri): qui si mostra solo l'animazione del risultato.
+// Pallone e apertura sono filmati gia' ricolorati per rarita' (public/lootone, da tools/divise e colora-pallone.py):
+// attesa-<pallone>.mp4 mentre aspetta, apre-<pallone>-<premio>.mp4 quando si apre.
+
+type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
+type Oggetto = { id: string; tipo: 'stadio' | 'canzone' | 'frase' | 'fantasia' | 'sponsor'; rarita: Rarita; nome: string; dati: Record<string, unknown>; mio?: boolean; quantita?: number; serie?: number }
+type Pallone = { id: number; rarita: Rarita; origine: string; creato_il: string }
+type Stato = {
+  attivo: boolean; dollarone: number; livello_stadio: number
+  regole: { livello_stadio: Record<Rarita, number> }
+  palloni: Pallone[]; oggetti: Oggetto[]; equip: { stadio: string | null; canzone: string | null } | null
+  cimeli?: Cimelio[]; doppioni?: Partial<Record<Rarita, number>>
+  coppe?: Array<{ tipo: 'titolo' | 'regular'; stagione: number; conferenza: string | null }>
+}
+type Premio = { tipo: 'monete' | 'bustine' | 'oggetto' | 'cimelio' | 'doppione'; fascia: Rarita; monete?: number; bustine?: number; oggetto?: Oggetto; cimelio?: Cimelio; doppione?: boolean; dollarone?: number }
+
+const ORDINE: Rarita[] = ['comune', 'rara', 'ultimate', 'special']
+const NUMERO: Record<Rarita, number> = { comune: 1, rara: 2, ultimate: 3, special: 4 }
+const NOME: Record<Rarita, string> = { comune: 'Comune', rara: 'Raro', ultimate: 'Ultimate', special: 'Special' }
+const NOME_F: Record<Rarita, string> = { comune: 'Comune', rara: 'Rara', ultimate: 'Ultimate', special: 'Special' }
+const COLORE: Record<Rarita, string> = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' }
+const TIPO: Record<Oggetto['tipo'], string> = { stadio: 'Stadio', canzone: 'Canzone del gol', frase: 'Frase', fantasia: 'Fantasia per la divisa', sponsor: 'Sponsor' }
+const TIPI: Oggetto['tipo'][] = ['stadio', 'fantasia', 'sponsor', 'canzone', 'frase']
+const ORIGINE: Record<string, string> = { partita: 'vinto in partita', shop: 'comprato', sponsor: 'dallo sponsor', traguardo: 'da un traguardo', regalo: 'regalo', doppioni: 'dai doppioni bruciati' }
+const CIMELIO: Record<Cimelio['tipo'], string> = { gagliardetto: 'Gagliardetto', spilla: 'Spilla', sciarpa: 'Sciarpa', biglietto: 'Biglietto della partita' }
+// Le coppe non escono dai PallOni: le ha solo chi le vince. Oro il titolo, argento la regular season. I Draft Playoff
+// non danno un trofeo (deciso il 14/11).
+const COPPA: Record<'titolo' | 'regular', { nome: string; colore: string }> = {
+  titolo: { nome: 'Campione', colore: '#ffcf5a' }, regular: { nome: 'Regular season', colore: '#d9dbe3' },
+}
+const CONFERENZA: Record<string, string> = { est: 'Eastern Conference', ovest: 'Western Conference' }
+const PER_PALLONE = 5   // doppioni della stessa rarita' da bruciare per un PallOne
+// il punto delle migliaia sempre, anche a quattro cifre: 4.750 accanto a 24.276
+const fmt = (n: number) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+
+// l'immagine della card del premio: mucchi di monete sempre piu' grandi, una o tre bustine, l'immagine dell'oggetto
+function immaginePremio(p: Premio): string | null {
+  if (p.tipo === 'monete' || p.tipo === 'doppione') {
+    const m = p.monete ?? 0
+    return media(`/lootone/premio-m${m >= 800 ? 4 : m >= 300 ? 3 : m >= 100 ? 2 : 1}.jpg`)
+  }
+  if (p.tipo === 'bustine') return media(`/lootone/premio-b${(p.bustine ?? 1) > 1 ? 3 : 1}.jpg`)
+  const img0 = p.oggetto?.dati?.img
+  const img = typeof img0 === 'string' ? media(img0) : img0
+  return typeof img === 'string' ? img : null
+}
+
+export function PaginaLootOne({ membership, onNavigate }: { membership: Membership; onNavigate: (view: GameView) => void }) {
+  const league = membership.league as League
+  const dati = useSeasonData(membership)
+  const [stato, setStato] = useState<Stato | null>(null)
+  const [errore, setErrore] = useState<string | null>(null)
+  const [scheda, setScheda] = useState<'palloni' | 'collezione'>('palloni')
+  const [fase, setFase] = useState<'attesa' | 'gira' | 'premio'>('attesa')
+  const [premio, setPremio] = useState<Premio | null>(null)
+  const [aperto, setAperto] = useState<Rarita>('comune')   // il pallone che si sta aprendo (resta a schermo finche' non si chiude la card)
+  const [occupato, setOccupato] = useState(false)
+  const [scelta, setScelta] = useState<Rarita | null>(null)   // la rarita' del PallOne che l'allenatore ha scelto di aprire
+  const [avviso, setAvviso] = useState<string | null>(null)
+  const attesaRef = useRef<HTMLVideoElement>(null), apreRef = useRef<HTMLVideoElement>(null)
+  const suono = useRef<HTMLAudioElement | null>(null)
+
+  const carica = useCallback(async () => {
+    const { data, error } = await supabase.rpc('loot_stato', { p_league_id: league.id })
+    if (error) { setErrore(error.message); return }
+    setErrore(null); setStato(data as Stato)
+  }, [league.id])
+  useEffect(() => { void carica() }, [carica])
+  // Anteprima delle canzoni del gol: una alla volta, la seconda ferma la prima.
+  const anteprima = useRef<HTMLAudioElement | null>(null)
+  const [inAscolto, setInAscolto] = useState<string | null>(null)
+  const ascolta = (id: string, file: string) => {
+    anteprima.current?.pause()
+    if (inAscolto === id) { setInAscolto(null); return }
+    const a = new Audio(media(`/lootone/esultanze/${file}.m4a`))
+    a.onended = () => setInAscolto((x) => (x === id ? null : x))
+    anteprima.current = a; setInAscolto(id); void a.play().catch(() => setInAscolto(null))
+  }
+  useEffect(() => () => { anteprima.current?.pause() }, [])
+  useEffect(() => { suono.current = new Audio(media('/lootone/suono.mp4')); suono.current.preload = 'auto'; return () => { suono.current?.pause() } }, [])
+
+  // Il pallone in scena: quello della rarita' scelta dall'allenatore, se ne ha ancora; altrimenti il piu' raro.
+  const ordinati = stato?.palloni.length ? [...stato.palloni].sort((a, b) => NUMERO[b.rarita] - NUMERO[a.rarita] || a.id - b.id) : []
+  const prossimo = ordinati.find((p) => p.rarita === scelta) ?? ordinati[0] ?? null
+  const inScena = fase === 'attesa' ? prossimo?.rarita ?? null : aperto
+
+  async function apri() {
+    if (!prossimo || occupato || fase !== 'attesa') return
+    setOccupato(true); setAvviso(null)
+    const { data, error } = await supabase.rpc('loot_apri', { p_pallone_id: prossimo.id })
+    if (error) { setAvviso(error.message); setOccupato(false); return }
+    const p = data as Premio
+    setAperto(prossimo.rarita); setPremio(p); setFase('gira')
+    const v = apreRef.current
+    let finito = false
+    const chiudi = () => { if (finito) return; finito = true; if (v) { v.pause(); v.onended = null } setFase('premio'); setOccupato(false) }
+    if (!v) { chiudi(); return }
+    v.classList.remove('pronto')
+    v.src = media(`/lootone/apre-${NUMERO[prossimo.rarita]}-${NUMERO[p.fascia]}.mp4`)
+    v.currentTime = 0; v.onended = chiudi
+    // il filmato dell'apertura compare solo quando ha il primo fotogramma: fino ad allora resta il pallone in attesa
+    const pronto = () => { if (finito || v.classList.contains('pronto')) return; v.classList.add('pronto'); window.setTimeout(() => { if (!finito) attesaRef.current?.pause() }, 220) }
+    const conFotogramma = v as HTMLVideoElement & { requestVideoFrameCallback?: (f: () => void) => void }
+    if (conFotogramma.requestVideoFrameCallback) conFotogramma.requestVideoFrameCallback(pronto); else v.addEventListener('timeupdate', pronto, { once: true })
+    v.addEventListener('playing', () => window.setTimeout(pronto, 120), { once: true })
+    v.play().catch(chiudi)
+    window.setTimeout(chiudi, 9000)   // rete di sicurezza: se il filmato non finisce, il premio si vede lo stesso
+    if (suono.current) { suono.current.currentTime = 0; void suono.current.play().catch(() => {}) }
+  }
+
+  async function chiudiPremio() {
+    setFase('attesa'); setPremio(null)
+    apreRef.current?.classList.remove('pronto')
+    await carica()
+    void attesaRef.current?.play().catch(() => {})
+  }
+
+  // Cinque doppioni della stessa rarita' (oggetti e cimeli insieme) diventano un PallOne di quella rarita'.
+  async function brucia(rarita: Rarita) {
+    if (occupato) return
+    setOccupato(true); setAvviso(null)
+    const { error } = await supabase.rpc('loot_brucia', { p_league_id: league.id, p_rarita: rarita })
+    setOccupato(false)
+    if (error) { setAvviso(error.message); return }
+    await carica(); setScheda('palloni')
+  }
+
+  async function equipaggia(o: Oggetto, togli: boolean) {
+    if (occupato || (o.tipo !== 'stadio' && o.tipo !== 'canzone')) return
+    setOccupato(true); setAvviso(null)
+    const { error } = await supabase.rpc('loot_equipaggia', { p_league_id: league.id, p_tipo: o.tipo, p_oggetto_id: togli ? null : o.id })
+    setOccupato(false)
+    if (error) { setAvviso(error.message); return }
+    await carica()
+  }
+
+  const corpo = () => {
+    if (errore) return <section className="season-state"><h2>LootOne non risponde</h2><p>{errore}</p></section>
+    if (!stato || dati.loading) return <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Apro LootOne…</h2></section>
+    if (!stato.attivo) return <section className="season-state"><h2>LootOne non è ancora aperto in questa lega</h2></section>
+    const conta = (r: Rarita) => stato.palloni.filter((x) => x.rarita === r).length
+    return <>
+      <div className="loot-testa">
+        <div className="loot-schede loot-menu" role="tablist" aria-label="LootOne">
+          {([['palloni', 'PallOni', stato.palloni.length], ['collezione', 'Collezione', 0]] as const).map(([k, nome, n]) =>
+            <button key={k} type="button" role="tab" aria-selected={scheda === k} onClick={() => { if (fase === 'attesa') { setScheda(k); setAvviso(null) } }}>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{k === 'palloni'
+                ? <><circle cx="12" cy="12" r="8.5" /><path d="M12 8.2l3.4 2.5-1.3 4H9.900l-1.300-4z" /><path d="M12 3.500v4.700M20 10l-4.600.700M17 19l-2.900-4.300M7 19l2.900-4.300M4 10l4.600.700" /></>
+                : <><rect x="4" y="4" width="7" height="7" rx="1.500" /><rect x="13" y="4" width="7" height="7" rx="1.500" /><rect x="4" y="13" width="7" height="7" rx="1.500" /><rect x="13" y="13" width="7" height="7" rx="1.500" /></>}</svg>
+              <span>{nome}{n > 0 && <em>{n}</em>}</span>
+            </button>)}
+        </div>
+        <button type="button" className="loot-borsa" onClick={() => onNavigate('shopone')} aria-label={`Hai ${fmt(stato.dollarone)} $One. Vai allo ShopOne`}>
+          <b>{fmt(stato.dollarone)} <i>$One</i></b><small>ShopOne ›</small>
+        </button>
+      </div>
+      {avviso && <p className="loot-avviso" role="alert">{avviso}</p>}
+
+      {scheda === 'palloni' && <section className="loot-sezione">
+        {inScena ? <div className={`loot-palco ${fase === 'gira' ? 'is-gira' : fase === 'premio' ? `is-premio r${premio ? NUMERO[premio.fascia] : 1}` : ''}`} style={{ '--col': COLORE[premio?.fascia ?? inScena] } as React.CSSProperties}>
+          <video ref={attesaRef} className="loot-attesa" key={inScena} src={media(`/lootone/attesa-${NUMERO[inScena]}.mp4`)} poster={media(`/lootone/fermo-${NUMERO[inScena]}.jpg`)} muted playsInline loop autoPlay preload="auto" />
+          <video ref={apreRef} className="attivo" muted playsInline preload="auto" />
+          <div className="loot-sfondo" /><div className="loot-raggi a" /><div className="loot-raggi b" />
+          {fase === 'premio' && premio && <Scintille quante={[0, 0, 7, 20, 38][NUMERO[premio.fascia]]} forte={premio.fascia === 'special'} />}
+          {premio && <div className="loot-card">
+            {premio.cimelio ? <div className="loot-card__cimelio"><CimelioDisegno cimelio={premio.cimelio} teams={dati.teams} crestUrls={dati.crestUrlByTeamId} /></div>
+              : immaginePremio(premio) ? <img src={immaginePremio(premio) as string} alt="" className={premio.oggetto?.tipo === 'sponsor' ? 'is-logo' : ''} /> : <div className="moneta">{premio.oggetto ? TIPO[premio.oggetto.tipo].slice(0, 1) : '$'}</div>}
+            <div className="testo">
+              <div className="rar">{premio.tipo === 'oggetto' || premio.tipo === 'doppione' ? NOME_F[premio.fascia] : NOME[premio.fascia]}{premio.doppione ? ' · doppione' : ''}</div>
+              <div className="nome">{premio.tipo === 'monete' ? `${fmt(premio.monete ?? 0)} $One`
+                : premio.tipo === 'bustine' ? ((premio.bustine ?? 1) > 1 ? `${premio.bustine} bustine di figurine` : 'Una bustina di figurine')
+                : premio.cimelio?.nome ?? premio.oggetto?.nome ?? 'Oggetto'}</div>
+              <div className="tipo">{premio.tipo === 'monete' ? 'Monete' : premio.tipo === 'bustine' ? 'AlbumOne'
+                : premio.tipo === 'doppione' ? `Ce l’avevi già: diventa ${fmt(premio.monete ?? 0)} $One`
+                : premio.doppione ? `Ce l’avevi già: ora ne hai ${premio.cimelio?.quantita ?? premio.oggetto?.quantita ?? 2}. Cinque doppioni fanno un PallOne.`
+                : premio.cimelio ? `${CIMELIO[premio.cimelio.tipo]} per la bacheca` : premio.oggetto ? TIPO[premio.oggetto.tipo] : ''}</div>
+            </div>
+          </div>}
+          <div className="loot-lampo" />
+          <div className="loot-tocca">Tocca per aprire</div>
+          <button type="button" className="loot-apri" aria-label={`Apri il PallOne ${NOME[inScena]}`} onClick={() => void apri()} disabled={occupato} />
+          <button type="button" className="loot-ancora" onClick={() => void chiudiPremio()}>{stato.palloni.length > 1 ? 'Apri il prossimo' : 'Chiudi'}</button>
+        </div>
+          : <div className="loot-vuoto"><h2>Nessun PallOne da aprire</h2><p>Ne vinci uno Raro a ogni vittoria e uno Comune a ogni pareggio. Altri li trovi nello ShopOne.</p>
+            <button type="button" onClick={() => onNavigate('shopone')}>Vai allo ShopOne</button></div>}
+        {/* i PallOni da aprire, per rarita': si tocca quello che si vuole portare in scena */}
+        {stato.palloni.length > 0 && <div className="loot-scelta" role="group" aria-label="Scegli quale PallOne aprire">
+          {ORDINE.map((r) => {
+            const n = conta(r), inScenaOra = prossimo?.rarita === r
+            return <button key={r} type="button" className={inScenaOra ? 'is-scelto' : ''} style={{ '--col': COLORE[r] } as React.CSSProperties}
+              aria-pressed={inScenaOra} disabled={n === 0 || fase !== 'attesa'} onClick={() => setScelta(r)}>
+              <img src={media(`/lootone/fermo-${NUMERO[r]}.jpg`)} alt="" />
+              <span>{NOME[r]}</span><b>{n}</b>
+            </button>
+          })}
+        </div>}
+        {prossimo && fase === 'attesa' && <p className="loot-nota">PallOne {NOME[prossimo.rarita]}, {ORIGINE[prossimo.origine] ?? prossimo.origine}.{stato.palloni.length > 1 ? ' Tocca qui sopra quello che vuoi aprire.' : ''}</p>}
+      </section>}
+
+      {scheda === 'collezione' && <section className="loot-sezione">
+        <div className="loot-gruppo">
+          <h2>Doppioni <small>{PER_PALLONE} della stessa rarità fanno un PallOne</small></h2>
+          <div className="loot-doppioni">{ORDINE.map((r) => {
+            const n = stato.doppioni?.[r] ?? 0
+            return <article key={r} style={{ '--col': COLORE[r] } as React.CSSProperties}>
+              <div><b>{n}</b><small>{NOME[r]}</small></div>
+              <button type="button" onClick={() => void brucia(r)} disabled={occupato || n < PER_PALLONE}>{n < PER_PALLONE ? `Ne servono ${PER_PALLONE}` : `Brucia ${PER_PALLONE}`}</button>
+            </article>
+          })}</div>
+        </div>
+        {(stato.coppe ?? []).length > 0 && <div className="loot-gruppo">
+          <h2>Coppe <small>{(stato.coppe ?? []).length} vinte sul campo</small></h2>
+          <div className="loot-oggetti">{(stato.coppe ?? []).map((c, i) =>
+            <article key={i} className="loot-oggetto" style={{ '--col': COPPA[c.tipo].colore } as React.CSSProperties}>
+              <div className="loot-oggetto__cimelio"><Coppa colore={COPPA[c.tipo].colore} /></div>
+              <div><b>{COPPA[c.tipo].nome}</b><small>Season {c.stagione}{c.conferenza ? ` · ${CONFERENZA[c.conferenza] ?? c.conferenza}` : ''}</small></div>
+            </article>)}</div>
+        </div>}
+        <div className="loot-gruppo">
+          <h2>Bacheca <small>{(stato.cimeli ?? []).length} cimeli</small></h2>
+          {(stato.cimeli ?? []).length === 0 ? <p className="loot-nota">Gagliardetti, spille e biglietti delle partite della lega: escono dai PallOni.</p>
+            : <div className="loot-oggetti">{(stato.cimeli ?? []).map((c, i) =>
+              <article key={i} className="loot-oggetto" style={{ '--col': COLORE[c.rarita] } as React.CSSProperties}>
+                <div className="loot-oggetto__cimelio"><CimelioDisegno cimelio={c} teams={dati.teams} crestUrls={dati.crestUrlByTeamId} /></div>
+                <div><b>{c.tipo === 'biglietto' ? c.nome : c.squadra ?? c.nome}</b>
+                  <small>{CIMELIO[c.tipo]}{c.tipo === 'biglietto' && c.giornata ? ` · ${c.playoff ? 'playoff' : `giornata ${c.giornata}`}, Season ${c.stagione}` : ''} · {NOME[c.rarita]}{c.quantita > 1 ? ` · ne hai ${c.quantita}` : ''}</small></div>
+              </article>)}</div>}
+        </div>
+        {/* Quello che non si possiede resta nascosto: si scopre aprendo i PallOni. Si vede solo quanti ne mancano. */}
+        {TIPI.filter((t) => stato.oggetti.some((o) => o.tipo === t)).map((t) => {
+          const tutti = stato.oggetti.filter((o) => o.tipo === t)
+          const lista = tutti.filter((o) => o.mio)
+          return <div key={t} className="loot-gruppo">
+            <h2>{TIPO[t]} <small>{lista.length} su {tutti.length}</small></h2>
+            {lista.length === 0 && <p className="loot-nota">Ancora nessuno: si trovano nei PallOni.</p>}
+            <div className="loot-oggetti">{lista.map((o) => {
+              const equip = (t === 'stadio' && stato.equip?.stadio === o.id) || (t === 'canzone' && stato.equip?.canzone === o.id)
+              const serve = t === 'stadio' ? stato.regole.livello_stadio[o.rarita] : 0
+              const img = typeof o.dati?.img === 'string' ? media(o.dati.img) : null
+              return <article key={o.id} className={`loot-oggetto ${o.mio ? '' : 'is-chiuso'} ${equip ? 'is-equip' : ''}`.trim()} style={{ '--col': COLORE[o.rarita] } as React.CSSProperties}>
+                {img ? <img src={img} alt="" loading="lazy" className={t === 'sponsor' ? 'is-logo' : ''} /> : <div className="loot-oggetto__segno">{o.nome.slice(0, 1)}</div>}
+                <div><b>{o.nome}</b><small>{NOME_F[o.rarita]}{!o.mio ? ' · nei PallOni' : (o.quantita ?? 1) > 1 ? ` · ne hai ${o.quantita}` : ''}</small></div>
+                {t === 'canzone' && typeof o.dati?.file === 'string' && <button type="button" className="loot-oggetto__ascolta" onClick={() => ascolta(o.id, o.dati!.file as string)}>{inAscolto === o.id ? 'Ferma' : 'Ascolta'}</button>}
+                {o.mio && (t === 'stadio' || t === 'canzone') && (equip
+                  ? <button type="button" onClick={() => void equipaggia(o, true)} disabled={occupato}>In uso · togli</button>
+                  : stato.livello_stadio >= serve
+                    ? <button type="button" onClick={() => void equipaggia(o, false)} disabled={occupato}>Usa</button>
+                    : <small className="loot-oggetto__blocco">Serve lo Stadio al livello {serve}</small>)}
+              </article>
+            })}</div>
+          </div>
+        })}
+        {stato.oggetti.length === 0 && <div className="loot-vuoto"><h2>La collezione è vuota</h2><p>Gli oggetti arriveranno con i primi PallOni.</p></div>}
+      </section>}
+    </>
+  }
+
+  return <main className="app-shell season-shell bet-shell">
+    <GameNav league={league} active="lootone" onNavigate={onNavigate} />
+    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>LootOne</span></header>
+    <div className="season-page season-page--narrow bet-page loot-pagina">
+      <section className="bet-hero"><div className="bet-hero__testo">
+        <p className="bet-kicker">{league.nome}</p>
+        <h1>Loot<b>One</b></h1>
+        <p className="bet-sottotitolo">Apri i PallOni che vinci in partita: stadi, fantasie, sponsor, canzoni del gol, bustine e DollarOne.</p>
+      </div></section>
+      {corpo()}
+    </div>
+  </main>
+}
+
+// La coppa della bacheca: un disegno semplice, nel colore del metallo.
+function Coppa({ colore }: { colore: string }) {
+  return <svg viewBox="0 0 120 120" className="loot-coppa" aria-hidden="true">
+    <path d="M38 22h44v26a22 22 0 0 1-44 0z" fill={colore} />
+    <path d="M38 28H24v8a16 16 0 0 0 16 16M82 28h14v8a16 16 0 0 1-16 16" fill="none" stroke={colore} strokeWidth="6" strokeLinecap="round" />
+    <path d="M54 68h12v14H54z" fill={colore} /><path d="M40 82h40l4 12H36z" fill={colore} />
+    <path d="M46 28v20a14 14 0 0 0 6 11" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
+  </svg>
+}
+
+// Le scintille che salgono dietro la card: nessuna nel Comune, poche nel Raro, tante in Ultimate e Special.
+function Scintille({ quante, forte }: { quante: number; forte: boolean }) {
+  const [punti] = useState(() => Array.from({ length: quante }, () => ({
+    left: `${(Math.random() * 100).toFixed(1)}%`, d: `${(2 + Math.random() * (forte ? 5 : 3.5)).toFixed(1)}px`, t: `${(3.5 + Math.random() * 4.5).toFixed(2)}s`,
+    r: `${(-Math.random() * 8).toFixed(2)}s`, x: `${(Math.random() * 60 - 30).toFixed(0)}px`,
+  })))
+  return <div className="loot-scintille" aria-hidden="true">{punti.map((p, i) => <i key={i} style={{ left: p.left, '--d': p.d, '--t': p.t, '--r': p.r, '--x': p.x } as React.CSSProperties} />)}</div>
+}

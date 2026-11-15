@@ -16,7 +16,7 @@ export function PaginaAlbum({ membership, onNavigate }: { membership: Membership
         <div className="bet-hero__testo">
           <p className="bet-kicker">{league.nome}</p>
           <h1>Al<b>bum</b></h1>
-          <p className="bet-sottotitolo">Compra le bustine con i crediti vinti a BetOne e completa l'album della stagione: stemmi, giocatori e figurine ultrarare.</p>
+          <p className="bet-sottotitolo">Compra le bustine con i $One vinti a BetOne e completa l'album della stagione: stemmi, giocatori e figurine ultrarare.</p>
         </div>
       </section>
       {dati.loading ? <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Apro l'album…</h2></section>
