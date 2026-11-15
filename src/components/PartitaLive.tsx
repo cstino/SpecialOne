@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
@@ -10,7 +10,7 @@ import { stemmaPresetDaValore } from '../lib/teamCrests'
 // campo e i suoi stili non si mescolano con quelli dell'app.
 
 // onCronaca e onStatistiche aprono la cronaca veloce e il dettaglio della partita ufficiale (quelli di sempre)
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; onCronaca: (matchId: number) => void; onStatistiche: (matchId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; onCronaca: (matchId: number) => void; onStatistiche: (matchId: number) => void; visti: Set<number>; onVista: (matchId: number) => void }
 type Voce = { fixture_id: number; giornata: number; casa: number; ospite: number; inizio: string; stato: 'attesa' | 'in_corso' | 'finita'; gol: [number, number] | null }
 
 const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
@@ -22,6 +22,10 @@ type PropsElenco = {
   dati: Pick<ReturnType<typeof useSeasonData>, 'teamById' | 'crestUrlByTeamId'>
   onCronaca: (matchId: number) => void
   onStatistiche: (matchId: number) => void
+  // le partite che l'allenatore ha gia' visto (live, replay o cronaca) e come segnarne una: finche' la propria
+  // partita finita non e' fra queste, la scheda non ne mostra il risultato
+  visti: Set<number>
+  onVista: (matchId: number) => void
   // solo la partita della propria squadra (dashboard)
   soloMia?: boolean
   // cosa mostrare se non c'e' niente (senza, l'elenco vuoto non occupa spazio)
@@ -32,7 +36,7 @@ type PropsElenco = {
   onPresenti?: (n: number) => void
 }
 
-export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia = false, raccolto = false, vuoto = null, onPresenti }: PropsElenco) {
+export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti }: PropsElenco) {
   const [tutte, setTutte] = useState(false)
   const league = membership.league as League
   const [voci, setVoci] = useState<Voce[] | null>(null)
@@ -62,6 +66,25 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia
   }, [league.id, aperta])
 
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
+  // La propria partita guardata fino in fondo si segna vista quando esiste la partita ufficiale (arriva poco dopo
+  // il fischio finale). Una live dura 5 minuti e 40; il replay ha davanti anche l'intro.
+  const DURATA_MS = 340_000, INTRO_MS = 43_000
+  const [guardate, setGuardate] = useState<Set<number>>(new Set())
+  const apertaDa = useRef(0)
+  const apri = (v: Voce, comeReplay: boolean) => { apertaDa.current = Date.now(); setRivedi(comeReplay); setAperta(v.fixture_id) }
+  const esci = () => {
+    const v = voci?.find((x) => x.fixture_id === aperta)
+    if (v && mia(v)) {
+      const finoInFondo = rivedi ? Date.now() - apertaDa.current >= DURATA_MS + INTRO_MS : Date.now() >= new Date(v.inizio).getTime() + DURATA_MS
+      if (finoInFondo) setGuardate((g) => new Set(g).add(v.fixture_id))
+    }
+    setAperta(null)
+  }
+  useEffect(() => {
+    for (const f of guardate) { const m = partite.get(f); if (m != null && !visti.has(m)) onVista(m) }
+  }, [guardate, partite, visti, onVista])
+  // il risultato della propria partita finita resta coperto finche' non la si e' vista
+  const coperta = (v: Voce) => v.stato === 'finita' && mia(v) && !guardate.has(v.fixture_id) && !(partite.has(v.fixture_id) && visti.has(partite.get(v.fixture_id)!))
   // nella dashboard una sola scheda: la partita in corso, altrimenti quella che sta per cominciare, altrimenti l'ultima finita
   const peso = (v: Voce) => (v.stato === 'in_corso' ? 0 : v.stato === 'attesa' ? 1 : 2)
   const ordinate = !voci ? null : soloMia
@@ -91,7 +114,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia
 
   return <>
     {aperta != null && <div className="live-cornice">
-      <button type="button" className="live-cornice__esci" onClick={() => setAperta(null)}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
+      <button type="button" className="live-cornice__esci" onClick={esci}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
       <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}${new URLSearchParams(window.location.search).get('provavar') === '1' ? '&provavar=1' : ''}`} allow="autoplay" />
     </div>}
     {errore && !soloMia && <p className="form-error">{errore}</p>}
@@ -105,17 +128,17 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia
         </div>
         <div className="lv-sfida">
           {squadra(v.casa)}
-          <div className="lv-ris">{v.gol ? <><b>{v.gol[0]}</b><span aria-hidden="true">–</span><b>{v.gol[1]}</b></> : <small>{ora(v.inizio)}</small>}</div>
+          <div className="lv-ris">{coperta(v) ? <><b>?</b><span aria-hidden="true">–</span><b>?</b></> : v.gol ? <><b>{v.gol[0]}</b><span aria-hidden="true">–</span><b>{v.gol[1]}</b></> : <small>{ora(v.inizio)}</small>}</div>
           {squadra(v.ospite)}
         </div>
         {v.stato !== 'finita'
-          ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(false); setAperta(v.fixture_id) }}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
+          ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => apri(v, false)}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
           : <>
             {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
-            <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(true); setAperta(v.fixture_id) }}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
+            <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => apri(v, true)}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
             <div className="lv-due">
               <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}>{IC.lampo}<span>Cronaca veloce{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
-              <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
+              <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id) || coperta(v)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) ? <small>Tra qualche minuto</small> : coperta(v) && <small>Dopo aver visto la partita</small>}</span></button>
             </div>
           </>}
       </li>)}
@@ -126,7 +149,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia
 
 // La pagina dedicata resta raggiungibile (collegamenti vecchi), ma non e' piu' nel menu: la live si apre dalla
 // dashboard e dai Risultati (richiesta del committente, 15/11).
-export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatistiche }: Props) {
+export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatistiche, visti, onVista }: Props) {
   const league = membership.league as League
   const dati = useSeasonData(membership)
   return <main className="app-shell season-shell">
@@ -136,7 +159,7 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
       <span>Partita live</span>
     </header>
     <div className="season-page season-page--narrow live-pagina">
-      <ElencoLive membership={membership} dati={dati} onCronaca={onCronaca} onStatistiche={onStatistiche}
+      <ElencoLive membership={membership} dati={dati} onCronaca={onCronaca} onStatistiche={onStatistiche} visti={visti} onVista={onVista}
         vuoto={<p className="live-pagina__vuoto">Nessuna partita in diretta nelle ultime 24 ore. Le prossime compaiono qui poco prima del calcio d’inizio.</p>} />
     </div>
   </main>

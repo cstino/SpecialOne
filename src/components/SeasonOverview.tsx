@@ -15,12 +15,12 @@ import { DraftLive } from './DraftLive'
 import { ElencoLive } from './PartitaLive'
 import { VettaConferenze } from './VettaConferenze'
 
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onPartitaVista: (matchId: number) => void; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
 
 const ACCENT_FASE: Record<FaseSquadra, string> = { regular: '#2fd07e', title: '#4d7bff', draft: '#f2954a' }
 const LABEL_FASE: Record<FaseSquadra, string> = { regular: 'Stagione regolare', title: 'Title Playoff', draft: 'Draft Playoff' }
 
-export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam }: Props) {
+export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam, onPartitaVista }: Props) {
   const league = membership.league as League
   const data = useSeasonData(membership)
   const adesso = useOraCorrente()
@@ -123,7 +123,7 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
             della scheda «Ultima partita», che resta dove la live non c'e' o non ha niente da mostrare. */}
         {league.partita_live && league.stato === 'stagione' && <section className="dash-sezione" hidden={!liveInVista}>
           <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
-          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia onPresenti={vistaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} /></div>
+          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia onPresenti={vistaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
         </section>}
 
         {!liveInVista && data.lastFixture && ultimaPartita && (

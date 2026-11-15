@@ -12,7 +12,7 @@ import { ElencoLive } from './PartitaLive'
 import { FiltroConferenza, type FiltroConf } from './FiltroConferenza'
 import { NOME_CONFERENZA, type Conferenza } from '../lib/conferenze'
 
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onPartitaVista: (matchId: number) => void; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
 
 type CardProps = {
   // Rivalita' della propria squadra (solo leghe con le novita'): le sue partite con grado >= 50 sono derby.
@@ -127,7 +127,7 @@ function GiornataCard({ giornata, fixtures, membership, teamById, crestUrlByTeam
   </article>
 }
 
-export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam }: Props) {
+export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam, onPartitaVista }: Props) {
   const league = membership.league as League
   const data = useSeasonData(membership)
   const [calendarioAperto, setCalendarioAperto] = useState(false)
@@ -204,7 +204,7 @@ export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch,
     <SeasonState loading={data.loading} error={data.error} onRetry={data.reload} />
     {!data.loading && !data.error && <div className="season-page season-page--narrow">
       {/* le partite live delle ultime 24 ore, con gli stessi tasti della dashboard */}
-      {league.partita_live && league.stato === 'stagione' && <div className="live-pagina"><ElencoLive membership={membership} dati={data} raccolto onCronaca={onRevealMatch} onStatistiche={onOpenMatch} /></div>}
+      {league.partita_live && league.stato === 'stagione' && <div className="live-pagina"><ElencoLive membership={membership} dati={data} raccolto onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>}
       <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Partite.</h1><p>Una giornata ogni sera, alle 22:00 ora di Roma.</p></div><div className="season-total"><strong>{completate.length}</strong><span>di {data.giornateStagione} giornate</span></div></section>
 
       {confDiSquadra.size > 0 && <FiltroConferenza value={filtro} onChange={setFiltro} />}

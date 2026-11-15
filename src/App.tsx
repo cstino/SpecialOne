@@ -552,7 +552,7 @@ export default function App() {
       : gameView === 'scambi' ? <Scambi membership={active} onNavigate={navigateGame} scorriAConclusi={scorriScambi} propostaDaMostrare={propostaDaMostrare} preselezione={scambioPreselezione} onPreselezioneUsata={() => setScambioPreselezione(null)} />
       : gameView === 'scelte' ? <Scelte membership={active} onNavigate={navigateGame} />
       : gameView === 'under' ? <Under membership={active} onNavigate={navigateGame} />
-      : gameView === 'matches' ? <Matches membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onOpenMatch={(id) => setOpenMatch({ id, from: 'matches' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'matches' })} onOpenTeam={openTeam} />
+      : gameView === 'matches' ? <Matches membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onPartitaVista={segnaPartitaVista} onOpenMatch={(id) => setOpenMatch({ id, from: 'matches' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'matches' })} onOpenTeam={openTeam} />
       : gameView === 'table' ? <Standings membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'tabellone' ? <Tabellone membership={active} onNavigate={navigateGame} onOpenMatch={(id) => setOpenMatch({ id, from: 'tabellone' })} />
       : gameView === 'honors' ? <AlboDOro membership={active} onNavigate={navigateGame} />
@@ -567,12 +567,12 @@ export default function App() {
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />
       : gameView === 'pubblico' ? <PaginaPubblico membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'sponsor' ? <PaginaSponsor membership={active} onNavigate={navigateGame} />
-      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} onCronaca={(id) => setRevealMatch({ id, from: 'live' })} onStatistiche={(id) => setOpenMatch({ id, from: 'live' })} />
+      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} onCronaca={(id) => setRevealMatch({ id, from: 'live' })} onStatistiche={(id) => setOpenMatch({ id, from: 'live' })} visti={partiteViste} onVista={segnaPartitaVista} />
       : gameView === 'admin' ? <Admin membership={active} onNavigate={navigateGame} />
       : gameView === 'help' ? <Help membership={active} onNavigate={navigateGame} />
       : gameView === 'finanza' ? <Finanza membership={active} onNavigate={navigateGame} />
       : gameView === 'risorse' ? <Risorse membership={active} onNavigate={navigateGame} />
-      : <SeasonOverview membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onOpenMatch={(id) => setOpenMatch({ id, from: 'overview' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'overview' })} onOpenTeam={openTeam} />
+      : <SeasonOverview membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onPartitaVista={segnaPartitaVista} onOpenMatch={(id) => setOpenMatch({ id, from: 'overview' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'overview' })} onOpenTeam={openTeam} />
   return conContesti(<>
     {schermata}
     {visita.attiva && !revealMatch && <VisitaGuidata league={active.league!} onNavigate={navigateGame} onChiudi={visita.chiudi} />}
