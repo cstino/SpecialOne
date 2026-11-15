@@ -359,8 +359,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // Il calcio di rigore, a tutto schermo: la porta col portiere, chi tira, il pallone che parte e l'esito. La stessa
   // scena servira' per i rigori dopo i supplementari. f = l'effetto 'esito' del tiro (f.rigore), che dice gia' com'e'
   // finita: gol, parata, palo o fuori. Se c'e' ancora la scena del VAR si aspetta che finisca.
-  const RIG = { tiro: 1150, volo: 420, esito: 1620, fineGol: 2250, fine: 3600 };
-  const ESITO_RIG = { gol: 'Gol!', parata: 'Parato!', palo: 'Palo!', fuori: 'Fuori!' };
+  const RIG = { annuncio: 1450, tiro: 2050, volo: 420, esito: 2520, fineGol: 3500, fine: 4800 };
   function scenaRigore(f) {
     const attesa = Math.max(0, (scenaVar.finoA ?? 0) - Date.now() + 150);
     if (attesa > 0) { setTimeout(() => scenaRigore(f), attesa); return; }
@@ -376,12 +375,22 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     s.style.setProperty('--col', opzioni.colori?.[l] ?? (l === 0 ? 'var(--casa)' : 'var(--ospite)'));
     s.innerHTML = `<p class="rigTitolo">Calcio di rigore</p><p class="rigSotto"></p>
       <div class="rigCampo"><div class="rigPorta"><i class="rigRete" aria-hidden="true"></i><div class="rigPortiere"><canvas width="360" height="360" aria-hidden="true"></canvas></div></div>
-      <div class="rigPrato"><i class="rigArea" aria-hidden="true"></i><i class="rigDischetto" aria-hidden="true"></i><i class="rigPalla" aria-hidden="true"></i><p class="rigEsito"></p></div></div>
+      <div class="rigPrato"><i class="rigArea" aria-hidden="true"></i><i class="rigDischetto" aria-hidden="true"></i><i class="rigPalla" aria-hidden="true"></i><p class="rigVoce"><b></b><small></small></p></div></div>
       <div class="rigTiratore"><canvas width="480" height="600" aria-hidden="true"></canvas><b></b><small></small></div>`;
     s.querySelector('.rigSotto').textContent = `${squadre[l].nome} · ${minutoA(f.t0)}`;
     s.querySelector('.rigTiratore b').textContent = nome(f.g);
     s.querySelector('.rigTiratore small').textContent = porta ? `contro ${porta.nome}` : '';
-    s.querySelector('.rigEsito').textContent = ESITO_RIG[f.esito] ?? '';
+    // le scritte grandi che raccontano il rigore: chi va sul dischetto, il tiro, l'esito col nome di chi l'ha deciso.
+    // `poi` (quando il motore lo dice) e' come si riparte: angolo, palla al portiere, rimessa dal fondo.
+    const voce = s.querySelector('.rigVoce');
+    const dici = (grande, piccolo, tono = '') => { voce.className = `rigVoce ${tono}`; voce.firstChild.textContent = grande; voce.lastChild.textContent = piccolo ?? ''; void voce.offsetWidth; voce.classList.add('su'); };
+    const corto = (n) => String(n ?? '').replace(/^(?:[A-Z\u00c0-\u00dc]\.\s*)+/, '') || n;   // «J. Knightbridge» -> «Knightbridge»: la scritta grande sta su meno righe
+    const nomePorta = porta ? corto(porta.nome) : 'Il portiere';
+    const finale = f.esito === 'gol' ? [`${corto(nome(f.g))} segna!`, 'Rigore trasformato', 'gol']
+      : f.esito === 'parata' ? [`${nomePorta} para!`, f.poi === 'angolo' ? 'Respinta in calcio d\u2019angolo' : f.poi === 'blocca' ? 'Blocca il pallone' : 'Rigore parato', 'no']
+      : f.esito === 'palo' ? ['Palo!', `${nome(f.g)} colpisce il legno`, 'no']
+      : [alto ? 'Alto!' : 'Fuori!', alto ? 'Sopra la traversa, rimessa dal fondo' : 'A lato, rimessa dal fondo', 'no'];
+    dici(corto(nome(f.g)), 'sul dischetto');
     // i due mezzi busti, come nelle formazioni: chi tira con la sua maglia, il portiere con quella da portiere
     if (opzioni.busto) {
       if (tira) opzioni.busto(s.querySelector('.rigTiratore canvas'), { id: tira.id, slot: tira.slot === 'GK' ? 'GK' : 'ST' }, l, foto[tira.id]);
@@ -391,7 +400,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     fischia();
     const fermo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palla = s.querySelector('.rigPalla'), gk = s.querySelector('.rigPortiere'), campoR = s.querySelector('.rigCampo'), portaR = s.querySelector('.rigPorta');
-    clearTimeout(scenaRigore.t1); clearTimeout(scenaRigore.t2); clearTimeout(scenaRigore.t3);
+    clearTimeout(scenaRigore.t0); clearTimeout(scenaRigore.t1); clearTimeout(scenaRigore.t2); clearTimeout(scenaRigore.t3);
+    scenaRigore.t0 = setTimeout(() => dici('Parte il tiro\u2026', '', 'piano'), RIG.annuncio);
     scenaRigore.t1 = setTimeout(() => {
       // il pallone dal dischetto al punto della porta: le misure si leggono adesso, a scena montata
       const c = campoR.getBoundingClientRect(), q = portaR.getBoundingClientRect(), b = palla.getBoundingClientRect();
@@ -405,7 +415,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gk.animate?.([{ transform: 'none' }, { transform: `translate(${tuffo * 62}%, ${alto && stessa ? -22 : -4}%) rotate(${tuffo * 40}deg)` }], { duration: fermo ? 1 : RIG.volo * 0.95, delay: fermo ? 0 : 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
       s.classList.add('tirato');
     }, RIG.tiro);
-    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); }, RIG.esito);
+    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); dici(...finale); }, RIG.esito);
     scenaRigore.t3 = setTimeout(() => {
       s.classList.remove('su');
       // dopo il gol su rigore parte la festa di sempre, con il boato e la canzone di casa

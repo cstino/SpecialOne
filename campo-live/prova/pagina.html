@@ -241,8 +241,8 @@
   .rigPrato { position: relative; flex: 1 1 auto; align-self: stretch; min-height: 0; border-top: 3px solid rgba(255,255,255,.88);
     background: radial-gradient(70% 55% at 50% 0%, rgba(255,255,255,.13), transparent 70%), repeating-linear-gradient(180deg, #17592f 0 34px, #135029 34px 68px); }
   .rigArea { position: absolute; left: 50%; top: 0; width: min(74%, 330px); height: 17%; transform: translateX(-50%) perspective(300px) rotateX(38deg); transform-origin: 50% 0; border: 2.5px solid rgba(255,255,255,.6); border-top: 0; }
-  .rigDischetto { position: absolute; left: 50%; top: 34%; width: 20px; height: 8px; margin-left: -10px; border-radius: 50%; background: rgba(255,255,255,.9); }
-  .rigPalla { position: absolute; z-index: 2; left: 50%; top: 34%; width: 36px; height: 36px; margin: -27px 0 0 -18px; border-radius: 50%; will-change: transform;
+  .rigDischetto { position: absolute; left: 50%; top: 50%; width: 20px; height: 8px; margin-left: -10px; border-radius: 50%; background: rgba(255,255,255,.9); }
+  .rigPalla { position: absolute; z-index: 2; left: 50%; top: 50%; width: 36px; height: 36px; margin: -27px 0 0 -18px; border-radius: 50%; will-change: transform;
     background: radial-gradient(circle at 34% 30%, #fff 0 34%, #d9dbe6 60%, #8a8fa6 100%), #fff; box-shadow: inset -3px -4px 0 rgba(0,0,0,.14), 0 6px 8px rgba(0,0,0,.45); }
   .rigPalla::after { content: ""; position: absolute; inset: 26%; background: #1c1b2a; clip-path: polygon(50% 0, 100% 38%, 81% 100%, 19% 100%, 0 38%); opacity: .82; }
   .rigTiratore { position: absolute; z-index: 3; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; justify-items: center; width: min(58vw, 240px); transform: translateX(-50%); text-align: center; }
@@ -250,13 +250,18 @@
   .rigTiratore b { position: relative; padding: 5px 16px; border-radius: 999px; background: color-mix(in srgb, var(--col) 78%, #0b0a16); font: 700 18px/1.2 var(--carattere-card); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
   .rigTiratore small { margin-top: 6px; font: 500 13px/1.2 var(--carattere-card); color: rgba(255,255,255,.78); min-height: 16px; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
   .rigScena.tirato .rigTiratore { transition: opacity .25s ease, transform .25s ease; opacity: .3; transform: translateX(-50%) translateY(18px) scale(.94); }
-  .rigEsito { position: absolute; z-index: 4; left: 0; right: 0; top: 22%; margin: 0; text-align: center; font: italic 700 clamp(58px, 18vw, 84px)/1 var(--carattere-card); opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.9); }
-  .rigScena.gol .rigEsito { color: color-mix(in srgb, var(--col) 50%, #fff); }
-  .rigScena.deciso .rigEsito { animation: rig-esito .34s cubic-bezier(.2,1.5,.4,1) both; }
+  .rigVoce { position: absolute; z-index: 4; left: 4%; right: 4%; top: 19%; display: grid; justify-items: center; gap: 6px; margin: 0; text-align: center; opacity: 0; text-wrap: balance; }
+  .rigVoce b { font: italic 700 clamp(44px, 13.5vw, 68px)/.98 var(--carattere-card); text-shadow: 0 6px 30px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.9); overflow-wrap: anywhere; }
+  .rigVoce small { font: 600 clamp(16px, 4.6vw, 20px)/1.2 var(--carattere-card); color: rgba(255,255,255,.88); text-shadow: 0 2px 10px rgba(0,0,0,.8); }
+  .rigVoce.piano b { font-size: clamp(34px, 10vw, 48px); color: rgba(255,255,255,.9); }
+  .rigVoce.gol b { color: color-mix(in srgb, var(--col) 50%, #fff); }
+  .rigVoce.su { animation: rig-voce .36s cubic-bezier(.2,1.4,.4,1) both; }
+  .rigVoce.gol.su, .rigVoce.no.su { animation: rig-esito .36s cubic-bezier(.2,1.5,.4,1) both; }
   @keyframes rig-entra { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+  @keyframes rig-voce { from { opacity: 0; transform: translateY(14px) scale(.94); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
   @keyframes rig-esito { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
   @keyframes rig-rete { 0% { transform: none; filter: brightness(1); } 35% { transform: scale(1.03, 1.06); filter: brightness(2.2); } 100% { transform: none; filter: brightness(1.15); } }
-  @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigScena.deciso .rigEsito, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigVoce.su, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varTesto { animation: none; opacity: 1; clip-path: none; } }
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .festa.su { animation: feTutto var(--durata) linear both; }
