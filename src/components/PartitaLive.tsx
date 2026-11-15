@@ -34,6 +34,11 @@ function preparaSuoni() {
   }
 }
 
+// L'ultima risposta per lega resta in memoria finche' l'app e' aperta: tornando sulla dashboard o sui Risultati le
+// schede ci sono subito, e si aggiornano appena arriva la risposta nuova.
+type Ricordo = { voci: Voce[]; partite: Map<number, number>; viste: Set<number> }
+const ricordi = new Map<number, Ricordo>()
+
 // L'elenco delle live con i loro tasti, riusabile: nella dashboard (solo la propria partita), nei Risultati e nella
 // pagina dedicata. Tiene da se' la partita aperta e la mostra a tutto schermo nella cornice.
 type PropsElenco = {
@@ -58,15 +63,16 @@ type PropsElenco = {
 export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti }: PropsElenco) {
   const [tutte, setTutte] = useState(false)
   const league = membership.league as League
-  const [voci, setVoci] = useState<Voce[] | null>(null)
+  const ricordo = ricordi.get(league.id)
+  const [voci, setVoci] = useState<Voce[] | null>(ricordo?.voci ?? null)
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
   // una partita finita si rivede dall'intro, senza comandi
   const [rivedi, setRivedi] = useState(false)
   // la partita ufficiale di ogni live finita (fixture -> match): c'e' da qualche minuto dopo il fischio finale
-  const [partite, setPartite] = useState<Map<number, number>>(new Map())
+  const [partite, setPartite] = useState<Map<number, number>>(ricordo?.partite ?? new Map())
   // le partite gia' viste, lette dal database insieme all'elenco (quelle che l'app conosce possono non essere ancora arrivate)
-  const [visteDb, setVisteDb] = useState<Set<number>>(new Set())
+  const [visteDb, setVisteDb] = useState<Set<number>>(ricordo?.viste ?? new Set())
 
   useEffect(() => {
     let vivo = true
@@ -89,6 +95,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
         }
       }
       if (!vivo) return
+      ricordi.set(league.id, { voci: lista, partite: mappa, viste })
       setPartite(mappa); setVisteDb(viste); setErrore(null); setVoci(lista)
     }
     void carica()

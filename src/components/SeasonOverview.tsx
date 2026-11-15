@@ -124,10 +124,13 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
         {/* Dove la lega ha la partita live, qui c'e' la propria partita: prima del via ci si entra, durante la si
             guarda, dopo si sceglie come riviverla (live intera, cronaca veloce, statistiche). Prende il posto
             della scheda «Ultima partita», che resta dove la live non c'e' o non ha niente da mostrare. */}
-        {/* finche' non c'e' una scheda da mostrare la sezione non occupa spazio (display: none: l'attributo hidden non basta,
-            la classe ha il suo display) */}
-        {conLive && <section className="dash-sezione" style={liveInVista ? undefined : { display: 'none' }}>
+        {/* Mentre l'elenco delle live arriva (qualche decimo, solo alla prima apertura) la scheda ha gia' il suo posto:
+            una sagoma della stessa misura, cosi' non compare un buco che poi si riempie. Se si scopre che non c'e'
+            niente da mostrare la sezione sparisce (display: none: l'attributo hidden non basta, la classe ha il suo
+            display) e torna «Ultima partita». */}
+        {conLive && <section className="dash-sezione" style={liveInVista === false ? { display: 'none' } : undefined}>
           <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
+          {liveInVista === null && <div className="lv-sagoma" aria-hidden="true"><i /><i /><i /></div>}
           <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia onPresenti={vistaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
         </section>}
 
