@@ -165,7 +165,7 @@ function BustoPremiato({ p, className }: { p: Premiato; className: string }) {
     void creaFigure([sq, sq]).then((f) => { if (vivo && tela.current) f.figura(tela.current, { id: p.premio, slot: p.premio === 'portiere' ? 'GK' : 'ST' }, 0, p.volto) }).catch(() => { /* resta vuoto */ })
     return () => { vivo = false }
   }, [p.premio, p.volto, p.stemma, p.divise])
-  return <canvas ref={tela} className={className} width={600} height={600} aria-label={p.nome} />
+  return <canvas ref={tela} className={className} width={600} height={768} aria-label={p.nome} />
 }
 
 export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione: number; nuova: boolean; premiati?: Premiato[]; onAperta: () => void }) {

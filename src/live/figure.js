@@ -32,9 +32,43 @@ async function coloriDelloStemma(src) {
   } catch { return null; }   // stemma caricato da un altro sito senza permesso di lettura
 }
 
+// Le braccia: sempre lo stesso paio, in dieci toni di pelle. Si prende il tono piu' vicino a quello del volto,
+// letto dalla foto (guance e fronte, senza barba ne' ombre). Se la foto non si puo' leggere, niente braccia:
+// meglio una maglia senza braccia che due braccia del colore sbagliato.
+const TONI_PELLE = ['#f6dcc6', '#eecbb0', '#e4b997', '#d8a783', '#c99470', '#b5805c', '#9c6a49', '#80543a', '#63402c', '#472d20'];
+function tonoDelVolto(img) {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 40; const g = c.getContext('2d', { willReadFrequently: true });
+    const w = img.naturalWidth || 160, h = img.naturalHeight || 160;
+    g.drawImage(img, w * 0.34, h * 0.36, w * 0.32, h * 0.34, 0, 0, 40, 40);   // il centro del viso
+    const p = g.getImageData(0, 0, 40, 40).data, punti = [];
+    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 220) continue; if (p[i] < p[i + 2]) continue; punti.push([0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2], p[i], p[i + 1], p[i + 2]]); }
+    if (punti.length < 80) return null;
+    punti.sort((a, b) => b[0] - a[0]);
+    // la fascia fra il 15% e il 55% dei punti piu' chiari: via i riflessi, via barba, occhi e ombre
+    const fascia = punti.slice(Math.floor(punti.length * 0.15), Math.floor(punti.length * 0.55));
+    const m = [0, 0, 0]; for (const q of fascia) { m[0] += q[1]; m[1] += q[2]; m[2] += q[3]; }
+    const col = esa(m[0] / fascia.length, m[1] / fascia.length, m[2] / fascia.length);
+    return TONI_PELLE.reduce((a, b) => (distanza(b, col) < distanza(a, col) ? b : a));
+  } catch { return null; }
+}
+const scurisci = (c, k) => { const v = hex(c); return esa(Math.min(255, v[0] * k), Math.min(255, v[1] * k * (k < 1 ? 0.97 : 1)), Math.min(255, v[2] * k * (k < 1 ? 0.94 : 1))); };
+// un braccio nelle misure del busto (720 punti): esce dalla manica e scende lungo il fianco. `sx` = braccio di sinistra.
+function braccio(c, sx, tono) {
+  const X = (x) => (sx ? x : 720 - x);
+  c.beginPath(); c.moveTo(X(88), 300); c.lineTo(X(176), 300); c.lineTo(X(170), 430); c.quadraticCurveTo(X(168), 520, X(158), 580); c.quadraticCurveTo(X(150), 650, X(140), 720); c.lineTo(X(84), 720); c.quadraticCurveTo(X(70), 640, X(72), 570); c.quadraticCurveTo(X(70), 470, X(80), 400); c.closePath();
+  const v = c.createLinearGradient(X(78), 0, X(174), 0);   // il volume: bordo esterno in ombra, luce sul dorso, ombra piena verso il fianco
+  v.addColorStop(0, scurisci(tono, 0.66)); v.addColorStop(0.16, scurisci(tono, 0.9)); v.addColorStop(0.42, scurisci(tono, 1.05)); v.addColorStop(0.7, scurisci(tono, 0.88)); v.addColorStop(1, scurisci(tono, 0.55));
+  c.fillStyle = v; c.fill();
+  c.save(); c.clip();
+  const o = c.createLinearGradient(0, 330, 0, 410);   // l'ombra della manica sul braccio
+  o.addColorStop(0, 'rgba(20,10,6,.5)'); o.addColorStop(1, 'rgba(20,10,6,0)'); c.fillStyle = o; c.fillRect(0, 300, 720, 120);
+  c.restore();
+}
+
 export async function creaFigure(squadre) {
   // squadre: [{ stemma, divise? }]. Ritorna { figura(tela, giocatore, lato), colori: [c1 casa, c1 ospite], pronte }
-  const basi = {}, maglie = [{}, {}], foto = new Map(), inAttesa = new Map();
+  const basi = {}, maglie = [{}, {}], foto = new Map(), inAttesa = new Map(), toni = new Map();
   // stemma e sponsor sul petto, come nel creatore delle divise: stemma da una parte, sponsor tecnico dall'altra,
   // sponsor principale al centro. Si caricano una volta; un'immagine che non si puo' leggere si salta.
   const stemmi = await Promise.all(squadre.map((s) => carica(s.stemma)));
@@ -50,7 +84,9 @@ export async function creaFigure(squadre) {
   // il logo tinto di chiaro o di scuro (quelli a colori restano com'e'), ritagliato sul disegno vero
   function tinto(img, nome, colore) {
     const L = LOGO_INFO[nome], c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d', { willReadFrequently: true });
-    g.drawImage(img, 0, 0, 256, 256);
+    // il logo entra nel quadrato con le sue proporzioni: stirato a 256x256 un marchio largo e basso veniva deformato
+    const pw = img.naturalWidth || img.width || 256, ph = img.naturalHeight || img.height || 256, pk = 256 / Math.max(pw, ph);
+    g.drawImage(img, (256 - pw * pk) / 2, (256 - ph * pk) / 2, pw * pk, ph * pk);
     if (!(L.ext === 'png' && L.colori)) { g.globalCompositeOperation = 'source-in'; g.fillStyle = colore; g.fillRect(0, 0, 256, 256); }
     const p = g.getImageData(0, 0, 256, 256).data; let x0 = 256, y0 = 256, x1 = -1, y1 = -1;
     for (let y = 0; y < 256; y += 2) for (let x = 0; x < 256; x += 2) if (p[(y * 256 + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
@@ -102,7 +138,14 @@ export async function creaFigure(squadre) {
   function disegna(tela, g, l) {
     const c = tela.getContext('2d'), W = tela.width, H = tela.height, m = maglia(l, g.slot === 'GK'); c.clearRect(0, 0, W, H);
     const k = 0.4 * (W / 300), mx = (W - 600 * k) / 2, my = 112 * (W / 300); c.imageSmoothingQuality = 'high';
-    if (m) c.drawImage(m, 60, 16, 600, 444, mx, my, 600 * k, 444 * k);
+    const tono = toni.get(g.id);
+    // una tela piu' alta che larga (la bustina) mostra la maglia fino in fondo, e quindi le braccia intere; quella quadrata resta com'era
+    const righe = H > W ? Math.min(679, Math.floor((H - my) / k)) : 444;
+    if (m && tono) {   // le braccia stanno sotto la maglia e finiscono dove finisce lei
+      c.save(); c.beginPath(); c.rect(mx, my, 600 * k, righe * k); c.clip(); c.translate(mx - 60 * k, my - 16 * k); c.scale(k, k);
+      braccio(c, true, tono); braccio(c, false, tono); c.restore();
+    }
+    if (m) c.drawImage(m, 60, 16, 600, righe, mx, my, 600 * k, righe * k);
     const img = foto.get(g.id); if (!img) return;
     const s = 0.84 * (W / 300), cx = W / 2, MENTO = 119, COLLO = 22, colloX = g.collo_x ?? 79, colloL = g.collo_l ?? 62;
     const k160 = 160 / Math.max(img.naturalWidth || 160, 1);   // le foto del catalogo sono quadrate: si ragiona su 160 punti
@@ -118,7 +161,7 @@ export async function creaFigure(squadre) {
     figura(tela, g, l, urlFoto) {
       const rifai = () => { if (tela.isConnected !== false) disegna(tela, g, l); };
       pronte.then(rifai);
-      if (urlFoto && !foto.has(g.id)) { const p = inAttesa.get(g.id) ?? carica(urlFoto, false).then((img) => { if (img) foto.set(g.id, img); }); inAttesa.set(g.id, p); p.then(rifai); }
+      if (urlFoto && !foto.has(g.id)) { const p = inAttesa.get(g.id) ?? carica(urlFoto, true).then((img) => img ?? carica(urlFoto, false)).then((img) => { if (img) { foto.set(g.id, img); const t = tonoDelVolto(img); if (t) toni.set(g.id, t); } }); inAttesa.set(g.id, p); p.then(rifai); }
       rifai();
     },
   };
