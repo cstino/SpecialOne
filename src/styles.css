@@ -7666,4 +7666,8 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .lv-altre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .live-cornice { position: fixed; z-index: 200; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #0a0812; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
 .live-cornice .live-cornice__esci { flex: none; align-self: flex-start; margin: 6px 12px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #fff; font: inherit; font-weight: 600; font-size: .86rem; text-align: center; cursor: pointer; }
+.live-cornice.is-intro .live-cornice__esci { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top, 0px) + 10px); right: 12px; align-self: auto; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border-color: rgba(255,255,255,.22); background: rgba(10,8,18,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.live-cornice.is-intro .live-cornice__esci span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.live-cornice.is-intro .live-cornice__esci::before, .live-cornice.is-intro .live-cornice__esci::after { content: ""; position: absolute; left: 50%; top: 50%; width: 16px; height: 2px; margin: -1px 0 0 -8px; border-radius: 2px; background: #fff; transform: rotate(45deg); }
+.live-cornice.is-intro .live-cornice__esci::after { transform: rotate(-45deg); }
 .live-cornice iframe { flex: 1 1 auto; min-height: 0; width: 100%; border: 0; display: block; background: #0a0812; }

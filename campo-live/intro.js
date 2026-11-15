@@ -94,24 +94,28 @@ export function creaIntro(radice, dati) {
     fetch(dati.stadio.video).then((r) => (r.ok ? r.blob() : null)).then((b) => { if (!b) return; filmato.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); filmato.load?.(); filmatoPronto = true; if (scena === 'stadio') partiFilmato(0); }).catch(() => {});
   }
   function partiFilmato(da) { if (!filmato || !filmatoPronto) return; try { filmato.currentTime = Math.min(4.6, Math.max(0, da)); } catch { /* non ancora pronto */ } filmato.play?.().catch(() => {}); }
-  // la fascia del marchio, sempre in vista: SpecialOne, la lega e la giornata, e il logo della conference se c'e'
-  if (!casa.querySelector('.inMarca')) {
-    const m = doc.createElement('div'); m.className = 'inMarca';
-    const cf = dati.conferenze?.[0] && dati.conferenze[0].nome === dati.conferenze?.[1]?.nome ? dati.conferenze[0] : null;
-    m.innerHTML = `${dati.marchio ? `<img src="${esc(dati.marchio)}" alt="">` : ''}<b>SpecialOne</b><i></i><span>${esc([dati.sotto, dati.titolo].filter(Boolean).join(' · '))}</span>${cf ? `<img class="conf" src="${esc(cf.logo)}" alt="${esc(cf.nome)}">` : ''}`;
-    casa.append(m);
-  }
+  // Niente fascia in alto: l'intro e' a tutto schermo (richiesta del committente, 15/11). Il marchio, la lega e la
+  // fase stanno dentro la locandina. Chi ospita la pagina (l'app) lo sa da un messaggio e toglie la sua riga.
+  casa.querySelector('.inMarca')?.remove();
+  const avvisa = (attiva) => { try { if (typeof window !== 'undefined' && window.parent && window.parent !== window) window.parent.postMessage({ s1live: 'intro', attiva }, window.location.origin); } catch { /* fuori da una cornice */ } };
   const stemma = (l, cls = '') => (dati.squadre[l].stemma ? `<img class="${cls}" src="${esc(dati.squadre[l].stemma)}" alt="">` : `<span class="${cls} inSenza">${esc(dati.squadre[l].sigla)}</span>`);
 
   function locandina() {
-    return `<div class="inLoc"><p class="inSopra" style="--d:.15s">${esc(dati.sotto ?? '')}</p><h1 class="inTitolo" style="--d:.3s">${esc(dati.titolo ?? 'Partita live')}</h1>`
+    // dietro, lo sfondo della fase (stagione regolare, Title Playoff, Draft Playoff); sopra il marchio, la lega,
+    // il logo della fase e la giornata
+    const cf = dati.conferenze?.[0] && dati.conferenze[0].nome === dati.conferenze?.[1]?.nome ? dati.conferenze[0] : null;
+    return (dati.fase?.sfondo ? `<img class="inFaseSfondo" src="${esc(dati.fase.sfondo)}" alt="">` : '')
+      + `<div class="inLoc">${dati.marchio ? `<img class="inMarchio" src="${esc(dati.marchio)}" alt="SpecialOne" style="--d:.05s">` : ''}<p class="inSopra" style="--d:.15s">${esc(dati.sotto ?? '')}</p>`
+      + (dati.fase?.logo ? `<img class="inFaseLogo" src="${esc(dati.fase.logo)}" alt="${esc(dati.fase.nome ?? '')}" style="--d:.22s">` : '')
+      + (cf ? `<p class="inConfRiga" style="--d:.26s"><img src="${esc(cf.logo)}" alt=""><span>${esc(cf.nome)}</span></p>` : '')
+      + `<h1 class="inTitolo" style="--d:.3s">${esc(dati.titolo ?? 'Partita live')}</h1>`
       + `<div class="inSfida"><div class="inSq sx" style="--d:.7s">${stemma(0, 'inStemma')}<b>${esc(dati.squadre[0].nome)}</b></div><span class="inVs" style="--d:1.35s">VS</span><div class="inSq dx" style="--d:.9s">${stemma(1, 'inStemma')}<b>${esc(dati.squadre[1].nome)}</b></div></div>`
       + (dati.stadio?.nome ? `<p class="inDove" style="--d:2.1s">${esc(dati.stadio.nome)}</p>` : '') + '</div>';
   }
   function stadio() {
     const s = dati.stadio ?? {};
     const sfondo = s.immagine ? `<img class="inFilm fermo" src="${esc(s.immagine)}" alt="">` : '<div class="inFilm luci"><i></i><i></i><i></i><i></i></div>';
-    return `<div class="inStadio">${sfondo}<div class="inTarga" style="--d:.9s"><small>Si gioca qui</small><b>${esc(s.nome ?? `Lo stadio di ${dati.squadre[0].nome}`)}</b><span>${esc(dati.squadre[0].nome)} in casa</span></div></div>`;
+    return `<div class="inStadio">${sfondo}<div class="inDoveSiGioca"><small style="--d:.7s">Si gioca qui</small><b style="--d:.9s">${esc(s.nome ?? `Lo stadio di ${dati.squadre[0].nome}`)}</b><span style="--d:1.15s">${esc(dati.squadre[0].nome)} in casa</span></div></div>`;
   }
   function classifica() {
     const di = (l) => dati.classifiche?.[l] ?? [], A = di(0), B = di(1);
@@ -175,12 +179,12 @@ export function creaIntro(radice, dati) {
       const sc = SCENE.find(([da, a]) => mancano <= da && mancano > a) ?? SCENE[SCENE.length - 1];
       // le formazioni arrivano dal server: finche' non ci sono si resta sulla scena prima
       const nome = sc[2].startsWith('undici') && !pres ? 'classifica' : sc[2];
-      if (casa.hidden) { casa.hidden = false; casa.classList.remove('via'); }
+      if (casa.hidden) { casa.hidden = false; casa.classList.remove('via'); avvisa(true); }
       if (nome !== scena) { scena = nome; monta(nome, nome === sc[2] ? sc[0] - mancano : 0, pres); }
       if (nome === 'via') { const n = Math.max(1, Math.ceil(mancano)); if (n !== ultimoNumero) { ultimoNumero = n; const b = casa.querySelector('#inConto'); if (b) { b.textContent = String(n); b.classList.remove('batte'); void b.offsetWidth; b.classList.add('batte'); } } }
       casa.style.setProperty('--avanti', (1 - mancano / DURATA_INTRO).toFixed(4));
       return true;
     },
-    chiudi() { if (casa.hidden) return; scena = null; ultimoNumero = null; casa.classList.add('via'); setTimeout(() => { casa.hidden = true; casa.classList.remove('via'); casa.querySelectorAll('.inScena').forEach((x) => x.remove()); }, 450); },
+    chiudi() { if (casa.hidden) return; avvisa(false); scena = null; ultimoNumero = null; casa.classList.add('via'); setTimeout(() => { casa.hidden = true; casa.classList.remove('via'); casa.querySelectorAll('.inScena').forEach((x) => x.remove()); }, 450); },
   };
 }

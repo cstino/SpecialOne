@@ -11,6 +11,7 @@ import { urlFotoGiocatore } from '../lib/fotoGiocatore';
 import { avviaDiretta } from '../../campo-live/diretta.js';
 import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaFigure } from './figure.js';
+import { SFONDO_FASE_VERTICALE, LOGO_FASE } from '../lib/faseSquadra';
 import { stadioDi } from './stadi.js';
 import { LOGO_CONFERENZA_EMBLEMA, NOME_CONFERENZA } from '../lib/conferenze';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
@@ -72,7 +73,12 @@ async function avvia() {
   const colori = figure.colori.map(acceso);
   // la conference di ogni squadra (solo nelle leghe che le hanno): il suo logo va nella fascia del marchio e in classifica
   const conferenzaDi = (teamId) => { const k = (righe ?? []).find((r) => r.team_id === teamId)?.conferenza; return k && NOME_CONFERENZA[k] ? { nome: NOME_CONFERENZA[k], logo: LOGO_CONFERENZA_EMBLEMA[k] } : null; };
+  // la fase della partita (stagione regolare, Title Playoff, Draft Playoff): ognuna ha il suo sfondo e il suo logo
+  let fase = 'regular';
+  if (fx.bracket_tie_id) { const { data: sfida } = await supabase.from('bracket_ties').select('brackets(tipo)').eq('id', fx.bracket_tie_id).maybeSingle(); fase = sfida?.brackets?.tipo === 'draft' ? 'draft' : 'title'; }
+  const NOME_FASE = { regular: 'Regular Season', title: 'Title Playoff', draft: 'Draft Playoff' };
   const intro = {
+    fase: { nome: NOME_FASE[fase], sfondo: SFONDO_FASE_VERTICALE[fase], logo: LOGO_FASE[fase] },
     marchio: '/specialone-mark.svg', conferenze: [conferenzaDi(fx.home_team_id), conferenzaDi(fx.away_team_id)],
     figura: (tela, g, l) => figure.figura(tela, g, l, g.foto ? urlFotoGiocatore(g.foto) : null),
     squadre: due.map((t, i) => ({ nome: t.nome, sigla: siglaDi(t), stemma: stemmi[i], colore: colori[i] })),

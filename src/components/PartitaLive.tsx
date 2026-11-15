@@ -65,6 +65,15 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
     return () => { vivo = false; window.clearInterval(giro) }
   }, [league.id, aperta])
 
+  // durante l'intro la pagina della live chiede tutto lo schermo: la riga col tasto d'uscita si riduce a una
+  // crocetta appoggiata sopra, senza dividere l'immagine
+  const [inIntro, setInIntro] = useState(false)
+  useEffect(() => {
+    if (aperta == null) { setInIntro(false); return }
+    const ascolta = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.s1live === 'intro') setInIntro(Boolean(e.data.attiva)) }
+    window.addEventListener('message', ascolta)
+    return () => window.removeEventListener('message', ascolta)
+  }, [aperta])
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
   // La propria partita guardata fino in fondo si segna vista quando esiste la partita ufficiale (arriva poco dopo
   // il fischio finale). Una live dura 5 minuti e 40; il replay ha davanti anche l'intro.
@@ -113,8 +122,8 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   }
 
   return <>
-    {aperta != null && <div className="live-cornice">
-      <button type="button" className="live-cornice__esci" onClick={esci}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
+    {aperta != null && <div className={`live-cornice${inIntro ? ' is-intro' : ''}`}>
+      <button type="button" className="live-cornice__esci" onClick={esci} aria-label={rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}><span>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</span></button>
       <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}${new URLSearchParams(window.location.search).get('provavar') === '1' ? '&provavar=1' : ''}`} allow="autoplay" />
     </div>}
     {errore && !soloMia && <p className="form-error">{errore}</p>}

@@ -49,20 +49,24 @@ function tonoDelVolto(img) {
     const fascia = punti.slice(Math.floor(punti.length * 0.15), Math.floor(punti.length * 0.55));
     const m = [0, 0, 0]; for (const q of fascia) { m[0] += q[1]; m[1] += q[2]; m[2] += q[3]; }
     const col = esa(m[0] / fascia.length, m[1] / fascia.length, m[2] / fascia.length);
-    return TONI_PELLE.reduce((a, b) => (distanza(b, col) < distanza(a, col) ? b : a));
+    // Il colore letto dal volto si usa cosi' com'e': i dieci toni servono da rete di sicurezza, per quando la lettura
+    // esce strana (luce colorata, foto sbagliata). Portarlo sempre al tono piu' vicino dava braccia piu' arancioni
+    // dei visi, che nelle foto del catalogo tirano al rosa.
+    const vicino = TONI_PELLE.reduce((a, b) => (distanza(b, col) < distanza(a, col) ? b : a));
+    return distanza(vicino, col) <= 60 ? col : vicino;
   } catch { return null; }
 }
 // Il braccio e' una fotografia (grafica del 15/11, BR1b) salvata in grigio con la sua trasparenza: qui prende il tono
 // della pelle. Le luci e le ombre restano quelle della foto; sotto la manica si aggiunge l'ombra della maglia.
-const BRACCIO = { x: 78, y: 150, scala: 0.94, largo: 1.24, ombraDa: 330, ombraA: 410 };   // `largo`: il braccio della foto era secco rispetto al busto   // nelle misure del busto (720 punti)
+const BRACCIO = { x: 78, y: 150, scala: 0.94, largo: 1.24, ombraDa: 335, ombraA: 392, ombra: 0.74 };   // `largo`: il braccio della foto era secco rispetto al busto   // nelle misure del busto (720 punti)
 function braccioTinto(base, tono) {
   const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const g = c.getContext('2d', { willReadFrequently: true });
   const p = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), q = p.data, t = hex(tono);
   for (let y = 0; y < base.height; y++) {
-    const yb = BRACCIO.y + y * BRACCIO.scala, o = yb < BRACCIO.ombraDa ? 0.5 : yb > BRACCIO.ombraA ? 1 : 0.5 + 0.5 * (yb - BRACCIO.ombraDa) / (BRACCIO.ombraA - BRACCIO.ombraDa);
+    const yb = BRACCIO.y + y * BRACCIO.scala, o = yb < BRACCIO.ombraDa ? BRACCIO.ombra : yb > BRACCIO.ombraA ? 1 : BRACCIO.ombra + (1 - BRACCIO.ombra) * (yb - BRACCIO.ombraDa) / (BRACCIO.ombraA - BRACCIO.ombraDa);
     for (let x = 0; x < base.width; x++) {
       const i = (y * base.width + x) * 4, k = (q[i] / 160) * o, sc = k < 1 ? 1 - k : 0;   // nelle ombre la pelle vira appena al caldo
-      q[i] = Math.min(255, t[0] * k); q[i + 1] = Math.min(255, t[1] * k * (1 - sc * 0.08)); q[i + 2] = Math.min(255, t[2] * k * (1 - sc * 0.14));
+      q[i] = Math.min(255, t[0] * k); q[i + 1] = Math.min(255, t[1] * k * (1 - sc * 0.04)); q[i + 2] = Math.min(255, t[2] * k * (1 - sc * 0.07));
     }
   }
   g.putImageData(p, 0, 0); return c;
