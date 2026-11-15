@@ -54,7 +54,7 @@ function tonoDelVolto(img) {
 }
 // Il braccio e' una fotografia (grafica del 15/11, BR1b) salvata in grigio con la sua trasparenza: qui prende il tono
 // della pelle. Le luci e le ombre restano quelle della foto; sotto la manica si aggiunge l'ombra della maglia.
-const BRACCIO = { x: 82, y: 150, scala: 0.94, ombraDa: 330, ombraA: 410 };   // nelle misure del busto (720 punti)
+const BRACCIO = { x: 78, y: 150, scala: 0.94, largo: 1.24, ombraDa: 330, ombraA: 410 };   // `largo`: il braccio della foto era secco rispetto al busto   // nelle misure del busto (720 punti)
 function braccioTinto(base, tono) {
   const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const g = c.getContext('2d', { willReadFrequently: true });
   const p = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), q = p.data, t = hex(tono);
@@ -148,7 +148,7 @@ export async function creaFigure(squadre) {
     if (m && tono && braccioBase) {   // le braccia stanno sotto la maglia e finiscono dove finisce lei
       c.save(); c.beginPath(); c.rect(mx, my, 600 * k, righe * k); c.clip(); c.translate(mx - 60 * k, my - 16 * k); c.scale(k, k);
       let b = bracciaTinte.get(tono); if (!b) { b = braccioTinto(braccioBase, tono); bracciaTinte.set(tono, b); }
-      const bw = b.width * BRACCIO.scala, bh = b.height * BRACCIO.scala;
+      const bw = b.width * BRACCIO.scala * BRACCIO.largo, bh = b.height * BRACCIO.scala;
       c.drawImage(b, BRACCIO.x, BRACCIO.y, bw, bh);
       c.translate(720, 0); c.scale(-1, 1); c.drawImage(b, BRACCIO.x, BRACCIO.y, bw, bh); c.restore();
     }
