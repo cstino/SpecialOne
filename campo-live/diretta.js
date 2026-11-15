@@ -108,7 +108,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // scrive nel tabellone solo quando il testo cambia davvero
   const scrivi = (sel, testo) => { if (scritto.get(sel) !== testo) { scritto.set(sel, testo); const n = el(sel); if (n) n.textContent = testo; } };
   const nome = (id) => cognome(reg.giocatori.get(id)?.nome ?? '');
-  const minutoDi = (tm, s) => { const m = Math.floor(s / 60) + 1; return m > 45 ? `${tm * 45}+${m - 45}'` : `${(tm - 1) * 45 + m}'`; };
+  // i tempi: due regolamentari da 45', due supplementari da 15' (91'-105', 106'-120') e la serie dei rigori
+  const INIZIO_TEMPO = [0, 45, 90, 105], LUNGO_TEMPO = [45, 45, 15, 15];
+  const NOME_TEMPO = ['1º tempo', '2º tempo', '1º supplementare', '2º supplementare', 'Calci di rigore'];
+  const minutoDi = (tm, s) => { if (tm >= 5) return 'Rigori'; const m = Math.floor(s / 60) + 1, da = INIZIO_TEMPO[tm - 1], lungo = LUNGO_TEMPO[tm - 1]; return m > lungo ? `${da + lungo}+${m - lungo}'` : `${da + m}'`; };
   const vuoti = () => Object.fromEntries(NUMERI.map(([k]) => [k, [0, 0]]));
 
   squadre.forEach((s, i) => {
@@ -340,11 +343,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
   // il minuto di un istante di partita: il tempo a cui appartiene si legge dal registro, non da quello che si sta
   // guardando (chi entra a partita cominciata rivede in un colpo anche i gol del primo tempo)
-  const minutoA = (t) => { const due = reg.tempi[1] && reg.tempi[0].a != null && t > reg.tempi[0].a; return minutoDi(due ? 2 : 1, t - (due ? reg.tempi[1].da : 0)); };
+  const minutoA = (t) => { let i = 0; while (reg.tempi[i + 1] && reg.tempi[i].a != null && t > reg.tempi[i].a) i++; return minutoDi(i + 1, t - (i ? reg.tempi[i].da : 0)); };
 
   // Le card degli esiti: la stessa della cronaca di oggi (testata, foto, cognome, squadra e minuto), verde sul gol
   // (col risultato), rossa sulla parata (in foto il portiere), ambra sul palo, grigia sul tiro fuori (con una riga
   // che dice com'e' andata). Entra un attimo dopo l'esito; quella del gol dura quanto la festa della regia.
+  let contoRigori = null, rigoriFinali = null;   // il conto della serie dei rigori mentre si tira, e quello finale
   let festaFinoA = 0;   // fino a quando dura la festa di un gol che il VAR sta per annullare
   const CARD = {
     gol: { titolo: 'GOOOL!', durata: 3 },
@@ -394,7 +398,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     el('#golStemma').hidden = !stemmi[lato];
     if (stemmi[lato]) el('#golStemma').src = stemmi[lato];
     el('#golSquadra').textContent = squadre[lato].nome;
-    el('#golQuando').textContent = `${minutoA(f.t0)} · ${iTempo ? '2º tempo' : '1º tempo'}${eGol && f.rigore ? ' · su rigore' : ''}`;
+    el('#golQuando').textContent = `${minutoA(f.t0)} · ${NOME_TEMPO[iTempo] ?? ''}${eGol && f.rigore ? ' · su rigore' : ''}`;
     g.style.setProperty('--durata', `${(CARD[tipo].durata / vel).toFixed(2)}s`);
     g.classList.remove('su'); void g.offsetWidth; g.classList.add('su');   // fa ripartire l'animazione
   }
@@ -420,7 +424,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       <div class="rigCampo"><div class="rigPorta"><i class="rigRete" aria-hidden="true"></i><div class="rigPortiere"><canvas width="360" height="360" aria-hidden="true"></canvas></div></div>
       <div class="rigPrato"><i class="rigArea" aria-hidden="true"></i><i class="rigDischetto" aria-hidden="true"></i><i class="rigPalla" aria-hidden="true"></i><p class="rigVoce"><b></b><small></small></p></div></div>
       <div class="rigTiratore"><canvas width="480" height="600" aria-hidden="true"></canvas><b></b><small></small></div>`;
-    s.querySelector('.rigSotto').textContent = `${squadre[l].nome} · ${minutoA(f.t0)}`;
+    // nella serie dopo i supplementari: il numero del tiro e il conto, al posto del minuto
+    if (f.serie) s.querySelector('.rigTitolo').textContent = f.serie.oltranza ? 'Rigori a oltranza' : 'Calci di rigore';
+    s.querySelector('.rigSotto').textContent = f.serie ? `${squadre[l].nome} · ${f.serie.n}º rigore · ${squadre[0].sigla} ${f.serie.rig[0]}–${f.serie.rig[1]} ${squadre[1].sigla}` : `${squadre[l].nome} · ${minutoA(f.t0)}`;
     s.querySelector('.rigTiratore b').textContent = nome(f.g);
     s.querySelector('.rigTiratore small').textContent = porta ? `contro ${porta.nome}` : '';
     // le scritte grandi che raccontano il rigore: chi va sul dischetto, il tiro, l'esito col nome di chi l'ha deciso.
@@ -458,12 +464,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gk.animate?.([{ transform: 'none' }, { transform: `translate(${tuffo * 62}%, ${alto && stessa ? -22 : -4}%) rotate(${tuffo * 40}deg)` }], { duration: fermo ? 1 : RIG.volo * 0.95, delay: fermo ? 0 : 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
       s.classList.add('tirato');
     }, RIG.tiro);
-    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); dici(...finale); }, RIG.esito);
+    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); dici(...finale); if (f.serie && f.esito === 'gol' && audio && boato) { boato.volume = f.l === 0 ? 1 : 0.5; boato.currentTime = 0; boato.play().catch(() => {}); } }, RIG.esito);
     scenaRigore.t3 = setTimeout(() => {
       s.classList.remove('su');
       // dopo il gol su rigore parte la festa di sempre, con il boato e la canzone di casa
-      if (f.esito === 'gol') { card(f, 'gol'); suonaEsultanza(f.l); }
-    }, f.esito === 'gol' ? RIG.fineGol : RIG.fine);
+      // Nella serie dopo i supplementari niente festa e niente canzone del gol: solo il pubblico che esulta
+      // (regola del committente: sono tanti rigori e non sono gol normali).
+      if (f.esito === 'gol' && !f.serie) { card(f, 'gol'); suonaEsultanza(f.l); }
+    }, f.esito === 'gol' && !f.serie ? RIG.fineGol : RIG.fine);
   }
 
   // Un evento del motore: conta per i numeri e, se e' importante, va in cronaca
@@ -474,6 +482,16 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) fischia(); }
     else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); } }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
+    if (e.tipo === 'rigori_inizio') { contoRigori = [0, 0]; cronaca('Si va ai calci di rigore', 'Rigori', 'forte', 'fischio'); return; }
+    if (e.tipo === 'rigori_tiro') {
+      // Un tiro della serie: la scena del rigore, e in cronaca chi ha tirato e com'e' andata. Non e' un gol della
+      // partita: il risultato resta quello dei 120 minuti, il conto dei rigori sta a parte.
+      contoRigori = [e.rig[0], e.rig[1]];
+      cronaca(`${e.esito === 'gol' ? 'Segna' : e.esito === 'parata' ? 'Parato a' : 'Sbaglia'} ${nome(e.g)} (${sq}) · ${e.rig[0]}–${e.rig[1]}`, 'Rigori', e.esito === 'gol' ? `rete lato${l}` : '', 'rigore', l);
+      if (!muto) scenaRigore({ l, g: e.g, g2: e.g2, esito: e.esito, t0: e.t, rigore: true, serie: { n: e.n, rig: e.rig, oltranza: !!e.oltranza } });
+      return;
+    }
+    if (e.tipo === 'rigori_fine') { rigoriFinali = [e.rig[0], e.rig[1]]; cronaca(`${squadre[l].nome} vince ai calci di rigore, ${e.rig[0]}–${e.rig[1]}`, 'Rigori', 'forte', 'gol', l); return; }
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
@@ -545,7 +563,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     salto = false;
 
     scrivi('#ris0', String(gol[0])); scrivi('#ris1', String(gol[1]));
-    scrivi('#minuto', fase === 'fine' ? '90\'' : fase === 'intervallo' ? '45\'' : minutoDi(iTempo + 1, t - regia.da));
+    scrivi('#minuto', fase === 'fine' ? (rigoriFinali ? `Rigori ${rigoriFinali[0]}–${rigoriFinali[1]}` : iTempo >= 2 ? '120\'' : '90\'') : fase === 'intervallo' ? (['45\'', '90\'', '105\'', '120\''][iTempo] ?? '') : regia.rigori ? (contoRigori ? `Rigori ${contoRigori[0]}–${contoRigori[1]}` : 'Rigori') : minutoDi(iTempo + 1, t - regia.da));
     // sui calci piazzati la targhetta dice cosa si sta per battere (lo decide la regia)
     const piazzato = fase === 'gioco' && !pausa && !inAttesaRete ? seg.nome : null;
     const stato = fase === 'fine' ? 'FINALE' : fase === 'intervallo' ? 'INTERVALLO' : pausa ? 'IN PAUSA' : inAttesaRete ? 'COLLEGAMENTO' : piazzato ?? (azione ? 'OCCASIONE' : 'IN DIRETTA');
@@ -556,7 +574,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
   // ---- la diretta vera: reg, regia, r e fase li detta il ricevitore ----
   let inAttesaRete = false, partito = false, giocatoriMessi = false;
-  const chiuso = [false, false];
+  const chiuso = [];
+  // i passaggi da un tempo all'altro: cosa si scrive in cronaca quando comincia, quando finisce, e il titolo del sipario
+  const VIA_TEMPO = [["Calcio d'inizio", "1'"], ['Comincia il secondo tempo', "46'"], ['Cominciano i supplementari', "91'"], ['Secondo tempo supplementare', "106'"], ['Si va ai calci di rigore', "120'"]];
+  const FINE_TEMPO = ['Fine primo tempo', 'Fine dei tempi regolamentari', 'Fine primo tempo supplementare', 'Fine dei supplementari'];
+  const PAUSA_TEMPO = ['Intervallo', 'Supplementari', 'Cambio di campo', 'Calci di rigore'];
+  let titoloSipario = '';
   const mmss = (sec) => { const x = Math.max(0, Math.ceil(sec)); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
   // l'intro prima del calcio d'inizio (intro.js): la guida l'orologio del server
   const intro = opzioni.intro ? creaIntro(radice, opzioni.intro) : null;
@@ -574,19 +597,24 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
       if (fase !== 'gioco') { fase = 'gioco'; viaAlTifo(); el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
-        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : "1'", 'forte', 'fischio'); if (s.r < 2) fischia(); provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
+        cronaca(...(VIA_TEMPO[iTempo] ?? VIA_TEMPO[0]), 'forte', 'fischio'); if (s.r < 2) fischia(); provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
       r = dove;
       inAttesaRete = s.r > s.coperto + 0.4;
-    } else if (!chiuso[iTempo] && s.coperto >= s.tempi.tempo) {
+    } else if (!chiuso[iTempo] && s.coperto >= (s.durTempo ?? s.tempi.tempo)) {
       // intervallo o fine: si chiude il tempo una volta sola, quando e' arrivato tutto
       chiuso[iTempo] = true; inAttesaRete = false;
       const eroQui = fase === 'gioco' && !salto;   // chi entra a tempo gia' finito non sente fischiare
       r = regia.durata; passa(regia.a, salto);
-      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('intervallo'); sipario('Intervallo', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('finale'); sipario('Finale', false); }
+      if (s.fase === 'intervallo' || s.fase === 'verdetto') {
+        // «verdetto»: nelle eliminatorie, finiti i 90' (o i supplementari), per un attimo non si sa ancora se si va avanti
+        fase = 'intervallo'; cronaca(FINE_TEMPO[iTempo] ?? 'Fine del tempo', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('intervallo');
+        titoloSipario = s.fase === 'verdetto' ? (FINE_TEMPO[iTempo] ?? '') : (PAUSA_TEMPO[iTempo] ?? 'Intervallo'); sipario(titoloSipario, false);
+      } else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('finale'); sipario('Finale', false); }
     } else if (!chiuso[iTempo]) { scriviStato('COLLEGAMENTO'); return false; }
+    else if (fase === 'intervallo' && s.fase === 'fine') { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); fischia('finale'); sipario('Finale', false); }   // il verdetto: e' finita qui
+    else if (fase === 'intervallo' && s.fase === 'intervallo' && titoloSipario !== (PAUSA_TEMPO[iTempo] ?? 'Intervallo')) { titoloSipario = PAUSA_TEMPO[iTempo] ?? 'Intervallo'; el('#siparioTitolo').textContent = titoloSipario; }   // il verdetto: si va avanti
     return true;
   }
   const scriviStato = (testo) => { if (scritto.get('stato') !== testo) { scritto.set('stato', testo); const x = el('#stato'); if (x) { x.textContent = testo; x.className = 'stato'; } } };

@@ -23,7 +23,22 @@ export const FLUSSO = {
   PEZZO: 2,          // secondi veri di ogni pezzo
   ORIZZONTE: 4,      // di quanti secondi veri il telefono puo' ricevere in anticipo
   INTERVALLO: 20,    // secondi veri fra la fine del primo tempo e l'inizio del secondo
+  PAUSA_SUPPL: 12,   // ... fra la fine dei 90' e i supplementari
+  PAUSA_CAMBIO: 6,   // ... fra i due tempi supplementari
+  PAUSA_RIGORI: 8,   // ... prima della serie dei rigori
 };
+
+// L'orario della partita: per ogni tempo, a che secondo vero dal calcio d'inizio comincia (da) e quanto dura (dur).
+// I primi due ci sono sempre; i supplementari e la serie dei rigori solo se la partita ci arriva (regie = quelle
+// tornate da giocaConOrdini). Lo usa il server per sapere a che punto si e', e lo manda al telefono un tempo alla
+// volta, quando comincia: prima non deve sapere se la partita andra' oltre il novantesimo.
+export function orarioDi(regie) {
+  const pause = [0, FLUSSO.INTERVALLO, FLUSSO.PAUSA_SUPPL, FLUSSO.PAUSA_CAMBIO, FLUSSO.PAUSA_RIGORI];
+  const out = []; let s = 0;
+  regie.forEach((r, i) => { s += pause[i] ?? 0; const dur = r.rigori ? Math.round(r.durata * 1000) / 1000 : secondiDelTempo(i); out.push({ da: s, dur, ...(r.rigori ? { rigori: 1 } : {}) }); s += dur; });
+  return out;
+}
+export const durataTotale = (orario) => { const u = orario[orario.length - 1]; return u.da + u.dur; };
 
 // quanti pezzi ha un tempo: 75 i regolamentari, 25 i supplementari; per la serie dei rigori dipende da quanti tiri
 // (durata = quella della sua regia)
