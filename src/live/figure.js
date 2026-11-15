@@ -52,23 +52,26 @@ function tonoDelVolto(img) {
     return TONI_PELLE.reduce((a, b) => (distanza(b, col) < distanza(a, col) ? b : a));
   } catch { return null; }
 }
-const scurisci = (c, k) => { const v = hex(c); return esa(Math.min(255, v[0] * k), Math.min(255, v[1] * k * (k < 1 ? 0.97 : 1)), Math.min(255, v[2] * k * (k < 1 ? 0.94 : 1))); };
-// un braccio nelle misure del busto (720 punti): esce dalla manica e scende lungo il fianco. `sx` = braccio di sinistra.
-function braccio(c, sx, tono) {
-  const X = (x) => (sx ? x : 720 - x);
-  c.beginPath(); c.moveTo(X(88), 300); c.lineTo(X(176), 300); c.lineTo(X(170), 430); c.quadraticCurveTo(X(168), 520, X(158), 580); c.quadraticCurveTo(X(150), 650, X(140), 720); c.lineTo(X(84), 720); c.quadraticCurveTo(X(70), 640, X(72), 570); c.quadraticCurveTo(X(70), 470, X(80), 400); c.closePath();
-  const v = c.createLinearGradient(X(78), 0, X(174), 0);   // il volume: bordo esterno in ombra, luce sul dorso, ombra piena verso il fianco
-  v.addColorStop(0, scurisci(tono, 0.66)); v.addColorStop(0.16, scurisci(tono, 0.9)); v.addColorStop(0.42, scurisci(tono, 1.05)); v.addColorStop(0.7, scurisci(tono, 0.88)); v.addColorStop(1, scurisci(tono, 0.55));
-  c.fillStyle = v; c.fill();
-  c.save(); c.clip();
-  const o = c.createLinearGradient(0, 330, 0, 410);   // l'ombra della manica sul braccio
-  o.addColorStop(0, 'rgba(20,10,6,.5)'); o.addColorStop(1, 'rgba(20,10,6,0)'); c.fillStyle = o; c.fillRect(0, 300, 720, 120);
-  c.restore();
+// Il braccio e' una fotografia (grafica del 15/11, BR1b) salvata in grigio con la sua trasparenza: qui prende il tono
+// della pelle. Le luci e le ombre restano quelle della foto; sotto la manica si aggiunge l'ombra della maglia.
+const BRACCIO = { x: 82, y: 150, scala: 0.94, ombraDa: 330, ombraA: 410 };   // nelle misure del busto (720 punti)
+function braccioTinto(base, tono) {
+  const c = document.createElement('canvas'); c.width = base.width; c.height = base.height; const g = c.getContext('2d', { willReadFrequently: true });
+  const p = new ImageData(new Uint8ClampedArray(base.data), base.width, base.height), q = p.data, t = hex(tono);
+  for (let y = 0; y < base.height; y++) {
+    const yb = BRACCIO.y + y * BRACCIO.scala, o = yb < BRACCIO.ombraDa ? 0.5 : yb > BRACCIO.ombraA ? 1 : 0.5 + 0.5 * (yb - BRACCIO.ombraDa) / (BRACCIO.ombraA - BRACCIO.ombraDa);
+    for (let x = 0; x < base.width; x++) {
+      const i = (y * base.width + x) * 4, k = (q[i] / 160) * o, sc = k < 1 ? 1 - k : 0;   // nelle ombre la pelle vira appena al caldo
+      q[i] = Math.min(255, t[0] * k); q[i + 1] = Math.min(255, t[1] * k * (1 - sc * 0.08)); q[i + 2] = Math.min(255, t[2] * k * (1 - sc * 0.14));
+    }
+  }
+  g.putImageData(p, 0, 0); return c;
 }
 
 export async function creaFigure(squadre) {
   // squadre: [{ stemma, divise? }]. Ritorna { figura(tela, giocatore, lato), colori: [c1 casa, c1 ospite], pronte }
-  const basi = {}, maglie = [{}, {}], foto = new Map(), inAttesa = new Map(), toni = new Map();
+  const basi = {}, maglie = [{}, {}], foto = new Map(), inAttesa = new Map(), toni = new Map(), bracciaTinte = new Map();
+  let braccioBase = null;
   // stemma e sponsor sul petto, come nel creatore delle divise: stemma da una parte, sponsor tecnico dall'altra,
   // sponsor principale al centro. Si caricano una volta; un'immagine che non si puo' leggere si salta.
   const stemmi = await Promise.all(squadre.map((s) => carica(s.stemma)));
@@ -95,6 +98,7 @@ export async function creaFigure(squadre) {
   const basiPronte = Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/busto${n}.png`)))).then((imgs) => {
     imgs.forEach((img, k) => { if (!img) return; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, S, S); basi[k + 1] = g.getImageData(0, 0, S, S); });
   });
+  const braccioPronto = carica(media('/lootone/divise/braccio1.png')).then((img) => { if (!img) return; try { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); braccioBase = g.getImageData(0, 0, c.width, c.height); } catch { /* senza braccia */ } });
   const kit = await Promise.all(squadre.map(async (s, l) => {
     if (s.divise?.casa) return s.divise;
     const c = await coloriDelloStemma(s.stemma), c1 = c?.[0] ?? (l ? '#1647c9' : '#e0162b'), c2 = c?.[1] ?? '#111118';
@@ -106,7 +110,7 @@ export async function creaFigure(squadre) {
 
   const pronti = new Map();
   const loghiPronti = Promise.all([...new Set(scelte.flatMap((x) => [x.campo.principale, x.campo.tecnico, x.porta.principale, x.porta.tecnico]))].map((n) => logo(n).then((img) => { if (img) pronti.set(n, img); })));
-  const pronte = Promise.all([basiPronte, loghiPronti]);
+  const pronte = Promise.all([basiPronte, loghiPronti, braccioPronto]);
   // la maglia: la fantasia coi colori della squadra, stesa sul busto (le sue luci e le sue pieghe)
   function componi(d, l) {
     const base = basi[d.colletto] ?? basi[1]; if (!base) return null;
@@ -141,9 +145,12 @@ export async function creaFigure(squadre) {
     const tono = toni.get(g.id);
     // una tela piu' alta che larga (la bustina) mostra la maglia fino in fondo, e quindi le braccia intere; quella quadrata resta com'era
     const righe = H > W ? Math.min(679, Math.floor((H - my) / k)) : 444;
-    if (m && tono) {   // le braccia stanno sotto la maglia e finiscono dove finisce lei
+    if (m && tono && braccioBase) {   // le braccia stanno sotto la maglia e finiscono dove finisce lei
       c.save(); c.beginPath(); c.rect(mx, my, 600 * k, righe * k); c.clip(); c.translate(mx - 60 * k, my - 16 * k); c.scale(k, k);
-      braccio(c, true, tono); braccio(c, false, tono); c.restore();
+      let b = bracciaTinte.get(tono); if (!b) { b = braccioTinto(braccioBase, tono); bracciaTinte.set(tono, b); }
+      const bw = b.width * BRACCIO.scala, bh = b.height * BRACCIO.scala;
+      c.drawImage(b, BRACCIO.x, BRACCIO.y, bw, bh);
+      c.translate(720, 0); c.scale(-1, 1); c.drawImage(b, BRACCIO.x, BRACCIO.y, bw, bh); c.restore();
     }
     if (m) c.drawImage(m, 60, 16, 600, righe, mx, my, 600 * k, righe * k);
     const img = foto.get(g.id); if (!img) return;
