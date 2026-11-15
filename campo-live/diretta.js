@@ -229,38 +229,55 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
 
   // Il VAR. La comunicazione dell'arbitro comincia sempre con «A seguito di revisione» e dice chi, cosa e la
   // decisione finale, come negli stadi veri. e = evento 'var' del motore (cosa, motivo, g, g2, l).
+  // Le parti della comunicazione: la frase (con § al posto di chi), l'esito scritto grande e la riga sotto, che dice
+  // per chi e' la decisione o come si riparte. a = la squadra che ne beneficia (o quella di cui si parla).
+  function partiVar(e) {
+    const mia = squadre[e.l]?.nome ?? '', altra = squadre[1 - e.l]?.nome ?? '';
+    const P = {
+      'gol_annullato/fuorigioco': ['§ era in posizione di fuorigioco al momento del passaggio.', 'Gol annullato', 'Punizione per', altra, 1 - e.l, 'gol annullato'],
+      'gol_annullato/fallo_in_attacco': [`§ commette fallo${e.g2 != null ? ` su ${nome(e.g2)}` : ''} prima di calciare.`, 'Gol annullato', 'Punizione per', altra, 1 - e.l, 'gol annullato, calcio di punizione'],
+      'gol_annullato/mano': ['§ controlla il pallone con il braccio prima di segnare.', 'Gol annullato', 'Punizione per', altra, 1 - e.l, 'gol annullato'],
+      'rigore/fallo': ['§ commette fallo in area di rigore.', 'Calcio di rigore', 'per', altra, 1 - e.l, 'calcio di rigore'],
+      'rigore/trattenuta': ['§ trattiene l’avversario in area di rigore.', 'Calcio di rigore', 'per', altra, 1 - e.l, 'calcio di rigore'],
+      'rigore/mano': ['§ tocca il pallone con il braccio largo in area.', 'Calcio di rigore', 'per', altra, 1 - e.l, 'calcio di rigore'],
+      'rigore_revocato/fuori_area': ['Il fallo di § avviene fuori dall’area di rigore.', 'Rigore revocato', 'Punizione dal limite per', altra, 1 - e.l, 'calcio di punizione dal limite'],
+      'rigore_revocato/nessun_fallo': ['§ interviene sul pallone, non c’è fallo.', 'Rigore revocato', 'Palla a', mia, e.l, 'il rigore è revocato'],
+      'rosso/grave_fallo': ['§ commette un grave fallo di gioco.', 'Espulsione', 'Fuori', nome(e.g), e.l, 'espulsione'],
+      'rosso/chiara_occasione': ['§ nega una chiara occasione da gol.', 'Espulsione', 'Fuori', nome(e.g), e.l, 'espulsione'],
+    };
+    const x = P[`${e.cosa}/${e.motivo}`] ?? ['La decisione cambia.', '', '', '', e.l, ''];
+    return { frase: x[0], esito: x[1], sotto: x[2], aChi: x[3], latoChi: x[4], parole: x[5], tono: e.cosa === 'rigore' ? 'giallo' : 'rosso' };
+  }
+  // Il VAR. La comunicazione dell'arbitro comincia sempre con «A seguito di revisione» e dice chi, cosa e la
+  // decisione finale, come negli stadi veri. e = evento 'var' del motore (cosa, motivo, g, g2, l).
   function testoVar(e) {
     const sq = squadre[e.l]?.sigla ?? '', n = reg.giocatori.get(e.g)?.numero;
     const chi = (n ? `il numero ${n}` : nome(e.g)) + (sq ? ` di ${sq}` : '') + (n ? ` (${nome(e.g)})` : '');
-    const T = {
-      'gol_annullato/fuorigioco': `${chi} era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.`,
-      'gol_annullato/fallo_in_attacco': `${chi} commette fallo${e.g2 != null ? ` su ${nome(e.g2)}` : ''} prima di calciare. Decisione finale: gol annullato, calcio di punizione.`,
-      'gol_annullato/mano': `${chi} controlla il pallone con il braccio prima di segnare. Decisione finale: gol annullato.`,
-      'rigore/fallo': `${chi} commette fallo in area di rigore. Decisione finale: calcio di rigore.`,
-      'rigore/trattenuta': `${chi} trattiene l’avversario in area di rigore. Decisione finale: calcio di rigore.`,
-      'rigore/mano': `${chi} tocca il pallone con il braccio largo in area. Decisione finale: calcio di rigore.`,
-      'rigore_revocato/fuori_area': `il fallo di ${chi} avviene fuori dall’area di rigore. Decisione finale: calcio di punizione dal limite.`,
-      'rigore_revocato/nessun_fallo': `${chi} interviene sul pallone, non c’è fallo. Decisione finale: il rigore è revocato.`,
-      'rosso/grave_fallo': `${chi} commette un grave fallo di gioco. Decisione finale: espulsione.`,
-      'rosso/chiara_occasione': `${chi} nega una chiara occasione da gol. Decisione finale: espulsione.`,
-    };
-    return 'A seguito di revisione, ' + (T[`${e.cosa}/${e.motivo}`] ?? 'la decisione cambia.');
+    const v = partiVar(e), frase = v.frase.startsWith('§') ? v.frase.replace('§', chi) : v.frase.charAt(0).toLowerCase() + v.frase.slice(1).replace('§', chi);
+    return `A seguito di revisione, ${frase}${v.parole ? ` Decisione finale: ${v.parole}.` : ''}`;
   }
   // La scena: prima la chiamata (lo schermo disegnato in aria e la scritta VAR), poi le parole dell'arbitro.
   // Quando arriva il filmato fatto apposta (opzioni.filmatoVar) prende il posto del disegno.
-  function scenaVar(testo) {
+  function scenaVar(testo, e) {
     let s = nelDoc('#varScena');
     if (!s) { s = document.createElement('div'); s.id = 'varScena'; s.className = 'varScena'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
     const filmato = opzioni.filmatoVar ? `<video src="${opzioni.filmatoVar}" autoplay muted playsinline></video>` : '<div class="varSchermo" aria-hidden="true"><i></i><b>VAR</b></div>';
-    // Le parole dell'arbitro escono una riga alla volta: l'apertura, cosa ha visto, poi «Decisione finale» e l'esito
-    // scritto grande, nel suo colore (giallo il rigore, rosso quello che toglie qualcosa a qualcuno).
-    const [corpo, dec = ''] = testo.split(' Decisione finale: ');
-    const cosa = corpo.replace(/^A seguito di revisione,\s*/, ''), maiuscola = (x) => x.charAt(0).toUpperCase() + x.slice(1);
-    const esito = maiuscola(dec.replace(/\.$/, '').replace(/^il rigore \u00e8 revocato$/i, 'rigore revocato'));
-    const tono = /^calcio di rigore/i.test(esito) ? 'giallo' : esito ? 'rosso' : '';
-    s.innerHTML = `${filmato}<div class="varTesto"><p class="varRiga" style="--n:0">A seguito di revisione</p><p class="varRiga corpo" style="--n:1"></p>${esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${tono}" style="--n:3"></p>` : ''}</div>`;
-    s.querySelector('.varRiga.corpo').textContent = maiuscola(cosa);
-    if (esito) s.querySelector('.varEsito').textContent = esito;
+    // Le parole dell'arbitro escono una riga alla volta: l'apertura, cosa ha visto (con la squadra e il giocatore nel
+    // colore della squadra), poi «Decisione finale» e l'esito in maiuscolo, grande, nel suo colore (giallo il rigore,
+    // rosso quello che toglie qualcosa a qualcuno), e sotto per chi e' la decisione o come si riparte.
+    const pulito = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    // sul blu della scena un colore di squadra scuro o grigio si legge male: lo si schiarisce di un terzo
+    const colore = (l) => `color-mix(in srgb, ${opzioni.colori?.[l] ?? (l === 0 ? 'var(--casa)' : 'var(--ospite)')} 68%, #fff)`;
+    let corpoHtml, v = null;
+    if (e) {
+      v = partiVar(e);
+      const n = reg.giocatori.get(e.g)?.numero, c = colore(e.l);
+      const chi = n ? `il numero ${n} di <b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b> (<b style="color:${c}">${pulito(nome(e.g))}</b>)` : `<b style="color:${c}">${pulito(nome(e.g))}</b> (<b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b>)`;
+      const chiCorto = `<b style="color:${c}">${pulito(nome(e.g))}</b> (<b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b>)`;
+      corpoHtml = v.frase.startsWith('§') ? pulito(v.frase).replace('§', chi.charAt(0).toUpperCase() + chi.slice(1)) : pulito(v.frase).replace('§', chiCorto);
+    } else { const [corpo, dec = ''] = testo.split(' Decisione finale: '); const cosa = corpo.replace(/^A seguito di revisione,\s*/, ''); corpoHtml = pulito(cosa.charAt(0).toUpperCase() + cosa.slice(1)); v = { esito: dec.replace(/\.$/, ''), sotto: '', aChi: '', latoChi: 0, tono: 'rosso' }; }
+    s.innerHTML = `${filmato}<div class="varTesto"><p class="varRiga" style="--n:0">A seguito di revisione</p><p class="varRiga corpo" style="--n:1">${corpoHtml}</p>`
+      + (v.esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${v.tono}">${pulito(v.esito)}</p>${v.sotto || v.aChi ? `<p class="varPerChi">${pulito(v.sotto)} <b style="color:${colore(v.latoChi)}">${pulito(v.aChi)}</b></p>` : ''}` : '') + '</div>';
     // col filmato la scena dura di piu': prima il gesto dell'arbitro per intero, poi le parole
     s.classList.toggle('film', !!opzioni.filmatoVar);
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
@@ -452,7 +469,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // dopo un gol il VAR aspetta che la festa finisca: prima si esulta, poi arriva la doccia fredda
       if (!muto) { const tra = e.cosa === 'gol_annullato' ? Math.max(0, festaFinoA - Date.now()) : 0;
         scenaVar.finoA = Date.now() + tra + 8400;   // chi viene dopo (il rigore) sa gia' fino a quando aspettare
-        setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t); }, tra); }
+        setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t, e); }, tra); }
     }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l);

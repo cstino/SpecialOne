@@ -231,6 +231,10 @@
   .varRiga:first-child { font-style: italic; color: rgba(255,255,255,.78); }
   .varRiga.piccola { margin-top: 14px; font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; letter-spacing: .06em; color: rgba(255,255,255,.7); }
   .varEsito { margin: 4px 0 0; font: italic 800 clamp(42px, 13vw, 62px)/1 var(--carattere-card); letter-spacing: 0; text-transform: none; text-wrap: balance; opacity: 0; text-shadow: 0 4px 26px rgba(0,0,0,.55); }
+  .varEsito { text-transform: uppercase; letter-spacing: .01em; }
+  .varRiga b { font-weight: 700; }
+  .varPerChi { margin: 2px 0 0; font: italic 700 clamp(20px, 6vw, 28px)/1.1 var(--carattere-card); letter-spacing: .02em; text-transform: uppercase; color: rgba(255,255,255,.9); text-wrap: balance; opacity: 0; text-shadow: 0 3px 16px rgba(0,0,0,.5); }
+  .varScena.su .varPerChi { animation: var-parole .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--via) + 2.6s); }
   .varEsito.rosso { color: #ff5466; text-shadow: 0 0 28px rgba(255,84,102,.5), 0 4px 22px rgba(0,0,0,.55); }
   .varEsito.giallo { color: #ffd23f; text-shadow: 0 0 28px rgba(255,210,63,.45), 0 4px 22px rgba(0,0,0,.55); }
   .varScena.su .varRiga { animation: var-parole .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--via) + var(--n) * .85s); }
@@ -279,7 +283,7 @@
   @keyframes rig-esito { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
   @keyframes rig-rete { 0% { transform: none; filter: brightness(1); } 35% { transform: scale(1.03, 1.06); filter: brightness(2.2); } 100% { transform: none; filter: brightness(1.15); } }
   @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigVoce.su, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varRiga, .varScena.su .varEsito { animation: none; opacity: 1; clip-path: none; } }
+  @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varRiga, .varScena.su .varEsito, .varScena.su .varPerChi { animation: none; opacity: 1; clip-path: none; } }
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .festa.su { animation: feTutto var(--durata) linear both; }
   .feFondo { position: absolute; inset: 0; background: radial-gradient(80% 46% at 50% 36%, color-mix(in srgb, var(--col) 70%, transparent), transparent 74%), linear-gradient(170deg, color-mix(in srgb, var(--col) 30%, #0b0714), #06040b 72%); }
