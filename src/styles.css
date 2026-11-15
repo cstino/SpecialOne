@@ -6572,6 +6572,19 @@ button.team-profile-crest:focus-visible { outline: 2px solid #c59be8; outline-of
 .pk--v5 .pk__taglio i { background: linear-gradient(90deg, #fff, var(--pk-luce)); box-shadow: 0 0 10px var(--pk-luce), 0 0 18px #fff; }
 .pk--v5 .pk__sopra, .pk--v5 .pk__marchio span { color: var(--pk-luce); }
 .pk--v5 .pk__emblema img { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--pk-luce) 80%, transparent)) drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+/* I tre premiati a mezzo busto in divisa, direttamente sulla pellicola: ai lati assistman e portiere, davanti e piu'
+   grande il capocannoniere. In basso sfumano nella pellicola, cosi' il taglio della maglia non si vede. */
+.pk--v5 .pk__contenuto--busti { justify-content: center; gap: 3.5%; padding: 4% 6% 14%; }
+.pk__stemmino { width: 13%; height: auto; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--pk-luce) 70%, transparent)) drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+.pk__trio { position: relative; flex: none; width: 122%; aspect-ratio: 500 / 350;
+  -webkit-mask: linear-gradient(180deg, #000 74%, transparent 99%); mask: linear-gradient(180deg, #000 74%, transparent 99%); }
+.pk__busto { position: absolute; height: auto; filter: drop-shadow(0 6px 10px rgba(2,10,28,.7)); }
+.pk__busto--sx { left: -5%; top: 9%; width: 62%; }
+.pk__busto--dx { right: -5%; top: 9%; width: 62%; }
+.pk__busto--centro { left: 14%; top: 0; width: 72%; filter: drop-shadow(0 0 2px color-mix(in srgb, var(--pk-luce) 90%, transparent)) drop-shadow(0 8px 12px rgba(2,10,28,.75)); }
+.pk__scritta { width: 84%; height: auto; filter: drop-shadow(0 2px 5px rgba(0,0,0,.6)); }
+.pk--v5 .pk__contenuto--busti .pk__season { width: 54%; }
+.pk--v5 .pk__sopra { text-transform: none; letter-spacing: .06em; font-size: .64rem; font-weight: 700; }
 /* in basso c'e' la saldatura vera: testi e bollino stanno sopra */
 .pk--v5 .pk__contenuto { padding: 6% 12% 34%; }
 .pk--v5 .pk__bollino { bottom: 13%; }

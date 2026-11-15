@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { creaFigure, type DiviseSquadra } from '../live/figure.js'
+import { urlStemma } from '../lib/stemmiFirmati'
 import { supabase } from '../lib/supabase'
 import { tutteLeRighe } from '../lib/tutteLeRighe'
 import type { useSeasonData } from '../lib/useSeasonData'
@@ -117,19 +119,32 @@ function chiediGiroscopio() {
 const BUSTINA_V4_DAL = Date.parse('2026-11-07T12:00:00Z')
 
 // I premiati della stagione prima (capocannoniere, assistman, miglior portiere) sulla bustina v4, al posto dell'emblema.
-type Premiato = { premio: 'marcatore' | 'assistman' | 'portiere'; nome: string; foto?: string }
+// volto, stemma e divise servono al mezzo busto in divisa della bustina v5 (lo stesso delle formazioni della partita live).
+type Premiato = { premio: 'marcatore' | 'assistman' | 'portiere'; nome: string; foto?: string; volto?: string; stemma?: string | null; divise?: DiviseSquadra }
 
 async function caricaPremiati(leagueId: number, stagione: number): Promise<Premiato[]> {
   const { data: prima } = await supabase.from('seasons').select('id').eq('league_id', leagueId).eq('numero', stagione - 1).maybeSingle()
   if (!prima) return []
   const { data } = await supabase.rpc('premi_individuali_lega', { p_league_id: leagueId })
-  const righe = ((data ?? []) as Array<{ season_id: number; premio: Premiato['premio']; ambito?: string; nome: string; player_instance_id: number }>)
+  const righe = ((data ?? []) as Array<{ season_id: number; premio: Premiato['premio']; ambito?: string; nome: string; player_instance_id: number; team_id: number | null; foto_url: string | null }>)
     .filter((r) => r.season_id === (prima as { id: number }).id && (r.ambito ?? 'totale') === 'totale')
   if (righe.length === 0) return []
   const { data: ist } = await supabase.from('player_instances').select('id, players(foto_figurina, foto_url)').in('id', righe.map((r) => r.player_instance_id))
   const foto = new Map(((ist ?? []) as unknown as Array<{ id: number; players: { foto_figurina: string | null; foto_url: string | null } | null }>)
     .map((x) => [x.id, x.players?.foto_figurina ?? x.players?.foto_url ?? null]))
-  return righe.map((r) => ({ premio: r.premio, nome: r.nome, foto: urlFotoGiocatore(foto.get(r.player_instance_id)) }))
+  // la squadra con cui hanno vinto il premio: stemma e divisa per il mezzo busto
+  const idSquadre = [...new Set(righe.map((r) => r.team_id).filter((x): x is number => x != null))]
+  const [{ data: sq }, { data: dv }] = idSquadre.length
+    ? await Promise.all([supabase.from('teams').select('id, stemma_url').in('id', idSquadre), supabase.from('team_divise').select('team_id, divise').in('team_id', idSquadre)])
+    : [{ data: [] }, { data: [] }]
+  const stemmi = new Map<number, string | null>()
+  await Promise.all(((sq ?? []) as Array<{ id: number; stemma_url: string | null }>).map(async (s) => {
+    const v = s.stemma_url
+    stemmi.set(s.id, !v ? null : v.startsWith('preset:') ? `/stemmi-squadra/thumbs/${v.slice(7)}.png` : /^https?:\/\//.test(v) ? v : await urlStemma(v))
+  }))
+  const divise = new Map(((dv ?? []) as Array<{ team_id: number; divise: DiviseSquadra }>).map((d) => [d.team_id, d.divise]))
+  return righe.map((r) => ({ premio: r.premio, nome: r.nome, foto: urlFotoGiocatore(foto.get(r.player_instance_id)), volto: urlFotoGiocatore(r.foto_url),
+    stemma: r.team_id != null ? stemmi.get(r.team_id) ?? null : null, divise: r.team_id != null ? divise.get(r.team_id) ?? null : null }))
 }
 
 // La bustina v5 (Season 4): una bustina vera, fotografata in argento senza colore (public/bustina/neutra-1-*.webp,
@@ -141,6 +156,18 @@ const TINTE_BUSTINA: Record<number, { alto: string; mezzo: string; basso: string
 const BUSTINA_V5_DA = 4
 function tintaBustina(stagione: number) { return TINTE_BUSTINA[stagione] ?? TINTE_BUSTINA[BUSTINA_V5_DA] }
 
+// Un premiato a mezzo busto con la divisa della sua squadra, disegnato come nelle formazioni della partita live.
+function BustoPremiato({ p, className }: { p: Premiato; className: string }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let vivo = true
+    const sq = { stemma: p.stemma ?? null, divise: p.divise ?? null }
+    void creaFigure([sq, sq]).then((f) => { if (vivo && tela.current) f.figura(tela.current, { id: p.premio, slot: p.premio === 'portiere' ? 'GK' : 'ST' }, 0, p.volto) }).catch(() => { /* resta vuoto */ })
+    return () => { vivo = false }
+  }, [p.premio, p.volto, p.stemma, p.divise])
+  return <canvas ref={tela} className={className} width={600} height={600} aria-label={p.nome} />
+}
+
 export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione: number; nuova: boolean; premiati?: Premiato[]; onAperta: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [tilt, setTilt] = useState({ x: 0, y: 0, lx: 50, ly: 30 })
@@ -151,6 +178,9 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   const promo = nuova && premiati.filter((p) => p.foto).length === 3
   const vera = nuova && stagione >= BUSTINA_V5_DA
   const tinta = tintaBustina(stagione)
+  // sulla bustina v5 i tre premiati stanno a mezzo busto in divisa, direttamente sulla pellicola
+  const busti = vera && premiati.filter((p) => p.volto).length === 3
+  const di = (x: Premiato['premio']) => premiati.find((p) => p.premio === x)!
   // Sul telefono la bustina si inclina col giroscopio, come tenerla in mano: i riflessi della plastica scorrono.
   // La posizione di partenza e' quella in cui la si tiene quando compare; il dito ha la precedenza.
   useEffect(() => {
@@ -211,7 +241,17 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
       {/* Corpo: grafica ordinata in colonna, con curvatura e riflessi sopra */}
       <div className="pk__corpo">
         {vera && <div className="pk__tinta" aria-hidden="true" />}
-        {promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : <>
+        {busti ? <div className="pk__contenuto pk__contenuto--busti">
+          <img className="pk__stemmino" src="/specialone-mark.svg" alt="" />
+          <div className="pk__trio">
+            <BustoPremiato p={di('assistman')} className="pk__busto pk__busto--sx" />
+            <BustoPremiato p={di('portiere')} className="pk__busto pk__busto--dx" />
+            <BustoPremiato p={di('marcatore')} className="pk__busto pk__busto--centro" />
+          </div>
+          <img className="pk__scritta" src="/loghi/specialone_text.svg" alt="SpecialOne" />
+          <LogoSeason n={stagione} className="pk__season" />
+          <p className="pk__sopra">Figurine ufficiali</p>
+        </div> : promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : <>
         <div className="pk__arte" aria-hidden="true" />
         <div className="pk__contenuto">
           <p className="pk__sopra">Figurine ufficiali</p>
@@ -220,7 +260,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
           {nuova ? <LogoSeason n={stagione} className="pk__season" /> : <p className="pk__stagione">Stagione {stagione}</p>}
         </div>
         </>}
-        <div className="pk__bollino" aria-hidden="true"><b>3</b><small>figurine</small></div>
+        {!vera && <div className="pk__bollino" aria-hidden="true"><b>3</b><small>figurine</small></div>}
         {vera && <div className="pk__lustro" aria-hidden="true" />}
         <div className="pk__curva" aria-hidden="true" />
         {/* Plastica: riflesso che segue l'inclinazione, grinze del foglio, pieghe delle saldature, lampo periodico */}
@@ -657,9 +697,9 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
 
 // Nell'anteprima (anche senza login) i premiati della Season 2 della Serie F, dalle foto pubbliche delle figurine.
 const PREMIATI_ANTEPRIMA: Premiato[] = [
-  { premio: 'marcatore', nome: 'O. Diakité', foto: urlFotoGiocatore('cutout/6174.webp') },
-  { premio: 'assistman', nome: 'M. Carrizo', foto: urlFotoGiocatore('cutout/6076.webp') },
-  { premio: 'portiere', nome: 'David Raya', foto: urlFotoGiocatore('cutout/4384.webp') },
+  { premio: 'marcatore', nome: 'O. Diakité', foto: urlFotoGiocatore('cutout/6174.webp'), volto: urlFotoGiocatore('players/277178.webp'), stemma: null },
+  { premio: 'assistman', nome: 'M. Carrizo', foto: urlFotoGiocatore('cutout/6076.webp'), volto: urlFotoGiocatore('players/279841.webp'), stemma: '/stemmi-squadra/thumbs/mafiester-city.png' },
+  { premio: 'portiere', nome: 'David Raya', foto: urlFotoGiocatore('cutout/4384.webp'), volto: urlFotoGiocatore('players/220901.webp'), stemma: '/stemmi-squadra/thumbs/riskmond.png' },
 ]
 
 // Anteprima della bustina senza comprarla (?anteprima=bustina): si strappa e ricomincia, non scrive niente.
