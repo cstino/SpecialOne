@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
@@ -56,33 +56,38 @@ type PropsElenco = {
   vuoto?: ReactNode
   // nei Risultati: subito solo le partite non finite e la propria; le altre finite dietro un tasto
   raccolto?: boolean
+  // l'elenco gia' caricato da chi ospita (useElencoLive): senza, lo carica da se'
+  elenco?: ElencoCaricato
   // true quando almeno una scheda e' a schermo: chi lo ospita puo' nascondere quello che sostituisce
   onPresenti?: (n: number) => void
 }
 
-export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti }: PropsElenco) {
-  const [tutte, setTutte] = useState(false)
-  const league = membership.league as League
-  const ricordo = ricordi.get(league.id)
+// L'elenco delle live di una lega, letto dal database: le partite, la partita ufficiale di ogni live finita e quali
+// l'allenatore ha gia' visto. Si sa tutto insieme o niente (pronto), cosi' chi lo mostra non disegna mai una scheda a
+// meta'. Chi apre una pagina puo' chiamarlo per conto suo e aspettarlo prima di mostrarla (la dashboard fa cosi': la
+// pagina compare gia' completa), passandolo poi a ElencoLive.
+export type ElencoCaricato = {
+  voci: Voce[] | null; partite: Map<number, number>; visteDb: Set<number>; errore: string | null
+  pronto: boolean; ferma: (fermo: boolean) => void; ricarica: () => void
+}
+export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
+  const ricordo = ricordi.get(leagueId)
   const [voci, setVoci] = useState<Voce[] | null>(ricordo?.voci ?? null)
   const [errore, setErrore] = useState<string | null>(null)
-  const [aperta, setAperta] = useState<number | null>(null)
-  // una partita finita si rivede dall'intro, senza comandi
-  const [rivedi, setRivedi] = useState(false)
   // la partita ufficiale di ogni live finita (fixture -> match): c'e' da qualche minuto dopo il fischio finale
   const [partite, setPartite] = useState<Map<number, number>>(ricordo?.partite ?? new Map())
   // le partite gia' viste, lette dal database insieme all'elenco (quelle che l'app conosce possono non essere ancora arrivate)
   const [visteDb, setVisteDb] = useState<Set<number>>(ricordo?.viste ?? new Set())
+  const fermo = useRef(false)
+  const [giro, setGiro] = useState(0)
 
   useEffect(() => {
+    if (!attivo) return
     let vivo = true
     const carica = async () => {
-      const { data, error } = await supabase.rpc('partita_live_elenco', { p_league_id: league.id })
+      const { data, error } = await supabase.rpc('partita_live_elenco', { p_league_id: leagueId })
       if (!vivo) return
       if (error) { setErrore(error.message); return }
-      // Le schede si mostrano solo quando si sa tutto: l'elenco, la partita ufficiale di ogni live finita e quali di
-      // queste l'allenatore ha gia' visto. Mostrandole a pezzi, per un attimo compariva «? – ?» anche a chi la
-      // partita l'aveva guardata, e poi il risultato.
       const lista = (data ?? []) as Voce[]
       const finite = lista.filter((v) => v.stato === 'finita').map((v) => v.fixture_id)
       let mappa = new Map<number, number>(), viste = new Set<number>()
@@ -95,14 +100,31 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
         }
       }
       if (!vivo) return
-      ricordi.set(league.id, { voci: lista, partite: mappa, viste })
+      ricordi.set(leagueId, { voci: lista, partite: mappa, viste })
       setPartite(mappa); setVisteDb(viste); setErrore(null); setVoci(lista)
     }
     void carica()
     // lo stato cambia da solo (attesa, in corso, finita): si rilegge ogni mezzo minuto, ma non mentre si guarda
-    const giro = window.setInterval(() => { if (aperta == null) void carica() }, 30000)
-    return () => { vivo = false; window.clearInterval(giro) }
-  }, [league.id, aperta])
+    const timer = window.setInterval(() => { if (!fermo.current) void carica() }, 30000)
+    return () => { vivo = false; window.clearInterval(timer) }
+  }, [leagueId, attivo, giro])
+
+  const ferma = useCallback((v: boolean) => { fermo.current = v }, [])
+  const ricarica = useCallback(() => setGiro((n) => n + 1), [])
+  return { voci, partite, visteDb, errore, pronto: !attivo || voci != null || errore != null, ferma, ricarica }
+}
+
+export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti, elenco }: PropsElenco) {
+  const [tutte, setTutte] = useState(false)
+  const league = membership.league as League
+  // l'elenco: quello che gli passa chi lo ospita, se lo ha gia' caricato, altrimenti il suo
+  const proprio = useElencoLive(league.id, !elenco)
+  const { voci, partite, visteDb, errore, ferma, ricarica } = elenco ?? proprio
+  const [aperta, setAperta] = useState<number | null>(null)
+  // una partita finita si rivede dall'intro, senza comandi
+  const [rivedi, setRivedi] = useState(false)
+  // mentre si guarda una partita l'elenco non si rilegge; usciti, si rilegge subito
+  useEffect(() => { ferma(aperta != null); if (aperta == null) ricarica() }, [aperta, ferma, ricarica])
 
   // durante l'intro la pagina della live chiede tutto lo schermo: la riga col tasto d'uscita si riduce a una
   // crocetta appoggiata sopra, senza dividere l'immagine

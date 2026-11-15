@@ -7676,15 +7676,8 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 /* La diretta a tutto schermo. L'altezza e' quella che si vede davvero (dvh): nel browser del telefono le barre
    dell'indirizzo e dei tasti rubano spazio, e con inset: 0 il fondo della pagina (il tasto di conferma) finiva sotto.
    Nell'app installata si lascia libera la fascia in basso del telefono: dentro la cornice quella misura non arriva. */
-/* la sagoma della scheda mentre arrivano i dati: stessa misura, stessi angoli, un riflesso che passa */
-/* i nomi delle squadre tengono sempre due righe: cosi' tutte le schede sono alte uguali, e la sagoma coincide */
+/* i nomi delle squadre tengono sempre due righe: cosi' tutte le schede sono alte uguali */
 .lv-card .lv-sq b { min-height: 2.4em; }
-.lv-sagoma { position: relative; display: grid; grid-template-rows: 20px 1fr 54px 46px; gap: 14px; height: 305px; padding: 14px 14px 16px; border-radius: 22px; overflow: hidden; background: linear-gradient(180deg, rgba(40,30,70,.55), rgba(18,14,32,.7)); box-shadow: inset 0 0 0 1px rgba(183,139,255,.22); }
-.lv-sagoma i { display: block; border-radius: 12px; background: rgba(255,255,255,.055); } .lv-sagoma i:first-child { width: 34%; border-radius: 8px; } .lv-sagoma i:nth-child(2) { margin: 6px 12%; background: rgba(255,255,255,.04); }
-.lv-sagoma::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%); transform: translateX(-100%); animation: lv-sagoma 1.1s ease-in-out infinite; }
-.lv-sagoma i:last-child { display: none; }
-@keyframes lv-sagoma { to { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .lv-sagoma::after { animation: none; } }
 .lv-altre { appearance: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin: 0; padding: 0 14px; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; background: rgba(255,255,255,.05); color: rgba(255,255,255,.86); font: 600 .9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; cursor: pointer; }
 .lv-altre:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .live-cornice { position: fixed; z-index: 200; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: #0a0812; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
