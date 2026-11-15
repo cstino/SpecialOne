@@ -7711,6 +7711,55 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .loot-vuoto button, .loot-shop button, .loot-oggetto button { appearance: none; margin: 0; padding: 9px 16px; border: 0; border-radius: 10px; background: #b78bff; color: #150a2a; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
 .loot-shop button:disabled, .loot-oggetto button:disabled { opacity: .45; cursor: not-allowed; }
 .loot-gruppo { display: grid; gap: 8px; } .loot-gruppo h2 { margin: 6px 0 0; font-size: 1.05rem; } .loot-gruppo h2 small { color: #a59bbd; font-size: .8rem; font-weight: 600; }
+/* La collezione: tessere piccole di vetro ghiacciato, tre per riga, e l'oggetto aperto in grande sullo stesso vetro. */
+.col-griglia { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.col-tessera { appearance: none; -webkit-appearance: none; position: relative; display: grid; gap: 2px; align-content: start; justify-items: start; min-width: 0; margin: 0; padding: 6px 6px 9px; border: 0; border-radius: 14px; color: #f3f0fb; font: inherit; text-align: left; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(160deg, rgba(255,255,255,.13), rgba(255,255,255,.035) 46%, color-mix(in srgb, var(--col) 13%, transparent)); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.08), inset 0 -1px 0 color-mix(in srgb, var(--col) 55%, transparent), 0 6px 16px rgba(0,0,0,.32); transition: transform .14s ease; }
+.col-tessera:active { transform: scale(.965); }
+.col-tessera::after { content: ""; position: absolute; left: -30%; top: -60%; width: 70%; height: 120%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.1), transparent); transform: rotate(18deg); pointer-events: none; }
+.col-tessera__img { display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--col) 22%, rgba(255,255,255,.05)), rgba(8,7,16,.5) 78%); }
+.col-tessera__img img.is-foto, .col-vetro__img img.is-foto { width: 100%; height: 100%; object-fit: cover; }
+.col-tessera__img img.is-logo { width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+.col-maglia { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
+.col-tessera__img .col-maglia { width: 112%; height: 112%; max-width: none; margin-top: 10%; }
+.col-segno { color: var(--col); font: 700 1.6rem/1 "Bai Jamjuree", ui-sans-serif, sans-serif; }
+.col-tessera b { display: block; width: 100%; padding: 0 3px; font: 700 .8rem/1.15 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.col-tessera small { padding: 0 3px; color: var(--col); font-size: .68rem; font-weight: 700; line-height: 1.2; }
+.col-tessera__uso { position: absolute; left: 10px; top: 10px; padding: 2px 7px; border-radius: 999px; background: var(--col); color: #120d1f; font: 800 .62rem/1.4 "Bai Jamjuree", ui-sans-serif, sans-serif; font-style: normal; }
+.col-tessera.is-equip { box-shadow: inset 0 0 0 1.5px var(--col), 0 6px 18px color-mix(in srgb, var(--col) 30%, transparent); }
+@media (min-width: 620px) { .col-griglia { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+
+.col-velo { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); background: rgba(6,5,12,.6); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); animation: col-velo .18s ease both; }
+.col-vetro { position: relative; display: grid; gap: 10px; width: min(100%, 400px); max-height: 100%; padding: 14px 16px 16px; border-radius: 24px; color: #f3f0fb; overflow-y: auto; scrollbar-width: none;
+  background: linear-gradient(165deg, rgba(255,255,255,.2), rgba(255,255,255,.06) 42%, color-mix(in srgb, var(--col) 16%, rgba(20,16,34,.4))); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), inset 0 0 0 1px rgba(255,255,255,.12), 0 0 0 1px color-mix(in srgb, var(--col) 30%, transparent), 0 26px 60px rgba(0,0,0,.6), 0 0 70px color-mix(in srgb, var(--col) 20%, transparent); animation: col-vetro .26s cubic-bezier(.2,.9,.3,1.1) both; }
+.col-vetro::-webkit-scrollbar { display: none; }
+.col-chiudi { appearance: none; -webkit-appearance: none; position: absolute; right: 10px; top: 10px; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: rgba(10,8,18,.55); color: #fff; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.col-chiudi svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.col-vetro__img { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--col) 26%, rgba(255,255,255,.06)), rgba(8,7,16,.55) 80%); }
+.col-vetro__img img.is-logo { width: 62%; height: 62%; object-fit: contain; filter: drop-shadow(0 8px 16px rgba(0,0,0,.5)); }
+.col-vetro__img .col-maglia { width: 100%; height: 118%; margin-top: 12%; }
+.col-vetro__img .col-segno { font-size: 3rem; }
+.col-giostra { display: flex; gap: 8px; margin: 0 -16px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.col-giostra::-webkit-scrollbar { display: none; }
+.col-giostra > * { flex: 0 0 78%; aspect-ratio: 3 / 4; border-radius: 16px; object-fit: cover; scroll-snap-align: center; background: #0c0a16; }
+.col-giostra > :only-child { flex-basis: 100%; }
+.col-vetro__tipo { display: flex; align-items: center; gap: 7px; margin: 4px 0 0; color: var(--col); font-size: .78rem; font-weight: 700; }
+.col-vetro__tipo i { width: 8px; height: 8px; border-radius: 50%; background: var(--col); box-shadow: 0 0 10px var(--col); }
+.col-vetro h3 { margin: 0; font: italic 700 1.45rem/1.12 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
+.col-vetro p { margin: 0; color: #d6cfe6; font-size: .9rem; line-height: 1.45; }
+.col-vetro dl { display: grid; gap: 0; margin: 2px 0 0; }
+.col-vetro dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.1); }
+.col-vetro dt { color: #b9b0cd; font-size: .8rem; font-weight: 600; } .col-vetro dd { margin: 0; font-size: .9rem; font-weight: 700; text-align: right; }
+.col-vetro dd.g1 { color: #ffd98a; } .col-vetro dd.g2 { color: #ffa867; } .col-vetro dd.g3 { color: #ff7d8a; }
+.col-azioni { display: flex; gap: 8px; margin-top: 4px; } .col-azioni:empty { display: none; }
+.col-azioni button { appearance: none; -webkit-appearance: none; flex: 1; text-align: center; margin: 0; padding: 12px 14px; border: 0; border-radius: 13px; background: var(--col); color: #120d1f; font: 800 .92rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; cursor: pointer; }
+.col-azioni button.is-chiaro { background: rgba(255,255,255,.1); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.col-azioni button:disabled { opacity: .5; }
+.col-avviso { color: #ffb3bd !important; font-size: .84rem !important; }
+@keyframes col-velo { from { opacity: 0; } } @keyframes col-vetro { from { opacity: 0; transform: translateY(14px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .col-velo, .col-vetro { animation: none; } .col-tessera { transition: none; } }
 .loot-oggetti { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .loot-oggetto { display: grid; gap: 6px; align-content: start; padding: 8px; border: 1px solid color-mix(in srgb, var(--col) 45%, transparent); border-radius: 14px; background: rgba(23,18,38,.9); }
 .loot-oggetto img, .loot-oggetto__segno { width: 100%; aspect-ratio: 4 / 3; border-radius: 9px; object-fit: cover; display: grid; place-items: center; background: radial-gradient(circle, #241a3b, #120d1f); color: var(--col); font-size: 2rem; font-weight: 800; }

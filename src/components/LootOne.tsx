@@ -6,6 +6,7 @@ import { GameNav, type GameView } from './GameNav'
 import { LoadingLogo } from './LoadingLogo'
 import { CimelioDisegno, type Cimelio } from './CimelioDisegno'
 import { media } from '../lib/media'
+import { componi, caricaBasi, quandoArrivaUnImmagine, PAGA } from '../lib/divisaDisegno'
 
 // LootOne (Season 4, docs/decisioni-lootone.md): i PallOni da aprire e la collezione degli oggetti. Si comprano nello ShopOne (ShopOne.tsx).
 // L'estrazione del premio avviene nel database (loot_apri): qui si mostra solo l'animazione del risultato.
@@ -67,6 +68,10 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
   const [occupato, setOccupato] = useState(false)
   const [scelta, setScelta] = useState<Rarita | null>(null)   // la rarita' del PallOne che l'allenatore ha scelto di aprire
   const [avviso, setAvviso] = useState<string | null>(null)
+  const [dettaglio, setDettaglio] = useState<string | null>(null)   // l'oggetto della collezione aperto in grande
+  // le maglie delle fantasie si disegnano sul momento: quando arriva una base o una trama si ridisegnano
+  const [giro, setGiro] = useState(0)
+  useEffect(() => { quandoArrivaUnImmagine(() => setGiro((n) => n + 1)); void caricaBasi(); return () => quandoArrivaUnImmagine(() => {}) }, [])
   const attesaRef = useRef<HTMLVideoElement>(null), apreRef = useRef<HTMLVideoElement>(null)
   const suono = useRef<HTMLAudioElement | null>(null)
 
@@ -240,31 +245,83 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
                   <small><i className="bch-rarita" aria-hidden="true" />{CIMELIO[c.tipo]}{c.tipo === 'biglietto' && c.giornata ? ` · ${c.playoff ? 'playoff' : `giornata ${c.giornata}`}, Season ${c.stagione}` : ''} · {NOME[c.rarita]}</small></figcaption>
               </figure>)}</div>}
         </div>
-        {/* Quello che non si possiede resta nascosto: si scopre aprendo i PallOni. Si vede solo quanti ne mancano. */}
+        {/* Quello che non si possiede resta nascosto: si scopre aprendo i PallOni. Si vede solo quanti ne mancano.
+            Tessere piccole di vetro, tre per riga: toccandone una si apre in grande con quello che fa. */}
         {TIPI.filter((t) => stato.oggetti.some((o) => o.tipo === t)).map((t) => {
           const tutti = stato.oggetti.filter((o) => o.tipo === t)
-          const lista = tutti.filter((o) => o.mio)
+          const lista = tutti.filter((o) => o.mio).sort((a, b) => NUMERO[b.rarita] - NUMERO[a.rarita] || a.nome.localeCompare(b.nome))
           return <div key={t} className="loot-gruppo">
             <h2>{TIPO[t]} <small>{lista.length} su {tutti.length}</small></h2>
             {lista.length === 0 && <p className="loot-nota">Ancora nessuno: si trovano nei PallOni.</p>}
-            <div className="loot-oggetti">{lista.map((o) => {
+            <div className="col-griglia">{lista.map((o) => {
               const equip = (t === 'stadio' && stato.equip?.stadio === o.id) || (t === 'canzone' && stato.equip?.canzone === o.id)
-              const serve = t === 'stadio' ? stato.regole.livello_stadio[o.rarita] : 0
-              const img = typeof o.dati?.img === 'string' ? media(o.dati.img) : null
-              return <article key={o.id} className={`loot-oggetto ${o.mio ? '' : 'is-chiuso'} ${equip ? 'is-equip' : ''}`.trim()} style={{ '--col': COLORE[o.rarita] } as React.CSSProperties}>
-                {img ? <img src={img} alt="" loading="lazy" className={t === 'sponsor' ? 'is-logo' : ''} /> : <div className="loot-oggetto__segno">{o.nome.slice(0, 1)}</div>}
-                <div><b>{o.nome}</b><small>{NOME_F[o.rarita]}{!o.mio ? ' · nei PallOni' : (o.quantita ?? 1) > 1 ? ` · ne hai ${o.quantita}` : ''}</small></div>
-                {t === 'canzone' && typeof o.dati?.file === 'string' && <button type="button" className="loot-oggetto__ascolta" onClick={() => ascolta(o.id, o.dati!.file as string)}>{inAscolto === o.id ? 'Ferma' : 'Ascolta'}</button>}
-                {o.mio && (t === 'stadio' || t === 'canzone') && (equip
-                  ? <button type="button" onClick={() => void equipaggia(o, true)} disabled={occupato}>In uso · togli</button>
-                  : stato.livello_stadio >= serve
-                    ? <button type="button" onClick={() => void equipaggia(o, false)} disabled={occupato}>Usa</button>
-                    : <small className="loot-oggetto__blocco">Serve lo Stadio al livello {serve}</small>)}
-              </article>
+              return <button key={o.id} type="button" className={`col-tessera is-${t} ${equip ? 'is-equip' : ''}`.trim()} style={{ '--col': COLORE[o.rarita] } as React.CSSProperties} onClick={() => setDettaglio(o.id)}>
+                <span className="col-tessera__img"><FiguraOggetto o={o} giro={giro} lato={150} /></span>
+                <b>{o.nome}</b>
+                <small>{NOME_F[o.rarita]}{(o.quantita ?? 1) > 1 ? ` · ×${o.quantita}` : ''}</small>
+                {equip && <i className="col-tessera__uso">In uso</i>}
+              </button>
             })}</div>
           </div>
         })}
         {stato.oggetti.length === 0 && <div className="loot-vuoto"><h2>La collezione è vuota</h2><p>Gli oggetti arriveranno con i primi PallOni.</p></div>}
+        {(() => {
+          const o = dettaglio ? stato.oggetti.find((x) => x.id === dettaglio && x.mio) : null
+          if (!o) return null
+          const equip = (o.tipo === 'stadio' && stato.equip?.stadio === o.id) || (o.tipo === 'canzone' && stato.equip?.canzone === o.id)
+          const serve = o.tipo === 'stadio' ? stato.regole.livello_stadio[o.rarita] : 0
+          const chiudi = () => { setDettaglio(null); if (inAscolto) { anteprima.current?.pause(); setInAscolto(null) } }
+          const str = (k: string) => (typeof o.dati?.[k] === 'string' ? (o.dati[k] as string) : null)
+          const sp = o.tipo === 'sponsor' ? (PAGA as Record<string, { paga: string; u?: string; s?: string }>)[str('slug') ?? ''] : null
+          const fr = o.tipo === 'frase' ? umoreFrase(Number(o.dati?.barra ?? 0)) : null
+          return <div className="col-velo" role="dialog" aria-modal="true" aria-label={o.nome} onClick={chiudi}>
+            <div className={`col-vetro is-${o.tipo}`} style={{ '--col': COLORE[o.rarita] } as React.CSSProperties} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="col-chiudi" aria-label="Chiudi" onClick={chiudi}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              {o.tipo === 'stadio'
+                ? <div className="col-giostra">
+                    {str('ingresso') && <video src={media(str('ingresso')!)} autoPlay muted loop playsInline />}
+                    {str('aerea') && <img src={media(str('aerea')!)} alt="" />}
+                    {str('video') ? <video src={media(str('video')!)} poster={str('img') ? media(str('img')!) : undefined} autoPlay muted loop playsInline /> : str('img') && <img src={media(str('img')!)} alt="" />}
+                    {str('video') && str('img') && <img src={media(str('img')!)} alt="" />}
+                  </div>
+                : <div className="col-vetro__img"><FiguraOggetto o={o} giro={giro} lato={420} /></div>}
+              <p className="col-vetro__tipo"><i aria-hidden="true" />{TIPO[o.tipo]} · {NOME_F[o.rarita]}{(o.quantita ?? 1) > 1 ? ` · ne hai ${o.quantita}` : ''}</p>
+              <h3>{o.tipo === 'frase' ? `«${o.nome}»` : o.nome}</h3>
+              {o.tipo === 'stadio' && <>
+                <p>È il campo su cui giochi in casa nella partita live, e quello che vedono gli avversari quando vengono da te.</p>
+                <dl><div><dt>Livello dello Stadio richiesto</dt><dd>{serve}</dd></div><div><dt>Il tuo livello</dt><dd>{stato.livello_stadio}</dd></div></dl>
+              </>}
+              {o.tipo === 'sponsor' && <>
+                <p>Sponsor {str('ruolo') === 'tecnico' ? 'tecnico: il suo logo va sul petto, accanto allo stemma' : 'principale: il suo logo va al centro della maglia'}.</p>
+                <dl>
+                  <div><dt>Ti paga</dt><dd>{sp?.paga ?? str('paga')}</dd></div>
+                  {(sp?.u ?? str('ultimate')) && <div><dt>PallOne Ultimate</dt><dd>{sp?.u ?? str('ultimate')}</dd></div>}
+                  {(sp?.s ?? str('special')) && <div><dt>PallOne Special</dt><dd>{sp?.s ?? str('special')}</dd></div>}
+                </dl>
+              </>}
+              {o.tipo === 'fantasia' && <p>Una fantasia in più per le tue divise: la colori come vuoi nel creatore. Qui la vedi in grigio.</p>}
+              {o.tipo === 'canzone' && <>
+                <p>Suona a ogni gol della tua squadra quando giochi in casa.</p>
+                {str('da') && <dl><div><dt>Parte dal minuto</dt><dd>{str('da')}</dd></div></dl>}
+              </>}
+              {o.tipo === 'frase' && fr && <>
+                <p>Una frase da gridare dalla panchina durante la partita live.</p>
+                <dl><div><dt>A chi la dici</dt><dd>{VERSO_FRASE[str('verso') ?? 'tutti'] ?? '—'}</dd></div><div><dt>Effetto sull’arbitro</dt><dd className={`g${fr[1]}`}>{fr[0]}</dd></div></dl>
+              </>}
+              <div className="col-azioni">
+                {o.tipo === 'canzone' && str('file') && <button type="button" className="is-chiaro" onClick={() => ascolta(o.id, str('file')!)}>{inAscolto === o.id ? 'Ferma' : 'Ascolta'}</button>}
+                {(o.tipo === 'stadio' || o.tipo === 'canzone') && (equip
+                  ? <button type="button" className="is-chiaro" onClick={() => void equipaggia(o, true)} disabled={occupato}>In uso · togli</button>
+                  : stato.livello_stadio >= serve
+                    ? <button type="button" onClick={() => void equipaggia(o, false)} disabled={occupato}>Usa</button>
+                    : <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>)}
+                {(o.tipo === 'sponsor' || o.tipo === 'fantasia') && <button type="button" onClick={() => onNavigate('divise')}>Vai alle Divise</button>}
+                {o.tipo === 'frase' && <button type="button" onClick={() => onNavigate('prepartita')}>Vai allo Stadio</button>}
+              </div>
+              {avviso && <p className="col-avviso" role="alert">{avviso}</p>}
+            </div>
+          </div>
+        })()}
       </section>}
     </>
   }
@@ -284,6 +341,25 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
 }
 
 // La coppa della bacheca: un disegno semplice, nel colore del metallo.
+const VERSO_FRASE: Record<string, string> = { avversario: 'All’avversario', arbitro: 'All’arbitro', giocatori: 'Ai tuoi giocatori', tutti: 'A tutti' }
+// quanto la frase muove la pazienza dell'arbitro, in parole (le stesse del menu Stadio)
+const umoreFrase = (b: number): [string, number] => (b < 0 ? ['Calma l’arbitro', 0] : b <= 3 ? ['Non dà fastidio', 0] : b <= 9 ? ['Irrita l’arbitro', 1] : b <= 17 ? ['Lo fa arrabbiare', 2] : ['Rischi il cartellino', 3])
+
+// La figura di un oggetto della collezione: la foto dello stadio, il logo dello sponsor, l'icona di canzone e frase,
+// e per le fantasie la maglia vera disegnata in grigio (bianco, grigio scuro, dettagli neri).
+const GRIGI = { c1: '#e8e8ee', c2: '#4a4d59', c3: '#16161d', colletto: 1, principale: '', tecnico: '', stemma: 'destra' }
+function FiguraOggetto({ o, giro, lato }: { o: Oggetto; giro: number; lato: number }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  const fantasia = o.tipo === 'fantasia' && typeof o.dati?.fantasia === 'string' ? o.dati.fantasia : null
+  useEffect(() => {
+    if (fantasia && tela.current) (componi as unknown as (d: object, u: HTMLCanvasElement, s: null, l: boolean) => boolean)({ ...GRIGI, fantasia }, tela.current, null, false)
+  }, [fantasia, giro, lato])
+  if (fantasia) return <canvas ref={tela} width={lato * 2} height={lato * 2} className="col-maglia" />
+  const img = typeof o.dati?.img === 'string' ? media(o.dati.img) : null
+  if (!img) return <span className="col-segno">{o.nome.slice(0, 1)}</span>
+  return <img src={img} alt="" loading="lazy" className={o.tipo === 'stadio' ? 'is-foto' : 'is-logo'} />
+}
+
 // L'immagine vera della coppa (grafica del 14-15/11, ritagliata): il trofeo col marchio per il titolo, il piatto
 // d'argento per la regular season, con lo stemma della conference dove ci sono.
 function immagineCoppa(c: { tipo: 'titolo' | 'regular'; conferenza: string | null }): string {
