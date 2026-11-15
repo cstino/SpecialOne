@@ -124,7 +124,7 @@ function traccia(reg, q1, evs) {
       const attesa = e.tipo === 'rigore' ? 1.3 : 0.25;
       const d = Math.hypot(a[0] - da[0], a[1] - da[1]);
       const volo = Math.min(0.9, Math.max(0.22, d / 27));
-      const dentro = e.esito === 'gol' ? (e.l === 0 ? 1.7 : -1.7) : 0;
+      const dentro = e.esito === 'gol' || e.esito === 'annullato' ? (e.l === 0 ? 1.7 : -1.7) : 0;   // anche il gol poi annullato entra in rete
       punto(reg, e.t, da[0], da[1], e.g);
       punto(reg, e.t + attesa, da[0], da[1], null, e.testa ? 0.25 : 0.08);
       punto(reg, e.t + attesa + volo, a[0] + dentro, a[1], null);

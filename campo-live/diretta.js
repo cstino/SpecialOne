@@ -300,6 +300,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'palo'); }
     } else if (f.esito === 'fuori') {
       if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); }
+    } else if (f.esito === 'annullato') {
+      // Il gol che il VAR sta per togliere: per chi guarda e' un gol vero. Parte la festa di sempre, col risultato
+      // che sale, il boato e la canzone; il VAR arriva solo quando la festa e' finita, come una sorpresa
+      // (vedi l'evento 'var' piu' sotto). Il risultato vero non cambia: il numero in piu' vale solo per la festa.
+      if (!muto) { gol[f.l]++; card(f, 'gol'); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
     }
   }
 
@@ -310,6 +315,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // Le card degli esiti: la stessa della cronaca di oggi (testata, foto, cognome, squadra e minuto), verde sul gol
   // (col risultato), rossa sulla parata (in foto il portiere), ambra sul palo, grigia sul tiro fuori (con una riga
   // che dice com'e' andata). Entra un attimo dopo l'esito; quella del gol dura quanto la festa della regia.
+  let festaFinoA = 0;   // fino a quando dura la festa di un gol che il VAR sta per annullare
   const CARD = {
     gol: { titolo: 'GOOOL!', durata: 3 },
     parata: { titolo: 'PARATA!', durata: 2 },
@@ -441,7 +447,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
-    else if (e.tipo === 'var') { const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l); if (!muto) { fischia('lungo'); scenaVar(t); } }
+    else if (e.tipo === 'var') {
+      const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l);
+      // dopo un gol il VAR aspetta che la festa finisca: prima si esulta, poi arriva la doccia fredda
+      if (!muto) { const tra = e.cosa === 'gol_annullato' ? Math.max(0, festaFinoA - Date.now()) : 0;
+        scenaVar.finoA = Date.now() + tra + 8400;   // chi viene dopo (il rigore) sa gia' fino a quando aspettare
+        setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t); }, tra); }
+    }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l);
