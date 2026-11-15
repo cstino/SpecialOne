@@ -65,6 +65,8 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   const [rivedi, setRivedi] = useState(false)
   // la partita ufficiale di ogni live finita (fixture -> match): c'e' da qualche minuto dopo il fischio finale
   const [partite, setPartite] = useState<Map<number, number>>(new Map())
+  // le partite gia' viste, lette dal database insieme all'elenco (quelle che l'app conosce possono non essere ancora arrivate)
+  const [visteDb, setVisteDb] = useState<Set<number>>(new Set())
 
   useEffect(() => {
     let vivo = true
@@ -72,11 +74,22 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
       const { data, error } = await supabase.rpc('partita_live_elenco', { p_league_id: league.id })
       if (!vivo) return
       if (error) { setErrore(error.message); return }
-      setErrore(null); setVoci((data ?? []) as Voce[])
-      const finite = ((data ?? []) as Voce[]).filter((v) => v.stato === 'finita').map((v) => v.fixture_id)
-      if (!finite.length) return
-      const { data: righe } = await supabase.from('matches').select('id, fixture_id').in('fixture_id', finite)
-      if (vivo) setPartite(new Map(((righe ?? []) as Array<{ id: number; fixture_id: number }>).map((r) => [r.fixture_id, r.id])))
+      // Le schede si mostrano solo quando si sa tutto: l'elenco, la partita ufficiale di ogni live finita e quali di
+      // queste l'allenatore ha gia' visto. Mostrandole a pezzi, per un attimo compariva «? – ?» anche a chi la
+      // partita l'aveva guardata, e poi il risultato.
+      const lista = (data ?? []) as Voce[]
+      const finite = lista.filter((v) => v.stato === 'finita').map((v) => v.fixture_id)
+      let mappa = new Map<number, number>(), viste = new Set<number>()
+      if (finite.length) {
+        const { data: righe } = await supabase.from('matches').select('id, fixture_id').in('fixture_id', finite)
+        mappa = new Map(((righe ?? []) as Array<{ id: number; fixture_id: number }>).map((r) => [r.fixture_id, r.id]))
+        if (mappa.size) {
+          const { data: rivelate } = await supabase.from('match_reveals').select('match_id').in('match_id', [...mappa.values()])
+          viste = new Set(((rivelate ?? []) as Array<{ match_id: number }>).map((r) => r.match_id))
+        }
+      }
+      if (!vivo) return
+      setPartite(mappa); setVisteDb(viste); setErrore(null); setVoci(lista)
     }
     void carica()
     // lo stato cambia da solo (attesa, in corso, finita): si rilegge ogni mezzo minuto, ma non mentre si guarda
@@ -114,7 +127,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
     for (const f of guardate) { const m = partite.get(f); if (m != null && !visti.has(m)) onVista(m) }
   }, [guardate, partite, visti, onVista])
   // il risultato della propria partita finita resta coperto finche' non la si e' vista
-  const coperta = (v: Voce) => v.stato === 'finita' && mia(v) && !guardate.has(v.fixture_id) && !(partite.has(v.fixture_id) && visti.has(partite.get(v.fixture_id)!))
+  const coperta = (v: Voce) => v.stato === 'finita' && mia(v) && !guardate.has(v.fixture_id) && !(partite.has(v.fixture_id) && (visti.has(partite.get(v.fixture_id)!) || visteDb.has(partite.get(v.fixture_id)!)))
   // nella dashboard una sola scheda: la partita in corso, altrimenti quella che sta per cominciare, altrimenti l'ultima finita
   const peso = (v: Voce) => (v.stato === 'in_corso' ? 0 : v.stato === 'attesa' ? 1 : 2)
   const ordinate = !voci ? null : soloMia
