@@ -225,6 +225,38 @@
   .varScena.film.su { animation-duration: 8.2s; }
   .varScena.film.su .varTesto { animation-delay: 2.9s; }
   @keyframes var-parole { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  /* Il calcio di rigore a tutto schermo: porta e portiere in alto, il prato col dischetto, chi tira in basso */
+  .rigScena { --col: var(--casa); position: fixed; inset: 0; z-index: 26; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; gap: 4px; padding: max(16px, env(safe-area-inset-top)) 0 0; overflow: hidden; opacity: 0; pointer-events: none; color: #fff; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none;
+    background: radial-gradient(120% 46% at 50% 0%, color-mix(in srgb, var(--col) 38%, transparent), transparent 66%), linear-gradient(180deg, #0b0a16, #100e1e); }
+  .rigScena.su { opacity: 1; animation: rig-entra .32s ease both; }
+  .rigTitolo { margin: 6px 0 0; font: italic 700 clamp(26px, 8vw, 34px)/1 var(--carattere-card); text-shadow: 0 3px 18px rgba(0,0,0,.6); }
+  .rigSotto { margin: 0 0 10px; font: 600 14px/1.2 var(--carattere-card); color: rgba(255,255,255,.72); }
+  .rigCampo { position: relative; display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; min-height: 0; }
+  .rigPorta { position: relative; z-index: 1; flex: none; width: min(88%, 380px); aspect-ratio: 2.1; border: 7px solid #f4f4f8; border-bottom: 0; border-radius: 6px 6px 0 0; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 -8px 34px rgba(255,255,255,.14); }
+  .rigRete { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(255,255,255,.17) 0 1.5px, transparent 1.5px 13px), repeating-linear-gradient(0deg, rgba(255,255,255,.17) 0 1.5px, transparent 1.5px 13px), linear-gradient(180deg, rgba(8,10,20,.78), rgba(8,10,20,.5)); }
+  .rigScena.gol.deciso .rigRete { animation: rig-rete .5s ease-out both; }
+  .rigPortiere { position: absolute; left: 50%; bottom: -3%; width: 44%; margin-left: -22%; transform-origin: 50% 80%; filter: drop-shadow(0 6px 10px rgba(0,0,0,.55)); }
+  .rigPortiere canvas, .rigTiratore canvas { display: block; width: 100%; height: auto; }
+  /* il prato comincia sulla linea di porta e arriva in fondo: riga di porta, area piccola in prospettiva, dischetto */
+  .rigPrato { position: relative; flex: 1 1 auto; align-self: stretch; min-height: 0; border-top: 3px solid rgba(255,255,255,.88);
+    background: radial-gradient(70% 55% at 50% 0%, rgba(255,255,255,.13), transparent 70%), repeating-linear-gradient(180deg, #17592f 0 34px, #135029 34px 68px); }
+  .rigArea { position: absolute; left: 50%; top: 0; width: min(74%, 330px); height: 17%; transform: translateX(-50%) perspective(300px) rotateX(38deg); transform-origin: 50% 0; border: 2.5px solid rgba(255,255,255,.6); border-top: 0; }
+  .rigDischetto { position: absolute; left: 50%; top: 34%; width: 20px; height: 8px; margin-left: -10px; border-radius: 50%; background: rgba(255,255,255,.9); }
+  .rigPalla { position: absolute; z-index: 2; left: 50%; top: 34%; width: 36px; height: 36px; margin: -27px 0 0 -18px; border-radius: 50%; will-change: transform;
+    background: radial-gradient(circle at 34% 30%, #fff 0 34%, #d9dbe6 60%, #8a8fa6 100%), #fff; box-shadow: inset -3px -4px 0 rgba(0,0,0,.14), 0 6px 8px rgba(0,0,0,.45); }
+  .rigPalla::after { content: ""; position: absolute; inset: 26%; background: #1c1b2a; clip-path: polygon(50% 0, 100% 38%, 81% 100%, 19% 100%, 0 38%); opacity: .82; }
+  .rigTiratore { position: absolute; z-index: 3; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); display: grid; justify-items: center; width: min(58vw, 240px); transform: translateX(-50%); text-align: center; }
+  .rigTiratore canvas { filter: drop-shadow(0 8px 14px rgba(0,0,0,.6)); -webkit-mask: linear-gradient(180deg, #000 70%, transparent 96%); mask: linear-gradient(180deg, #000 70%, transparent 96%); margin-bottom: -30%; }
+  .rigTiratore b { position: relative; padding: 5px 16px; border-radius: 999px; background: color-mix(in srgb, var(--col) 78%, #0b0a16); font: 700 18px/1.2 var(--carattere-card); box-shadow: 0 4px 14px rgba(0,0,0,.5); }
+  .rigTiratore small { margin-top: 6px; font: 500 13px/1.2 var(--carattere-card); color: rgba(255,255,255,.78); min-height: 16px; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
+  .rigScena.tirato .rigTiratore { transition: opacity .25s ease, transform .25s ease; opacity: .3; transform: translateX(-50%) translateY(18px) scale(.94); }
+  .rigEsito { position: absolute; z-index: 4; left: 0; right: 0; top: 22%; margin: 0; text-align: center; font: italic 700 clamp(58px, 18vw, 84px)/1 var(--carattere-card); opacity: 0; text-shadow: 0 6px 30px rgba(0,0,0,.8), 0 0 2px rgba(0,0,0,.9); }
+  .rigScena.gol .rigEsito { color: color-mix(in srgb, var(--col) 50%, #fff); }
+  .rigScena.deciso .rigEsito { animation: rig-esito .34s cubic-bezier(.2,1.5,.4,1) both; }
+  @keyframes rig-entra { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+  @keyframes rig-esito { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
+  @keyframes rig-rete { 0% { transform: none; filter: brightness(1); } 35% { transform: scale(1.03, 1.06); filter: brightness(2.2); } 100% { transform: none; filter: brightness(1.15); } }
+  @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigScena.deciso .rigEsito, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varTesto { animation: none; opacity: 1; clip-path: none; } }
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .festa.su { animation: feTutto var(--durata) linear both; }

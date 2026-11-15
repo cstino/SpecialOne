@@ -54,7 +54,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // una volta sola e poi taceva.
   function sblocca() {
     if (sbloccato) return; sbloccato = true;
-    for (const a of [tifo?.[1 - tifoAttivo], esultanza, boato]) { if (!a) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+    for (const a of [tifo?.[1 - tifoAttivo], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
   }
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
   // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
@@ -63,6 +63,16 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (boato) { boato.volume = lato === 0 ? 1 : 0.4; boato.currentTime = 0; boato.play().catch(() => {}); }
     if (esultanza && lato === 0) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
   };
+  // Il fischietto dell'arbitro (suoni.fischio corto, suoni.fischioLungo): un colpo sul fallo, sul fuorigioco e al via,
+  // uno lungo quando si va al VAR, due a fine primo tempo, tre al fischio finale. Sui calci d'angolo non fischia.
+  const fischi = typeof Audio === 'function' ? { corto: suoni.fischio ? new Audio(suoni.fischio) : null, lungo: suoni.fischioLungo ? new Audio(suoni.fischioLungo) : null } : {};
+  for (const a of Object.values(fischi)) if (a) a.preload = 'auto';
+  const SERIE_FISCHI = { corto: [['corto', 0]], lungo: [['lungo', 0]], intervallo: [['corto', 0], ['lungo', 380]], finale: [['corto', 0], ['corto', 380], ['lungo', 760]] };
+  function fischia(come = 'corto') {
+    if (!audio) return;
+    for (const [quale, dopo] of SERIE_FISCHI[come] ?? SERIE_FISCHI.corto) { const base = fischi[quale] ?? fischi.corto; if (!base) continue;
+      setTimeout(() => { if (!audio) return; const a = dopo ? base.cloneNode() : base; a.volume = 0.75; a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
+  }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
     audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio);
     if (!audio) { esultanza?.pause(); boato?.pause(); }
@@ -101,7 +111,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     iniziaTempo();
     el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
-    cronaca("Calcio d'inizio", "1'", 'forte', 'fischio');
+    cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); fischia(); provaVarPartita();
   }
 
   // ---- gli ordini dell'allenatore (sostituzioni e tattica) ----
@@ -247,13 +257,16 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // col filmato la scena dura di piu': prima il gesto dell'arbitro per intero, poi le parole
     s.classList.toggle('film', !!opzioni.filmatoVar);
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
-    clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), opzioni.filmatoVar ? 8200 : 6200);
+    const dura = opzioni.filmatoVar ? 8200 : 6200; scenaVar.finoA = Date.now() + dura;
+    clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), dura);
   }
 
   // il filmato si scarica subito, in silenzio: quando serve parte senza attese
   if (opzioni.filmatoVar) { const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = opzioni.filmatoVar; scenaVar.pronto = v; }
   // per guardare la scena senza aspettare che capiti: opzioni.provaVar la mostra una volta dopo qualche secondo
-  if (opzioni.provaVar) setTimeout(() => scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'), 3000);
+  // (parte dieci secondi dopo il calcio d'inizio, non sull'intro: vedi provaVarPartita)
+  let provaVarFatta = !opzioni.provaVar;
+  const provaVarPartita = () => { if (provaVarFatta) return; provaVarFatta = true; setTimeout(() => { fischia('lungo'); scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'); }, 10000); };
 
   function avviso(testo, tono) {
     const a = el('#avviso');
@@ -271,15 +284,15 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`GOL ${sq} — ${nome(f.g)}  ${gol[0]}-${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l);
-      if (!muto) { card(f, 'gol'); suonaEsultanza(f.l); }
+      if (!muto) { if (f.rigore) scenaRigore(f); else { card(f, 'gol'); suonaEsultanza(f.l); } }
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
-      if (!muto) card(f, 'parata');
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); }
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)}`, minutoA(f.t0), 'forte', 'palo', f.l);
-      if (!muto) card(f, 'palo');
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'palo'); }
     } else if (f.esito === 'fuori') {
-      if (!muto) card(f, 'fuori');
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); }
     }
   }
 
@@ -343,18 +356,75 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     g.classList.remove('su'); void g.offsetWidth; g.classList.add('su');   // fa ripartire l'animazione
   }
 
+  // Il calcio di rigore, a tutto schermo: la porta col portiere, chi tira, il pallone che parte e l'esito. La stessa
+  // scena servira' per i rigori dopo i supplementari. f = l'effetto 'esito' del tiro (f.rigore), che dice gia' com'e'
+  // finita: gol, parata, palo o fuori. Se c'e' ancora la scena del VAR si aspetta che finisca.
+  const RIG = { tiro: 1150, volo: 420, esito: 1620, fineGol: 2250, fine: 3600 };
+  const ESITO_RIG = { gol: 'Gol!', parata: 'Parato!', palo: 'Palo!', fuori: 'Fuori!' };
+  function scenaRigore(f) {
+    const attesa = Math.max(0, (scenaVar.finoA ?? 0) - Date.now() + 150);
+    if (attesa > 0) { setTimeout(() => scenaRigore(f), attesa); return; }
+    let s = nelDoc('#rigScena');
+    if (!s) { s = document.createElement('div'); s.id = 'rigScena'; s.className = 'rigScena'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
+    const l = f.l, tira = reg.giocatori.get(f.g), porta = (f.g2 != null && reg.giocatori.get(f.g2)) || [...reg.giocatori.values()].find((g) => g.lato === 1 - l && g.slot === 'GK');
+    // dove va il pallone (in centesimi della porta: 0-100 da sinistra, 0 la traversa e 100 la linea) e dove si butta il portiere
+    const caso = Math.abs(Math.round((f.t0 ?? 0) * 13 + (f.g ?? 0))), dx = caso % 2 === 0, alto = caso % 3 === 0;
+    const lato = dx ? 1 : -1, stessa = f.esito === 'parata' ? true : f.esito === 'gol' ? caso % 5 === 0 : caso % 4 !== 0;
+    const meta = f.esito === 'gol' ? [50 + lato * 36, alto ? 22 : 74] : f.esito === 'parata' ? [50 + lato * 26, alto ? 34 : 58] : f.esito === 'palo' ? [50 + lato * 50.5, 52] : alto ? [50 + lato * 22, -26] : [50 + lato * 66, 48];
+    const tuffo = stessa ? lato : -lato;
+    s.className = `rigScena ${f.esito}`;
+    s.style.setProperty('--col', opzioni.colori?.[l] ?? (l === 0 ? 'var(--casa)' : 'var(--ospite)'));
+    s.innerHTML = `<p class="rigTitolo">Calcio di rigore</p><p class="rigSotto"></p>
+      <div class="rigCampo"><div class="rigPorta"><i class="rigRete" aria-hidden="true"></i><div class="rigPortiere"><canvas width="360" height="360" aria-hidden="true"></canvas></div></div>
+      <div class="rigPrato"><i class="rigArea" aria-hidden="true"></i><i class="rigDischetto" aria-hidden="true"></i><i class="rigPalla" aria-hidden="true"></i><p class="rigEsito"></p></div></div>
+      <div class="rigTiratore"><canvas width="480" height="600" aria-hidden="true"></canvas><b></b><small></small></div>`;
+    s.querySelector('.rigSotto').textContent = `${squadre[l].nome} · ${minutoA(f.t0)}`;
+    s.querySelector('.rigTiratore b').textContent = nome(f.g);
+    s.querySelector('.rigTiratore small').textContent = porta ? `contro ${porta.nome}` : '';
+    s.querySelector('.rigEsito').textContent = ESITO_RIG[f.esito] ?? '';
+    // i due mezzi busti, come nelle formazioni: chi tira con la sua maglia, il portiere con quella da portiere
+    if (opzioni.busto) {
+      if (tira) opzioni.busto(s.querySelector('.rigTiratore canvas'), { id: tira.id, slot: tira.slot === 'GK' ? 'GK' : 'ST' }, l, foto[tira.id]);
+      if (porta) opzioni.busto(s.querySelector('.rigPortiere canvas'), { id: porta.id, slot: 'GK' }, 1 - l, foto[porta.id]);
+    }
+    s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
+    fischia();
+    const fermo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const palla = s.querySelector('.rigPalla'), gk = s.querySelector('.rigPortiere'), campoR = s.querySelector('.rigCampo'), portaR = s.querySelector('.rigPorta');
+    clearTimeout(scenaRigore.t1); clearTimeout(scenaRigore.t2); clearTimeout(scenaRigore.t3);
+    scenaRigore.t1 = setTimeout(() => {
+      // il pallone dal dischetto al punto della porta: le misure si leggono adesso, a scena montata
+      const c = campoR.getBoundingClientRect(), q = portaR.getBoundingClientRect(), b = palla.getBoundingClientRect();
+      const x = q.left + q.width * meta[0] / 100 - (b.left + b.width / 2), y = q.top + q.height * meta[1] / 100 - (b.top + b.height / 2);
+      const arrivo = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(.56) rotate(540deg)`;
+      const passi = f.esito === 'palo' ? [{ transform: 'none' }, { transform: arrivo, offset: 0.62 }, { transform: `translate(${(x - lato * c.width * 0.3).toFixed(1)}px, ${(y + c.height * 0.2).toFixed(1)}px) scale(.7) rotate(700deg)` }]
+        : f.esito === 'parata' ? [{ transform: 'none' }, { transform: arrivo, offset: 0.7 }, { transform: `translate(${(x + lato * 26).toFixed(1)}px, ${(y + 40).toFixed(1)}px) scale(.6) rotate(640deg)` }]
+        : [{ transform: 'none' }, { transform: arrivo }];
+      const durata = fermo ? 1 : RIG.volo * (f.esito === 'palo' || f.esito === 'parata' ? 1.5 : 1);
+      palla.animate?.(passi, { duration: durata, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'forwards' });
+      gk.animate?.([{ transform: 'none' }, { transform: `translate(${tuffo * 62}%, ${alto && stessa ? -22 : -4}%) rotate(${tuffo * 40}deg)` }], { duration: fermo ? 1 : RIG.volo * 0.95, delay: fermo ? 0 : 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+      s.classList.add('tirato');
+    }, RIG.tiro);
+    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); }, RIG.esito);
+    scenaRigore.t3 = setTimeout(() => {
+      s.classList.remove('su');
+      // dopo il gol su rigore parte la festa di sempre, con il boato e la canzone di casa
+      if (f.esito === 'gol') { card(f, 'gol'); suonaEsultanza(f.l); }
+    }, f.esito === 'gol' ? RIG.fineGol : RIG.fine);
+  }
+
   // Un evento del motore: conta per i numeri e, se e' importante, va in cronaca
   function evento(e, muto) {
     const l = e.l, sq = l != null ? squadre[l].sigla : '', m = minutoDi(e.tm, e.s);
     if (e.tipo === 'tiro' || e.tipo === 'rigore') { num.tiri[l]++; if (e.esito === 'gol' || e.esito === 'parata') num.porta[l]++; }
     else if (e.tipo === 'angolo') num.angoli[l]++;
-    else if (e.tipo === 'fallo') num.falli[l]++;
-    else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) avviso('FUORIGIOCO', 'giallo'); }
+    else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) fischia(); }
+    else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); } }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
-    else if (e.tipo === 'var') { const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l); if (!muto) scenaVar(t); }
+    else if (e.tipo === 'var') { const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l); if (!muto) { fischia('lungo'); scenaVar(t); } }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l);
@@ -398,14 +468,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!reg) return;
     if (!ric && fase === 'intervallo' && !pausa) {
       attesa -= dt;
-      if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'", 'forte', 'fischio'); }
+      if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'", 'forte', 'fischio'); fischia(); }
     }
     if (!ric && fase === 'gioco' && !pausa) r += dt * vel;
     if (!ric && fase === 'gioco' && r >= regia.durata) {
       r = regia.durata;
       passa(regia.a, salto);
-      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); sipario('Intervallo', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); sipario('Finale', true); }
+      if (iTempo === 0) { fase = 'intervallo'; attesa = SEC_INTERVALLO; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); fischia('intervallo'); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); fischia('finale'); sipario('Finale', true); }
     }
     const t = fase === 'gioco' ? tempoMotore(regia, r) : regia.a;
     const seg = segmentoA(regia, Math.min(r, regia.durata - 1e-6));
@@ -445,7 +515,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
       if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
-        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : "1'", 'forte', 'fischio'); }
+        cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : "1'", 'forte', 'fischio'); if (s.r < 2) fischia(); provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
       r = dove;
@@ -453,9 +523,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     } else if (!chiuso[iTempo] && s.coperto >= s.tempi.tempo) {
       // intervallo o fine: si chiude il tempo una volta sola, quando e' arrivato tutto
       chiuso[iTempo] = true; inAttesaRete = false;
+      const eroQui = fase === 'gioco' && !salto;   // chi entra a tempo gia' finito non sente fischiare
       r = regia.durata; passa(regia.a, salto);
-      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); sipario('Intervallo', false); }
-      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); sipario('Finale', false); }
+      if (s.fase === 'intervallo') { fase = 'intervallo'; cronaca('Fine primo tempo', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('intervallo'); sipario('Intervallo', false); }
+      else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('finale'); sipario('Finale', false); }
     } else if (!chiuso[iTempo]) { scriviStato('COLLEGAMENTO'); return false; }
     return true;
   }
