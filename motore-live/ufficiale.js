@@ -9,11 +9,14 @@
 //  Manca ancora, e va fatto a parte: il rendimento per le pagelle (engine/rendimento.js) e la durata degli infortuni.
 // ============================================================
 import { riepilogo } from './motore.js';
+import { minutoDiTempo } from './base.js';
 
-const BLOCCHI = 6;
+// sei blocchi da quindici minuti; con i supplementari diventano otto (91'-105' e 106'-120')
+const BLOCCHI = 6, BLOCCHI_SUPPL = 8;
 const LATO = ['casa', 'ospite'];
-const minutoDi = (e) => (e.tm - 1) * 45 + Math.min(45, Math.floor(e.s / 60) + 1);
-const bloccoDi = (e) => Math.min(BLOCCHI, Math.floor((minutoDi(e) - 1) / 15) + 1);
+const minutoDi = (e) => minutoDiTempo(e.tm, e.s);
+// il recupero resta nel blocco del suo tempo: il 45'+3 e' ancora il terzo blocco, il 90'+4 il sesto
+const bloccoDi = (e) => (e.tm <= 2 ? Math.min(e.tm * 3, Math.floor((minutoDi(e) - 1) / 15) + 1) : e.tm === 3 ? 7 : 8);
 
 export function risultatoUfficiale(p) {
   if (!p.finita) throw new Error('La partita non e\' finita.');
@@ -27,14 +30,16 @@ export function risultatoUfficiale(p) {
       // in piu' rispetto al motore di oggi: la live le misura davvero
       angoli: s.angoli, falli: s.falli, fuorigioco: s.fuorigioco, parate: s.parate, cross: s.cross, intercetti: s.intercetti, dribblingRiusciti: s.dribR }; };
 
-  const golPerBlocco = Array.from({ length: BLOCCHI }, (_, b) => ({ blocco: b + 1, casa: 0, ospite: 0 }));
-  const marcatoriPerBlocco = Array.from({ length: BLOCCHI }, (_, b) => ({ blocco: b + 1, casa: [], ospite: [] }));
+  const nBlocchi = p.gol90 ? BLOCCHI_SUPPL : BLOCCHI;
+  const golPerBlocco = Array.from({ length: nBlocchi }, (_, b) => ({ blocco: b + 1, casa: 0, ospite: 0 }));
+  const marcatoriPerBlocco = Array.from({ length: nBlocchi }, (_, b) => ({ blocco: b + 1, casa: [], ospite: [] }));
   const piazzatiInPartita = [], cartelliniInPartita = [], cambiInPartita = [], infortuniInPartita = [];
   const golMinuti = [];
 
   // l'ultima palla ferma battuta: se il gol arriva entro pochi secondi, e' un gol da piazzato
   let fermo = null, infortunato = null;
   for (const e of p.eventi) {
+    if (e.tm >= 5) continue;   // la serie dei rigori non e' partita giocata: va a parte, qui sotto
     const lato = LATO[e.l], b = e.tm ? bloccoDi(e) : 1;
     if (e.tipo === 'rigore') fermo = { tipo: 'rigore', t: e.t, l: e.l, chi: e.g };
     else if (e.tipo === 'tiro' && e.pz) fermo = { tipo: 'punizione_corta', t: e.t, l: e.l, chi: e.g };
@@ -58,13 +63,19 @@ export function risultatoUfficiale(p) {
     else if (e.tipo === 'cambio') {
       const perInfortunio = infortunato && infortunato.id === e.g2 && e.t - infortunato.t < 90;
       if (perInfortunio) infortuniInPartita[infortuniInPartita.length - 1].entra = e.g;
-      cambiInPartita.push({ lato, blocco: e.tm === 2 && e.s === 0 ? 3 : b, esce: e.g2, entra: e.g, motivo: perInfortunio ? 'infortunio' : 'stanchezza', sosta: e.tm === 2 && e.s === 0 ? 0 : 1, tardiva: false, minuto: minutoDi(e) });
+      // i cambi fatti in una pausa (intervallo, prima dei supplementari, fra i due) stanno nel blocco appena finito, a sosta 0
+      const inPausa = e.tm >= 2 && e.tm <= 4 && e.s === 0;
+      cambiInPartita.push({ lato, blocco: inPausa ? (e.tm === 2 ? 3 : e.tm === 3 ? 6 : 7) : b, esce: e.g2, entra: e.g, motivo: perInfortunio ? 'infortunio' : 'stanchezza', sosta: inPausa ? 0 : 1, tardiva: false, minuto: minutoDi(e) });
     }
   }
 
   // chi era in campo in ogni blocco: chi ha giocato almeno un secondo di quei quindici minuti
-  const presenze = (i) => Array.from({ length: BLOCCHI }, (_, b) => {
-    const da = b * 900, a = (b + 1) * 900, sq = p.sq[i];
+  // i supplementari cominciano quando li fa cominciare il motore (dopo il recupero del secondo tempo)
+  const via = (tempo) => p.eventi.find((e) => e.tipo === 'inizio' && e.tempo === tempo)?.t ?? Infinity;
+  const fineGioco = p.eventi.find((e) => e.tipo === 'rigori_inizio')?.t ?? p.t;
+  const bordi = (b) => (b < BLOCCHI ? [b * 900, b === BLOCCHI - 1 && p.gol90 ? via(3) : (b + 1) * 900] : b === 6 ? [via(3), via(4)] : [via(4), fineGioco + 1]);
+  const presenze = (i) => Array.from({ length: nBlocchi }, (_, b) => {
+    const [da, a] = bordi(b), sq = p.sq[i];
     return [...sq.inCampo, ...sq.usciti].filter((g) => g.entrato != null && g.entrato < a && (g.uscito ?? Infinity) > da).map((g) => g.id);
   });
 
@@ -80,7 +91,13 @@ export function risultatoUfficiale(p) {
 
   return { golC: p.gol[0], golO: p.gol[1], statsCasa: stat(0), statsOspite: stat(1), perGiocatore, golPerBlocco, marcatoriPerBlocco,
     presenzePerBlocco: { casa: presenze(0), ospite: presenze(1) }, infortuniInPartita, cartelliniInPartita, cambiInPartita,
-    portieriDiMovimento: [], piazzatiInPartita, golMinuti, supplementari: false, golRegolamentari: null };
+    portieriDiMovimento: [], piazzatiInPartita, golMinuti,
+    // come il motore di oggi: il parziale dei 90' solo se i supplementari si sono giocati, e i rigori nella forma di
+    // engine/rigori.js (A = casa, B = ospite; n = il numero della serie, una coppia di tiri)
+    supplementari: !!p.gol90, golRegolamentari: p.gol90 ? { casa: p.gol90[0], ospite: p.gol90[1] } : null,
+    rigori: p.rigori ? (() => { const quanti = [0, 0];
+      const serie = p.serieRigori.map((x) => ({ numero: ++quanti[x.l], lato: x.l === 0 ? 'A' : 'B', tiratoreId: x.g, tiratore: nomi.get(x.g) ?? '', segnato: x.esito === 'gol' }));
+      return { golA: p.rigori[0], golB: p.rigori[1], vincitore: p.rigori[0] > p.rigori[1] ? 'A' : 'B', primaSquadra: p.serieRigori[0]?.l === 1 ? 'B' : 'A', serie, sorteggio: false }; })() : null };
 }
 
 // ------------------------------------------------------------
@@ -105,7 +122,8 @@ export function dopoPartita(p) {
     for (const g of [...sq.inCampo, ...sq.usciti]) {
       const portiere = g.repNaturale === 'GK' && g.rep === 'GK';
       // i minuti giocati, riportati su una partita da novanta (il recupero non costa di piu'), e l'intensita' con cui li ha giocati
-      const secondi = (g.uscito ?? p.t) - g.entrato, blocchi = secondi / p.t * 6;
+      const fineGioco = p.eventi.find((e) => e.tipo === 'rigori_inizio')?.t ?? p.t;
+      const secondi = Math.max(0, Math.min(g.uscito ?? fineGioco, fineGioco) - g.entrato), blocchi = secondi / fineGioco * (p.gol90 ? 8 : 6);
       const intensita = secondi > 0 ? 1 + CONSUMO.peso * (g.sforzo / secondi - 1) : 1;
       const consumo = portiere ? 0 : blocchi * intensita * (CONSUMO.base - CONSUMO.stamina * ((g.a.stamina ?? 65) / 100));
       out.set(g.id, { lato: LATO[i], giocato: true, consumo: Math.round(consumo * 10) / 10, giornateFuori: g.infortunato ? durata() : 0 });
