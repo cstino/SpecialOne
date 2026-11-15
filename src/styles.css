@@ -7805,7 +7805,14 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .pre-scelta img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 4px; }
 .pre-scelta b { padding: 0 9px; font-size: .86rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; } .pre-scelta small { padding: 0 9px; color: var(--col); font-size: .72rem; font-weight: 600; line-height: 1.25; }
 .pre-pagina .pre-scelta[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--col), 0 0 18px color-mix(in srgb, var(--col) 30%, transparent); }
-.pre-pagina .pre-scelta.is-chiuso { opacity: .55; } .pre-scelta.is-chiuso img { filter: grayscale(.7); } .pre-scelta.is-chiuso small { color: #cfc8db; }
+.pre-pagina .pre-scelta { position: relative; }
+.pre-pagina .pre-scelta.is-chiuso { cursor: pointer; } .pre-scelta.is-chiuso img { filter: grayscale(.85) brightness(.45); } .pre-scelta.is-chiuso b { color: #b9b0cd; } .pre-scelta.is-chiuso small { color: #cfc8db; }
+/* il lucchetto: al centro dell'immagine dell'arena chiusa */
+.pre-lucchetto { position: absolute; left: 50%; top: 0; width: 44px; height: 44px; margin-left: -22px; display: grid; place-items: center; border-radius: 50%; background: rgba(10,8,18,.72); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 6px 16px rgba(0,0,0,.5); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); transform: translateY(calc(37.5cqw - 22px)); }
+.pre-pagina .pre-scelta { container-type: inline-size; }
+.loot-avviso .pre-vai { appearance: none; display: inline-flex; align-items: center; min-height: 34px; margin: 8px 0 0; padding: 0 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 999px; background: rgba(255,255,255,.1); color: #fff; font: 600 .86rem/1 inherit; cursor: pointer; }
+.loot-avviso .pre-vai:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.loot-avviso:has(.pre-vai) { display: grid; justify-items: start; }
 .pre-canzoni, .pre-frasi, .pre-portate { list-style: none; margin: 0; padding: 0; }
 .pre-canzoni li { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
 .pre-pagina .pre-canzone { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 2px; text-align: left; background: none; }

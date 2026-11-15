@@ -206,7 +206,7 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
   // Divise (LootOne): in Gestione, dove la lega ha LootOne acceso.
   const conDivise: readonly NavEntry[] = lootAttivo
     ? conSpogliatoio.map((voce) => eGruppo(voce) && voce.group === 'gestione'
-        ? { ...voce, children: [...voce.children, { view: 'divise' as GameView, label: 'Divise' }, { view: 'prepartita' as GameView, label: 'Prepartita' }] }
+        ? { ...voce, children: [...voce.children, { view: 'divise' as GameView, label: 'Divise' }, { view: 'prepartita' as GameView, label: 'Stadio' }] }
         : voce)
     : conSpogliatoio
   // Sponsor (Season 3): in Extra campo da quando la lega accende le novita' della Season 3, a stagione in corso.

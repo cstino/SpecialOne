@@ -6,8 +6,10 @@ import { GameNav, type GameView } from './GameNav'
 import { LoadingLogo } from './LoadingLogo'
 import { media } from '../lib/media'
 
-// Prepartita (Season 4, docs/decisioni-lootone.md §14): quello che si porta nella partita live. Lo stadio in cui si
-// gioca in casa, la canzone che suona ai gol e le frasi veloci (al massimo otto). Ogni scelta si salva subito.
+// Stadio (in Gestione; Season 4, docs/decisioni-lootone.md §14 e richiesta del committente del 15/11): quello che si
+// porta nella partita live. L'ARENA in cui si gioca in casa, l'INNO che suona ai propri gol in casa, e le frasi veloci
+// (al massimo otto). Ogni scelta si salva subito. Un'arena piu' rara chiede un livello piu' alto della voce Stadio
+// nelle Risorse: se non basta ha il lucchetto, e toccandola si spiega dove alzarlo.
 
 type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
 type Stadio = { id: string; nome: string; rarita: Rarita; img: string | null; serve: number }
@@ -28,7 +30,7 @@ const GRIGIO = '#8f86a8'
 const VERSO: Record<Verso, string> = { avversario: 'All’avversario', arbitro: 'All’arbitro', giocatori: 'Ai tuoi giocatori', tutti: 'A tutti' }
 // quanto la frase muove la pazienza dell'arbitro, in parole
 const umore = (b: number): [string, number] => (b < 0 ? ['Calma l’arbitro', 0] : b <= 3 ? ['Non dà fastidio', 0] : b <= 9 ? ['Irrita l’arbitro', 1] : b <= 17 ? ['Lo fa arrabbiare', 2] : ['Rischi il cartellino', 3])
-const SCHEDE: Array<[Scheda, string]> = [['stadio', 'Stadio'], ['canzone', 'Canzone del gol'], ['frasi', 'Frasi']]
+const SCHEDE: Array<[Scheda, string]> = [['stadio', 'Arena'], ['canzone', 'Inno'], ['frasi', 'Frasi']]
 const ICONE: Record<Scheda, ReactElement> = {
   stadio: <><ellipse cx="12" cy="12" rx="9" ry="6" /><ellipse cx="12" cy="12" rx="4.5" ry="2.5" /><path d="M3 12v3c0 3.300 4 6 9 6s9-2.700 9-6v-3" /></>,
   canzone: <><path d="M9 18V6l10-2v12" /><circle cx="6.500" cy="18" r="2.500" /><circle cx="16.500" cy="16" r="2.500" /></>,
@@ -44,6 +46,8 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
   const [scheda, setScheda] = useState<Scheda>('stadio')
   const [occupato, setOccupato] = useState(false)
   const [avviso, setAvviso] = useState<string | null>(null)
+  // l'avviso del lucchetto porta con se' il tasto per andare alle Risorse
+  const [versoRisorse, setVersoRisorse] = useState(false)
   const audio = useRef<HTMLAudioElement | null>(null)
   const [inAscolto, setInAscolto] = useState<string | null>(null)
 
@@ -82,9 +86,9 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
   }
 
   const corpo = () => {
-    if (errore) return <section className="season-state"><h2>Il prepartita non risponde</h2><p>{errore}</p></section>
-    if (!stato) return <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Preparo la partita…</h2></section>
-    if (!stato.attivo) return <section className="season-state"><h2>Il prepartita non è ancora aperto in questa lega</h2></section>
+    if (errore) return <section className="season-state"><h2>Lo stadio non risponde</h2><p>{errore}</p></section>
+    if (!stato) return <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Apro lo stadio…</h2></section>
+    if (!stato.attivo) return <section className="season-state"><h2>Lo stadio non è ancora aperto in questa lega</h2></section>
     const stadio = stato.stadi.find((s) => s.id === stato.equip.stadio) ?? null
     const perId = new Map(stato.frasi.map((f) => [f.id, f]))
     const portate = stato.equip.frasi.map((id) => perId.get(id)).filter((f): f is Frase => !!f)
@@ -99,41 +103,46 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
 
     return <>
       <div className="loot-schede div-schede pre-schede" role="tablist" aria-label="Cosa preparare">
-        {SCHEDE.map(([k, nome]) => <button key={k} type="button" role="tab" aria-selected={scheda === k} onClick={() => { setScheda(k); setAvviso(null) }}>
+        {SCHEDE.map(([k, nome]) => <button key={k} type="button" role="tab" aria-selected={scheda === k} onClick={() => { setScheda(k); setAvviso(null); setVersoRisorse(false) }}>
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONE[k]}</svg>
           <span>{nome}</span>
         </button>)}
       </div>
-      {avviso && <p className="loot-avviso" role="alert">{avviso}</p>}
+      {avviso && <p className="loot-avviso" role="alert">{avviso}{versoRisorse && <button type="button" className="pre-vai" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>}</p>}
 
       {scheda === 'stadio' && <section className="pre-sezione">
         <figure className="pre-stadio" style={{ '--col': stadio ? COLORE[stadio.rarita] : GRIGIO } as React.CSSProperties}>
           <img src={stadio?.img ? media(stadio.img) : immagineStadio(stato.livello_stadio)} alt="" />
-          <figcaption><small>{stadio ? `Stadio ${NOME_M[stadio.rarita]}` : `Stadio del club · livello ${stato.livello_stadio}`}</small><b>{stadio ? stadio.nome : 'Il tuo stadio'}</b></figcaption>
+          <figcaption><small>{stadio ? `Arena ${NOME_F[stadio.rarita]}` : `Arena del club · livello ${stato.livello_stadio}`}</small><b>{stadio ? stadio.nome : 'La tua arena'}</b></figcaption>
         </figure>
-        <p className="loot-nota">È il campo delle tue partite in casa: lo vede anche chi viene a giocarci. {trovate('stadio', stato.stadi.length)}.</p>
+        <p className="loot-nota">È l’arena delle tue partite in casa: la vede anche chi viene a giocarci. {trovate('stadio', stato.stadi.length).replace('trovati', 'trovate')}.</p>
         <div className="pre-stadi">
           <button type="button" className="pre-scelta" aria-pressed={!stadio} disabled={occupato} style={{ '--col': GRIGIO } as React.CSSProperties} onClick={() => void usa('stadio', null)}>
-            <img src={immagineStadio(stato.livello_stadio)} alt="" /><b>Il tuo stadio</b><small>Cresce col livello</small>
+            <img src={immagineStadio(stato.livello_stadio)} alt="" /><b>La tua arena</b><small>Cresce col livello</small>
           </button>
           {stato.stadi.map((s) => {
             const chiuso = stato.livello_stadio < s.serve
-            return <button key={s.id} type="button" className={`pre-scelta ${chiuso ? 'is-chiuso' : ''}`} aria-pressed={stadio?.id === s.id} disabled={occupato || chiuso}
-              style={{ '--col': COLORE[s.rarita] } as React.CSSProperties} onClick={() => void usa('stadio', s.id)}>
-              {s.img && <img src={media(s.img)} alt="" loading="lazy" />}<b>{s.nome}</b>
-              <small>{chiuso ? `Serve lo Stadio al livello ${s.serve}` : NOME_M[s.rarita]}</small>
+            // chiusa dal lucchetto: resta toccabile, e toccandola dice cosa manca e dove si alza
+            return <button key={s.id} type="button" className={`pre-scelta ${chiuso ? 'is-chiuso' : ''}`} aria-pressed={stadio?.id === s.id} aria-disabled={chiuso} disabled={occupato && !chiuso}
+              style={{ '--col': COLORE[s.rarita] } as React.CSSProperties}
+              onClick={() => { if (!chiuso) { setVersoRisorse(false); void usa('stadio', s.id); return }
+                setVersoRisorse(true); setAvviso(`Le risorse per lo stadio non sono sufficienti: «${s.nome}» chiede il livello ${s.serve}, il tuo è ${stato.livello_stadio}. Aumentale nel menu Risorse.`) }}>
+              {s.img && <img src={media(s.img)} alt="" loading="lazy" />}
+              {chiuso && <i className="pre-lucchetto" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9.500" rx="2.200" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.500" r="1.200" fill="currentColor" stroke="none" /></svg></i>}
+              <b>{s.nome}</b>
+              <small>{chiuso ? `Livello Stadio ${s.serve}` : NOME_F[s.rarita]}</small>
             </button>
           })}
         </div>
-        {stato.stadi.some((s) => stato.livello_stadio < s.serve) && <p className="loot-nota">Gli stadi più rari chiedono un livello più alto della voce Stadio, in Risorse.</p>}
+        {stato.stadi.some((s) => stato.livello_stadio < s.serve) && <p className="loot-nota">Le arene più rare chiedono un livello più alto della voce Stadio, in Risorse.</p>}
       </section>}
 
       {scheda === 'canzone' && <section className="pre-sezione">
-        <p className="loot-nota">Suona a ogni tuo gol in casa, mentre compare chi ha segnato. {trovate('canzone', stato.canzoni.length)}.</p>
+        <p className="loot-nota"><strong>È l’inno della tua squadra:</strong> suona ai tuoi gol quando giochi in casa, mentre compare chi ha segnato. In trasferta, e per gli avversari che segnano da te, si sente solo il pubblico. {trovate('canzone', stato.canzoni.length).replace('trovate', 'trovati')}.</p>
         <ul className="pre-canzoni">
           <li className={stato.equip.canzone == null ? 'is-scelta' : ''} style={{ '--col': GRIGIO } as React.CSSProperties}>
             <button type="button" className="pre-canzone" aria-pressed={stato.equip.canzone == null} disabled={occupato} onClick={() => void usa('canzone', null)}>
-              <i className="pre-pallino" aria-hidden="true" /><span><b>Solo il boato</b><small>Nessuna canzone</small></span>
+              <i className="pre-pallino" aria-hidden="true" /><span><b>Solo il boato</b><small>Nessun inno</small></span>
             </button>
           </li>
           {stato.canzoni.map((c) => {
@@ -148,7 +157,7 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
             </li>
           })}
         </ul>
-        {stato.canzoni.length === 0 && <p className="loot-nota">Non hai ancora canzoni: escono dai PallOni.</p>}
+        {stato.canzoni.length === 0 && <p className="loot-nota">Non hai ancora inni: escono dai PallOni.</p>}
       </section>}
 
       {scheda === 'frasi' && <section className="pre-sezione">
@@ -184,12 +193,12 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
 
   return <main className="app-shell season-shell bet-shell">
     <GameNav league={league} active="prepartita" onNavigate={onNavigate} />
-    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Prepartita</span></header>
+    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Stadio</span></header>
     <div className="season-page season-page--narrow bet-page loot-pagina pre-pagina">
       <section className="bet-hero"><div className="bet-hero__testo">
         <p className="bet-kicker">{league.nome}</p>
-        <h1>Pre<b>partita</b></h1>
-        <p className="bet-sottotitolo">Quello che porti nella partita live: lo stadio, la canzone del gol e le frasi.</p>
+        <h1>Il tuo <b>stadio</b></h1>
+        <p className="bet-sottotitolo">Quello che porti nella partita live: l’arena dove giochi in casa, l’inno dei tuoi gol e le frasi.</p>
       </div></section>
       {corpo()}
     </div>
