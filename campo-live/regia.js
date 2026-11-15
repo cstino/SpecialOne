@@ -11,6 +11,9 @@
 
 export const REGIA = {
   SEC_TEMPO: 150,        // secondi veri per ogni tempo
+  SEC_SUPPL: 50,         // ... e per ogni tempo supplementare (15 minuti invece di 45)
+  SEC_RIGORI_PRIMA: 4,   // secondi veri prima del primo rigore della serie
+  SEC_RIGORE: 5.4,       // secondi veri per ogni rigore della serie: il tempo della sua scena
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera
   VEL_MEZZA: 4,          // i tiri fuori o murati
   SEC_FESTA: 3.2,        // secondi veri dopo un gol, prima che si riparta
@@ -131,6 +134,19 @@ export function segmentoA(regia, r) {
 }
 
 // Dal tempo vero al tempo di partita
+// Quanto dura in secondi veri il tempo numero iTempo (0 e 1 i regolamentari, 2 e 3 i supplementari)
+export const secondiDelTempo = (iTempo) => (iTempo < 2 ? REGIA.SEC_TEMPO : REGIA.SEC_SUPPL);
+
+// La regia della serie dei rigori: niente da accorciare, ogni tiro ha i suoi secondi. Il motore mette la stessa sosta
+// fra un tiro e l'altro, quindi basta far scorrere il tempo in modo uniforme.
+export function creaRegiaRigori(reg, iTempo) {
+  const tempo = reg.tempi[iTempo], tiri = reg.eventi.filter((e) => e.tipo === 'rigori_tiro').length;
+  const durata = REGIA.SEC_RIGORI_PRIMA + tiri * REGIA.SEC_RIGORE;
+  const primo = reg.eventi.find((e) => e.tipo === 'rigori_tiro')?.t ?? tempo.a;
+  return { iTempo, da: tempo.da, a: tempo.a, durata, rigori: 1, i: 0,
+    segmenti: [{ tipo: 'rigori', t0: tempo.da, t1: primo, r0: 0, r1: REGIA.SEC_RIGORI_PRIMA }, { tipo: 'rigori', t0: primo, t1: tempo.a, r0: REGIA.SEC_RIGORI_PRIMA, r1: durata }] };
+}
+
 export function tempoMotore(regia, r) {
   if (r <= 0) return regia.da;
   if (r >= regia.durata) return regia.a;

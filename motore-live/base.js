@@ -367,7 +367,7 @@ export function piuVicino(sq, tattica, inPoss, u, v, escluso = -1, senzaPortiere
 //  Minuto di gioco, per la cronaca e per le regole a tempo
 // ------------------------------------------------------------
 // nei supplementari (tempi 3 e 4) si va da 91' a 120'
-export const minutoDiTempo = (tm, s) => (tm <= 2 ? (tm - 1) * 45 + Math.min(45, Math.floor(s / 60) + 1) : 90 + (tm - 3) * 15 + Math.min(15, Math.floor(s / 60) + 1));
+export const minutoDiTempo = (tm, s) => (tm <= 2 ? (tm - 1) * 45 + Math.min(45, Math.floor(s / 60) + 1) : tm <= 4 ? 90 + (tm - 3) * 15 + Math.min(15, Math.floor(s / 60) + 1) : 120);
 export const minuto = (p) => minutoDiTempo(p.tm, p.s);
 
 // ------------------------------------------------------------

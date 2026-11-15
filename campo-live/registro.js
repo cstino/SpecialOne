@@ -184,7 +184,8 @@ export function registraAzione(reg) {
   const q = quadro(p, prec, vivo);
   q.morto = Math.max(0, (q.t - prec.t) - (vivo - prec.vivo));
   for (const e of evs) {
-    if (e.tipo === 'intervallo') { reg.tempi[0].a = e.t; reg.tempi.push({ tm: 2, da: e.t, a: null }); q.intervallo = true; }
+    // ogni intervallo chiude un tempo e apre il successivo: il secondo, i due supplementari, e la serie dei rigori
+    if (e.tipo === 'intervallo' || e.tipo === 'rigori_inizio') { const u = reg.tempi[reg.tempi.length - 1]; u.a = e.t; reg.tempi.push({ tm: u.tm + 1, da: e.t, a: null, ...(e.tipo === 'rigori_inizio' ? { rigori: 1 } : {}) }); q.intervallo = true; }
     if (e.tipo === 'fine') reg.tempi[reg.tempi.length - 1].a = e.t;
   }
   traccia(reg, q, evs);

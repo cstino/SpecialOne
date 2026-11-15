@@ -18,7 +18,7 @@
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
 import { CFG, PIANI, DIFESE, infortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
-import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa, serieRigori } from './esiti.js';
+import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa, iniziaRigori, tiroDiRigori } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
 
@@ -425,12 +425,13 @@ function fineTempo(p) {
     return;
   }
   p.fermo = null;
-  if (p.tm === 4 && pari()) serieRigori(p);
+  if (p.tm === 4 && pari()) return iniziaRigori(p);   // i tiri arrivano uno per passo (vedi passo)
   p.finita = true;
   ev(p, 'fine', null, null, { ris: [p.gol[0], p.gol[1]], ...(p.gol90 ? { ris90: p.gol90 } : {}), ...(p.rigori ? { rigori: [p.rigori[0], p.rigori[1]] } : {}) });
 }
 
 function passo(p) {
+  if (p.tm === 5) { if (tiroDiRigori(p)) fineTempo(p); return; }
   const limite = (p.tm <= 2 ? CFG.SEC_TEMPO : CFG.SEC_SUPPL) + p.rec[p.tm - 1];
   if (p.s >= limite) {
     // l'arbitro lascia finire l'azione pericolosa, ma non all'infinito

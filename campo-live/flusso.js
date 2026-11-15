@@ -16,7 +16,7 @@
 
 import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
 import { creaRegistro, registraAzione } from './registro.js';
-import { creaRegia, tempoMotore, REGIA } from './regia.js';
+import { creaRegia, creaRegiaRigori, secondiDelTempo, tempoMotore, REGIA } from './regia.js';
 import { mappe } from './analisi.js';
 
 export const FLUSSO = {
@@ -25,7 +25,11 @@ export const FLUSSO = {
   INTERVALLO: 20,    // secondi veri fra la fine del primo tempo e l'inizio del secondo
 };
 
-export const pezziPerTempo = () => Math.ceil(REGIA.SEC_TEMPO / FLUSSO.PEZZO);
+// quanti pezzi ha un tempo: 75 i regolamentari, 25 i supplementari; per la serie dei rigori dipende da quanti tiri
+// (durata = quella della sua regia)
+export const pezziPerTempo = (iTempo = 0, durata = null) => Math.ceil((durata ?? secondiDelTempo(iTempo)) / FLUSSO.PEZZO);
+// le opzioni della partita che il motore deve conoscere
+const perIlMotore = (seme, opt) => ({ seme, campoNeutro: !!opt.campoNeutro, supplementari: !!opt.supplementari, scartoAndata: opt.scartoAndata | 0 });
 
 // Da quale pezzo vale un ordine dato al secondo vero r del tempo tm: il primo che nessun telefono puo' avere gia'.
 // (Chi guarda riceve i pezzi che cominciano entro r + ORIZZONTE.) Oltre la fine del tempo: null, vale dal tempo dopo.
@@ -48,7 +52,7 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
   // rigioca dall'inizio fino alla fine del tempo `fino`, con gli ordini piazzati; segna dove comincia il "dopo"
   // dell'ultimo ordine: quello che nasce da li' in poi appartiene ai pezzi nuovi anche se cade un attimo prima.
   function rigioca(fino) {
-    p = creaPartita(squadre[0], squadre[1], { seme, campoNeutro: !!opt.campoNeutro });
+    p = creaPartita(squadre[0], squadre[1], perIlMotore(seme, opt));
     reg = creaRegistro(p);
     for (const L of LISTE) for (const x of reg[L]) x.tc = -1;   // quello che c'e' prima del calcio d'inizio
     let j = 0;
@@ -72,25 +76,31 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
         // puo' ancora cambiarlo, e i pezzi del primo tempo, gia' andati in onda, non si toccano
         // (lo stesso vale per la prima azione della ripresa, che per il motore comincia nello stesso istante: l'ora
         // dell'intervallo nel registro e' arrotondata al decimo e la farebbe cadere un filo prima, nel primo tempo)
-        const tc = tm === 0 && reg.tempi.length !== n ? reg.tempi[0].a : tm === 1 ? Math.max(inizio, reg.tempi[0].a) : inizio;
-        if (tm === 0 && reg.tempi.length !== n) reg.fineVero = inizio;
+        // (vale per ogni passaggio di tempo: secondo tempo, supplementari, serie dei rigori)
+        const chiuso = reg.tempi.length !== n;
+        const tc = chiuso ? reg.tempi[tm].a : tm > 0 ? Math.max(inizio, reg.tempi[tm - 1].a) : inizio;
+        if (chiuso) (reg.fineVero ??= [])[tm] = inizio;
         LISTE.forEach((L, i) => { for (let x = quanti[i]; x < reg[L].length; x++) reg[L][x].tc = tc; });
       }
     }
     return reg;
   }
 
-  for (let tm = 0; tm < 2; tm++) {
+  // I tempi sono due, piu' i due supplementari e la serie dei rigori quando la partita ci arriva: lo si scopre
+  // giocando, e un ordine dato in corsa puo' cambiarlo (un gol in piu' o in meno al novantesimo).
+  for (let tm = 0; tm < 5; tm++) {
     rigioca(tm);
     if (!reg.tempi[tm] || reg.tempi[tm].a == null) break;   // partita finita prima (non dovrebbe succedere)
-    let regia = creaRegia(reg, tm);
+    if (reg.tempi[tm].rigori) { regie.push(creaRegiaRigori(reg, tm)); break; }   // durante i rigori non si danno ordini
+    const sec = secondiDelTempo(tm);
+    let regia = creaRegia(reg, tm, { SEC_TEMPO: sec });
     for (const o of coda.filter((x) => x.tm === tm)) {
-      const r = Math.min(REGIA.SEC_TEMPO, o.k * FLUSSO.PEZZO);
+      const r = Math.min(sec, o.k * FLUSSO.PEZZO);
       // Un ordine dato all'intervallo (o negli ultimi secondi del primo tempo) vale DALL'INTERVALLO: i cambi entrano
       // li', senza aspettare la prima palla ferma della ripresa. Si usa l'istante vero in cui il motore arriva
       // all'intervallo (fineVero): quello scritto nel registro e' arrotondato al decimo, e un attimo prima o dopo l'ordine
       // cadrebbe nell'ultima azione del primo tempo o nella prima del secondo.
-      const t = o.k <= 0 ? (tm === 1 ? reg.fineVero ?? reg.tempi[tm].da : reg.tempi[tm].da) : tempoMotore(regia, r);
+      const t = o.k <= 0 ? (tm >= 1 ? reg.fineVero?.[tm - 1] ?? reg.tempi[tm].da : reg.tempi[tm].da) : tempoMotore(regia, r);
       fatti.push({ t, lato: o.lato, ordine: o.ordine, tm, k: o.k });
       rigioca(tm);
       // la regia gia' andata in onda resta; si ripianifica dal punto dell'ordine
@@ -99,10 +109,11 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
         if (s.r1 <= r) prima.push(s);
         else if (s.r0 < r) prima.push({ ...s, t1: t, r1: r });
       }
-      const dopo = creaRegia(reg, tm, { daT: t, daR: r });
+      const dopo = creaRegia(reg, tm, { SEC_TEMPO: sec, daT: t, daR: r });
       regia = { ...dopo, da: reg.tempi[tm].da, segmenti: [...prima, ...dopo.segmenti], i: 0 };
     }
     regie.push(regia);
+    if (reg.tempi.length <= tm + 1) break;   // non c'e' un tempo dopo: la partita e' finita qui
   }
   reg.effetti.sort((a, b) => a.t0 - b.t0);
   return { reg, regie, ordini: fatti, p, finita: p.finita };
@@ -113,8 +124,10 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
 // Si rigioca con gli ordini fino a quell'istante; non contiene niente che venga dopo.
 export function fotografia(squadre, seme, ordini = [], tm = 0, r = 0, dove = 'gioco', opt = {}) {
   const g = giocaConOrdini(squadre, seme, ordini, opt);
-  const t = dove === 'fine' ? Infinity : dove === 'intervallo' ? g.reg.tempi[0].a - 0.001 : tempoMotore(g.regie[tm], Math.min(REGIA.SEC_TEMPO, Math.max(0, r)));
-  const p = creaPartita(squadre[0], squadre[1], { seme, campoNeutro: !!opt.campoNeutro });
+  // tm puo' essere oltre i tempi che la partita ha davvero (si chiede lo stato a orologio finito): vale la fine
+  const regiaTm = g.regie[tm] ?? null;
+  const t = dove === 'fine' || !regiaTm ? Infinity : dove === 'intervallo' ? g.reg.tempi[tm].a - 0.001 : tempoMotore(regiaTm, Math.min(regiaTm.durata || secondiDelTempo(tm), Math.max(0, r)));
+  const p = creaPartita(squadre[0], squadre[1], perIlMotore(seme, opt));
   let j = 0;
   const applica = () => { while (j < g.ordini.length && g.ordini[j].t <= p.t) { const o = g.ordini[j++]; if (o.ordine.tipo === 'pilota') p.sq[o.lato].pilota = !!o.ordine.attivo; else ordina(p, o.lato, o.ordine); } };
   while (!p.finita && p.t < t) { applica(); unaAzione(p); }
@@ -137,23 +150,26 @@ const copia = (x) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'tc' ? undefi
 // Taglia in pezzi. Ogni pezzo sta in piedi da solo: { tm, k, r0, r1, seg, ist, quadri, eventi, palla, gesti, effetti }.
 //   da: { tm, k } = si vogliono solo i pezzi da li' in poi (dopo un ordine); quelli prima non si toccano.
 export function taglia({ reg, regie }, da = null) {
-  const n = pezziPerTempo(), pezzi = [];
+  const pezzi = [];
   const noti = new Map();   // le formazioni in campo gia' mandate in un pezzo precedente: non si ripetono
   for (let tm = 0; tm < regie.length; tm++) {
     const regia = regie[tm], tempo = reg.tempi[tm];
+    // la durata vera del tempo: fissa per i regolamentari e i supplementari, quella della regia per i rigori
+    const durata = regia.rigori ? regia.durata : secondiDelTempo(tm), n = pezziPerTempo(tm, durata);
+    const daT = tm === 0 ? -Infinity : reg.tempi[tm - 1].a, aT = tm === regie.length - 1 ? Infinity : tempo.a;
     const bordi = [];
     for (let k = 0; k <= n; k++) bordi.push(k === 0 ? -Infinity : k === n ? Infinity : tempoMotore(regia, k * FLUSSO.PEZZO));
     const cesti = Array.from({ length: n }, () => Object.fromEntries(LISTE.map((L) => [L, []])));
     for (const L of LISTE) {
       reg[L].forEach((x) => {
         const t = x.tc;
-        if ((tm === 0) !== (t < reg.tempi[0].a)) return;        // e' dell'altro tempo
+        if (t < daT || t >= aT) return;        // e' di un altro tempo
         let k = 0; while (k < n - 1 && t >= bordi[k + 1]) k++;
         cesti[k][L].push(x);
       });
     }
     for (let k = 0; k < n; k++) {
-      const r0 = k * FLUSSO.PEZZO, r1 = Math.min(REGIA.SEC_TEMPO, r0 + FLUSSO.PEZZO), c = cesti[k];
+      const r0 = k * FLUSSO.PEZZO, r1 = Math.min(durata, r0 + FLUSSO.PEZZO), c = cesti[k];
       // ist: le formazioni in campo che compaiono qui per la prima volta, col loro numero; i quadri le citano per numero
       const ist = [];
       const quadri = c.quadri.map((q) => {
@@ -167,7 +183,10 @@ export function taglia({ reg, regie }, da = null) {
         const a = Math.max(s.r0, r0), b = Math.min(s.r1, r1), su = (r) => s.t0 + (s.t1 - s.t0) * ((r - s.r0) / Math.max(1e-9, s.r1 - s.r0));
         return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}) };
       });
-      pezzi.push(copia({ tm, k, r0, r1, a: k === n - 1 ? tempo.a : null, seg, ist, quadri, eventi: c.eventi, palla: c.palla, gesti: c.gesti, effetti: c.effetti }));
+      // dai supplementari in poi il pezzo dice anche quanto dura il suo tempo e se e' la serie dei rigori: il telefono
+      // non puo' saperlo prima (dipende da com'e' finita)
+      const extra = tm >= 2 ? { dur: durata, ...(regia.rigori ? { rigori: 1 } : {}) } : {};
+      pezzi.push(copia({ tm, k, r0, r1, a: k === n - 1 ? tempo.a : null, ...extra, seg, ist, quadri, eventi: c.eventi, palla: c.palla, gesti: c.gesti, effetti: c.effetti }));
     }
   }
   return pezzi;
@@ -189,9 +208,12 @@ export function ricuci(pezzi, giocatori = new Map()) {
     // gli effetti in ordine di tempo dentro il pezzo, e i pezzi uno dopo l'altro: cosi' le liste crescono solo in
     // coda e chi le sta scorrendo (la diretta) non perde il segno quando arriva un pezzo nuovo
     for (const x of [...z.effetti].sort((a, b) => a.t0 - b.t0)) reg.effetti.push(x);
-    const R = regie[z.tm];
+    // i tempi oltre il secondo (supplementari, rigori) nascono quando arriva il loro primo pezzo
+    const R = (regie[z.tm] ??= { iTempo: z.tm, da: null, a: null, durata: 0, segmenti: [], i: 0, ...(z.rigori ? { rigori: 1 } : {}) });
+    if (z.dur != null) R.prevista = z.dur;
+    if (!reg.tempi[z.tm]) reg.tempi[z.tm] = { tm: z.tm + 1, da: reg.tempi[z.tm - 1]?.a ?? null, a: null, ...(z.rigori ? { rigori: 1 } : {}) };
     for (const s of z.seg) R.segmenti.push({ ...s });
-    if (z.a != null) { R.a = z.a; if (z.tm === 0) { reg.tempi[0].a = z.a; reg.tempi[1] = { tm: 2, da: z.a, a: null }; } else if (reg.tempi[1]) reg.tempi[1].a = z.a; }
+    if (z.a != null) { R.a = z.a; reg.tempi[z.tm].a = z.a; if (z.tm === 0 && !reg.tempi[1]) reg.tempi[1] = { tm: 2, da: z.a, a: null }; }
   }
   for (const R of regie) {
     R.segmenti.sort((a, b) => a.r0 - b.r0);
