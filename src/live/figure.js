@@ -99,7 +99,7 @@ export async function creaFigure(squadre) {
     for (let y = 0; y < 256; y += 2) for (let x = 0; x < 256; x += 2) if (p[(y * 256 + x) * 4 + 3] > 24) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     return x1 < 0 ? null : { c, x0, y0, w: x1 - x0 + 2, h: y1 - y0 + 2 };
   }
-  const basiPronte = Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/busto${n}.png`)))).then((imgs) => {
+  const basiPronte = Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/busto${n}c.png`)))).then((imgs) => {
     imgs.forEach((img, k) => { if (!img) return; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, S, S); basi[k + 1] = g.getImageData(0, 0, S, S); });
   });
   const braccioPronto = carica(media('/lootone/divise/braccio1.png')).then((img) => { if (!img) return; try { const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0); braccioBase = g.getImageData(0, 0, c.width, c.height); } catch { /* senza braccia */ } });

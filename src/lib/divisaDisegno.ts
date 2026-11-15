@@ -126,7 +126,7 @@ function logo(nome, colore) {
 // le tre basi (girocollo, polo, scollo a V) e le texture: si caricano una volta, poi restano in memoria
 let basiPronte = null;
 export function caricaBasi() {
-  return basiPronte ??= Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/base${n}.png`)))).then((imgs) => {
+  return basiPronte ??= Promise.all([1, 2, 3].map((n) => carica(media(`/lootone/divise/base${n}c.png`)))).then((imgs) => {
     imgs.forEach((img, k) => { if (!img) return; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(img, 0, 0, S, S); datiBase[k + 1] = g.getImageData(0, 0, S, S); });
     avvisa();
   });
