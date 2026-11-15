@@ -13,6 +13,7 @@ import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaFigure } from './figure.js';
 import { SFONDO_FASE_VERTICALE, LOGO_FASE } from '../lib/faseSquadra';
 import { stadioDi } from './stadi.js';
+import { media } from '../lib/media';
 import { LOGO_CONFERENZA_EMBLEMA, NOME_CONFERENZA } from '../lib/conferenze';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
 
@@ -64,7 +65,22 @@ async function avvia() {
   };
   // Lo stadio di casa (per ora fisso per squadra, vedi stadi.js) e le divise: quelle create dalla squadra se ci sono,
   // altrimenti i colori dello stemma. Da qui vengono anche i colori che accendono l'intro e la festa del gol.
-  const stadio = fx.campo_neutro ? null : stadioDi(fx.home_team_id);
+  // L'arena e l'inno li sceglie chi gioca in casa, in Gestione -> Stadio (tabella loot_equip, oggetti in loot_oggetti):
+  // l'arena e' il campo su cui si gioca, l'inno suona ai suoi gol. Chi non ha scelto un'arena gioca in quella
+  // provvisoria della squadra (stadi.js); chi non ha scelto un inno ha solo il boato. In campo neutro niente dei due.
+  let arena = null, inno = null;
+  if (!fx.campo_neutro) {
+    const { data: eq } = await supabase.from('loot_equip').select('stadio_id, canzone_id').eq('league_id', fx.league_id).eq('team_id', fx.home_team_id).maybeSingle();
+    const ids = [eq?.stadio_id, eq?.canzone_id].filter(Boolean);
+    if (ids.length) {
+      const { data: oggetti } = await supabase.from('loot_oggetti').select('id, tipo, nome, rarita, dati').in('id', ids);
+      const a = (oggetti ?? []).find((o) => o.tipo === 'stadio' && o.id === eq.stadio_id), c = (oggetti ?? []).find((o) => o.tipo === 'canzone' && o.id === eq.canzone_id);
+      if (a?.dati?.img && Array.isArray(a.dati.box)) arena = { id: a.id, nome: a.nome, rarita: a.rarita, box: a.dati.box, sposta: a.dati.sposta ?? null,
+        alto: media(a.dati.img), video: a.dati.video ? media(a.dati.video) : null, aerea: a.dati.aerea ? media(a.dati.aerea) : null, filmato: a.dati.ingresso ? media(a.dati.ingresso) : null };
+      if (c?.dati?.file) inno = media(`/lootone/esultanze/${c.dati.file}.m4a`);
+    }
+  }
+  const stadio = fx.campo_neutro ? null : arena ?? stadioDi(fx.home_team_id);
   const { data: diviseDb } = await supabase.from('team_divise').select('team_id, divise').in('team_id', [fx.home_team_id, fx.away_team_id]);
   const figure = await creaFigure(due.map((t, i) => ({ stemma: stemmi[i], divise: (diviseDb ?? []).find((d) => d.team_id === t.id)?.divise ?? null })));
   // un colore troppo scuro su fondo scuro non si vede: lo si schiarisce quel tanto che basta
@@ -148,9 +164,9 @@ async function avvia() {
     frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice }) }) };
 
   // il tifo in sottofondo e il boato a ogni gol; la canzone del gol di casa arrivera' col Prepartita di LootOne
-  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a' };
+  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', ...(inno ? { golCasa: inno } : {}) };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
-  const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto }] : [];
+  const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];
   avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
 }
 

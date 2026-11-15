@@ -21,6 +21,8 @@ const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '
 const SUONI_LIVE: Record<string, string> = {
   tifo0: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', tifo1: '/suoni-effetti/stadio-sottofondo-ciclo.m4a',
   boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a',
+  // l'inno di casa: qui parte muto con un file qualunque solo per sbloccare il lettore; la pagina della live gli da' poi il file vero
+  inno: '/suoni-effetti/fischio.m4a',
 }
 function preparaSuoni() {
   const w = window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }

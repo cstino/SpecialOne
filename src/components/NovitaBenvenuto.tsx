@@ -9,7 +9,8 @@ import { supabase } from '../lib/supabase'
 // visibile a tutti anche a chi ha gia' chiuso questa.
 export const HINT_NOVITA = 'novita-2026-10-season-2-b'
 
-export function useNovitaBenvenuto(userId: string | undefined) {
+// chiave: quale giro di novita' (di norma quello generale; il giro di prova della Season 4 ne ha una sua)
+export function useNovitaBenvenuto(userId: string | undefined, chiave: string = HINT_NOVITA) {
   const [pronto, setPronto] = useState(false)
   const [daMostrare, setDaMostrare] = useState(false)
 
@@ -18,20 +19,20 @@ export function useNovitaBenvenuto(userId: string | undefined) {
     let vivo = true
     async function controlla() {
       const { data } = await supabase.from('hint_visti')
-        .select('hint_key').eq('user_id', userId).eq('hint_key', HINT_NOVITA).maybeSingle()
+        .select('hint_key').eq('user_id', userId).eq('hint_key', chiave).maybeSingle()
       if (!vivo) return
       setDaMostrare(!data)
       setPronto(true)
     }
     void controlla()
     return () => { vivo = false }
-  }, [userId])
+  }, [userId, chiave])
 
   const segnaVista = useCallback(async () => {
     setDaMostrare(false)
     if (!userId) return
-    await supabase.from('hint_visti').insert({ user_id: userId, hint_key: HINT_NOVITA })
-  }, [userId])
+    await supabase.from('hint_visti').insert({ user_id: userId, hint_key: chiave })
+  }, [userId, chiave])
 
   return { pronto, daMostrare, segnaVista }
 }
@@ -44,7 +45,7 @@ export function useNovitaBenvenuto(userId: string | undefined) {
 // colore di una fase (--fz-*), titoli in Oswald, elenchi brevi.
 
 type Fase = 'regular' | 'title' | 'draft'
-type Pagina = { fase: Fase; sfondo: string; occhiello: string; titolo: string; punti: ReactNode[]; grafico?: ReactNode; marchio?: boolean }
+export type Pagina = { fase: Fase; sfondo: string; occhiello: string; titolo: string; punti: ReactNode[]; grafico?: ReactNode; marchio?: boolean }
 
 // Infografica: le due card degli schemi, con la riserva che impara.
 function GraficoSchemi() {
@@ -234,18 +235,20 @@ const PAGINE: Pagina[] = [
   },
 ]
 
-export function NovitaBenvenuto({ onChiudi }: { onChiudi: () => void }) {
+// pagine: un giro diverso da quello generale (il tutorial di prova della Season 4); fine: la scritta dell'ultimo tasto
+export function NovitaBenvenuto({ onChiudi, pagine, fine = 'Si gioca', etichetta = 'Novità della Season 2' }: { onChiudi: () => void; pagine?: Pagina[]; fine?: string; etichetta?: string }) {
+  const PAGINE_GIRO = pagine ?? PAGINE
   const [indice, setIndice] = useState(0)
-  const ultima = indice === PAGINE.length - 1
-  const pagina = PAGINE[indice]
+  const ultima = indice === PAGINE_GIRO.length - 1
+  const pagina = PAGINE_GIRO[indice]
 
   return (
-    <div className={`nv-sfondo formazione-broadcast formazione-broadcast--${pagina.fase}`} role="dialog" aria-modal="true" aria-label="Novità della Season 2">
+    <div className={`nv-sfondo formazione-broadcast formazione-broadcast--${pagina.fase}`} role="dialog" aria-modal="true" aria-label={etichetta}>
       <div className="nv-cassetta">
         <button className="nv-salta" type="button" onClick={onChiudi}>Salta</button>
         <div className="nv-testata" style={{ backgroundImage: `url(${pagina.sfondo})` }}>
           {pagina.marchio && <img className="nv-marchio" src="/specialone-icon-512.png" alt="" />}
-          <span className="nv-contatore">{indice + 1} / {PAGINE.length}</span>
+          <span className="nv-contatore">{indice + 1} / {PAGINE_GIRO.length}</span>
         </div>
         <div className="nv-corpo" key={indice}>
           <p className="nv-occhiello">{pagina.occhiello}</p>
@@ -255,13 +258,13 @@ export function NovitaBenvenuto({ onChiudi }: { onChiudi: () => void }) {
         </div>
         <footer className="nv-piede">
           <div className="nv-puntini">
-            {PAGINE.map((_, i) => <button key={i} type="button" aria-label={`Pagina ${i + 1}`}
+            {PAGINE_GIRO.map((_, i) => <button key={i} type="button" aria-label={`Pagina ${i + 1}`}
               className={`nv-puntino ${i === indice ? 'is-attivo' : ''}`} onClick={() => setIndice(i)} />)}
           </div>
           <div className="nv-azioni">
             {indice > 0 && <button className="nv-bottone" type="button" onClick={() => setIndice((i) => i - 1)}>Indietro</button>}
             <button className="nv-bottone is-primario" type="button" onClick={() => ultima ? onChiudi() : setIndice((i) => i + 1)}>
-              {ultima ? 'Si gioca' : 'Avanti'}
+              {ultima ? fine : 'Avanti'}
             </button>
           </div>
         </footer>

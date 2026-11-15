@@ -39,7 +39,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const lettore = (chiave, src) => { if (!src || typeof Audio !== 'function') return null;
     try { const a = window.parent !== window ? window.parent.__s1Suoni?.[chiave] : null; if (a && String(a.src).endsWith(src.split('/').pop())) { dallApp = true; a.pause(); a.currentTime = 0; a.muted = false; return a; } } catch { /* altra origine */ }
     return new Audio(src); };
-  const esultanza = suoni.golCasa && typeof Audio === 'function' ? new Audio(suoni.golCasa) : null;
+  // L'inno di casa: il file cambia da squadra a squadra, quindi l'app non puo' prepararlo col suo nome. Prepara un
+  // lettore «inno» gia' avviato nel tocco, e qui gli si da' il file giusto: sul telefono resta sbloccato.
+  const esultanza = (() => { if (!suoni.golCasa || typeof Audio !== 'function') return null;
+    try { const a = window.parent !== window ? window.parent.__s1Suoni?.inno : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.src = suoni.golCasa; a.load?.(); return a; } } catch { /* altra origine */ }
+    return new Audio(suoni.golCasa); })();
   // il boato del pubblico a ogni gol (suoni.boato): pieno per la squadra di casa, piu' lontano per gli ospiti
   const boato = lettore('boato', suoni.boato);
   // opzioni.audioAcceso: l'audio parte da solo. Se il telefono non lo lascia suonare prima di un tocco, parte al

@@ -57,6 +57,7 @@ import { PaginaPrepartita } from './components/Prepartita'
 import { PaginaDivise } from './components/CreatoreDivise'
 import { PaginaQuizzone } from './components/Quizzone'
 import { NovitaBenvenuto, useNovitaBenvenuto } from './components/NovitaBenvenuto'
+import { HINT_GIRO_S4, PAGINE_GIRO_S4 } from './components/GiroSeason4'
 import { Onboarding } from './components/Onboarding'
 import { VisitaGuidata, useVisitaGuidata } from './components/VisitaGuidata'
 import { ContestoHome, ContestoNotifiche } from './lib/navigazione'
@@ -103,6 +104,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const centroNotifiche = useNotifiche(session?.user.id)
   const novita = useNovitaBenvenuto(session?.user.id)
+  // il giro guidato della Season 4 in anteprima: una volta sola, entrando in una lega con la partita live
+  const giroS4 = useNovitaBenvenuto(session?.user.id, HINT_GIRO_S4)
   const nomeAllenatore = useNomeAllenatoreObbligatorio(session?.user.id)
   const albo = useAlboRivelazione(nelMenu ? null : (activeLeagueId ?? memberships[0]?.league_id), session?.user.id)
   const visita = useVisitaGuidata(nelMenu ? undefined : (memberships.find((m) => m.league_id === activeLeagueId) ?? memberships[0]), session?.user.id)
@@ -524,6 +527,11 @@ export default function App() {
     if (gameView === 'admin') return conContesti(<Admin membership={active} onNavigate={setGameView} />)
     if (gameView === 'help') return conContesti(<Help membership={active} onNavigate={setGameView} />)
     return conContesti(<Draft user={session.user} membership={active} onNavigate={setGameView} onRefresh={loadMemberships} />)
+  }
+
+  // Il giro guidato della Season 4 in anteprima: la prima volta che si entra in una lega con la partita live
+  if (active.league?.partita_live && active.league?.stato === 'stagione' && giroS4.pronto && giroS4.daMostrare) {
+    return <NovitaBenvenuto pagine={PAGINE_GIRO_S4} fine="Si comincia" etichetta="Anteprima della Season 4" onChiudi={() => void giroS4.segnaVista()} />
   }
 
   if (gameView === 'offseason') {
