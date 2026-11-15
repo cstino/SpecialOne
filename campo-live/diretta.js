@@ -252,8 +252,15 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     let s = nelDoc('#varScena');
     if (!s) { s = document.createElement('div'); s.id = 'varScena'; s.className = 'varScena'; s.setAttribute('role', 'status'); document.body.appendChild(s); }
     const filmato = opzioni.filmatoVar ? `<video src="${opzioni.filmatoVar}" autoplay muted playsinline></video>` : '<div class="varSchermo" aria-hidden="true"><i></i><b>VAR</b></div>';
-    s.innerHTML = `${filmato}<p class="varTesto"></p>`;
-    s.querySelector('.varTesto').textContent = testo;
+    // Le parole dell'arbitro escono una riga alla volta: l'apertura, cosa ha visto, poi «Decisione finale» e l'esito
+    // scritto grande, nel suo colore (giallo il rigore, rosso quello che toglie qualcosa a qualcuno).
+    const [corpo, dec = ''] = testo.split(' Decisione finale: ');
+    const cosa = corpo.replace(/^A seguito di revisione,\s*/, ''), maiuscola = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+    const esito = maiuscola(dec.replace(/\.$/, '').replace(/^il rigore \u00e8 revocato$/i, 'rigore revocato'));
+    const tono = /^calcio di rigore/i.test(esito) ? 'giallo' : esito ? 'rosso' : '';
+    s.innerHTML = `${filmato}<div class="varTesto"><p class="varRiga" style="--n:0">A seguito di revisione</p><p class="varRiga corpo" style="--n:1"></p>${esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${tono}" style="--n:3"></p>` : ''}</div>`;
+    s.querySelector('.varRiga.corpo').textContent = maiuscola(cosa);
+    if (esito) s.querySelector('.varEsito').textContent = esito;
     // col filmato la scena dura di piu': prima il gesto dell'arbitro per intero, poi le parole
     s.classList.toggle('film', !!opzioni.filmatoVar);
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');

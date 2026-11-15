@@ -217,14 +217,23 @@
   .varSchermo b { color: #fff; font-size: clamp(54px, 19vw, 92px); font-weight: 700; line-height: 1; letter-spacing: .04em; text-shadow: 0 0 26px rgba(160,190,255,.9); opacity: 0; }
   .varScena.su .varSchermo b { animation: var-scritta .45s cubic-bezier(.2,1.5,.4,1) 1s both; }
   @keyframes var-scritta { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
-  .varTesto { margin: 0; max-width: 34ch; color: #fff; font-size: clamp(16px, 4.6vw, 21px); font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; opacity: 0; }
-  .varScena.su .varTesto { animation: var-parole .5s ease 1.9s both; }
+  /* le parole dell'arbitro: una riga alla volta, poi l'esito grande nel suo colore */
+  .varTesto { --via: 1.9s; display: grid; justify-items: center; gap: 8px; width: min(100%, 420px); margin: 0; color: #fff; text-align: center; }
+  .varRiga { margin: 0; max-width: 28ch; font: 600 clamp(19px, 5.4vw, 24px)/1.3 var(--carattere-card); letter-spacing: 0; text-transform: none; text-wrap: balance; opacity: 0; }
+  .varRiga:first-child { font-style: italic; color: rgba(255,255,255,.78); }
+  .varRiga.piccola { margin-top: 14px; font-size: clamp(14px, 3.9vw, 16px); font-weight: 600; letter-spacing: .06em; color: rgba(255,255,255,.7); }
+  .varEsito { margin: 4px 0 0; font: italic 800 clamp(42px, 13vw, 62px)/1 var(--carattere-card); letter-spacing: 0; text-transform: none; text-wrap: balance; opacity: 0; text-shadow: 0 4px 26px rgba(0,0,0,.55); }
+  .varEsito.rosso { color: #ff5466; text-shadow: 0 0 28px rgba(255,84,102,.5), 0 4px 22px rgba(0,0,0,.55); }
+  .varEsito.giallo { color: #ffd23f; text-shadow: 0 0 28px rgba(255,210,63,.45), 0 4px 22px rgba(0,0,0,.55); }
+  .varScena.su .varRiga { animation: var-parole .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--via) + var(--n) * .85s); }
+  .varScena.su .varEsito { animation: var-esito .5s cubic-bezier(.2,1.5,.4,1) both; animation-delay: calc(var(--via) + 2.05s); }
   /* col filmato: fondo dello stesso blu del filmato (cosi' non se ne vede il bordo), scena piu' lunga, parole dopo il gesto */
-  .varScena.film { background: #0a1158; gap: 14px; padding: 0 20px 28px; align-content: start; }
-  .varScena.film video { width: min(100%, 440px); max-height: 62vh; border-radius: 0; }
+  .varScena.film { background: #0a1158; gap: 12px; padding: 0 20px 24px; align-content: start; }
+  .varScena.film video { width: min(100%, 440px); max-height: 50vh; border-radius: 0; }
   .varScena.film.su { animation-duration: 8.2s; }
-  .varScena.film.su .varTesto { animation-delay: 2.9s; }
-  @keyframes var-parole { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .varScena.film .varTesto { --via: 2.9s; }
+  @keyframes var-parole { from { opacity: 0; transform: translateY(12px); filter: blur(5px); } to { opacity: 1; transform: none; filter: none; } }
+  @keyframes var-esito { from { opacity: 0; transform: scale(1.7); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
   /* Il calcio di rigore a tutto schermo: porta e portiere in alto, il prato col dischetto, chi tira in basso */
   .rigScena { --col: var(--casa); position: fixed; inset: 0; z-index: 26; display: grid; grid-template-rows: auto auto minmax(0, 1fr); justify-items: center; gap: 4px; padding: max(16px, env(safe-area-inset-top)) 0 0; overflow: hidden; opacity: 0; pointer-events: none; color: #fff; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none;
     background: radial-gradient(120% 46% at 50% 0%, color-mix(in srgb, var(--col) 38%, transparent), transparent 66%), linear-gradient(180deg, #0b0a16, #100e1e); }
@@ -262,7 +271,7 @@
   @keyframes rig-esito { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: none; } }
   @keyframes rig-rete { 0% { transform: none; filter: brightness(1); } 35% { transform: scale(1.03, 1.06); filter: brightness(2.2); } 100% { transform: none; filter: brightness(1.15); } }
   @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigVoce.su, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varTesto { animation: none; opacity: 1; clip-path: none; } }
+  @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varRiga, .varScena.su .varEsito { animation: none; opacity: 1; clip-path: none; } }
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .festa.su { animation: feTutto var(--durata) linear both; }
   .feFondo { position: absolute; inset: 0; background: radial-gradient(80% 46% at 50% 36%, color-mix(in srgb, var(--col) 70%, transparent), transparent 74%), linear-gradient(170deg, color-mix(in srgb, var(--col) 30%, #0b0714), #06040b 72%); }
