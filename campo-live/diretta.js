@@ -31,15 +31,23 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const el = (sel) => radice.querySelector(sel);
   // l'esultanza della squadra di casa: lo spezzone di canzone col boato sotto (suoni.golCasa). Parte solo dopo che
   // l'audio e' stato acceso con un tocco: il browser non lascia suonare niente prima di un gesto
+  // I lettori. Sul telefono un suono parte da solo soltanto se il suo lettore e' stato avviato almeno una volta dentro
+  // un tocco. Il tocco che apre la partita avviene nell'app, non in questa pagina: per questo l'app prepara li' i
+  // lettori (window.__s1Suoni, vedi PartitaLive.tsx) e qui si riusano. Senza l'app (pagina aperta da sola) si creano
+  // nuovi e si sbloccano al primo tocco, come prima.
+  let dallApp = false;
+  const lettore = (chiave, src) => { if (!src || typeof Audio !== 'function') return null;
+    try { const a = window.parent !== window ? window.parent.__s1Suoni?.[chiave] : null; if (a && String(a.src).endsWith(src.split('/').pop())) { dallApp = true; a.pause(); a.currentTime = 0; a.muted = false; return a; } } catch { /* altra origine */ }
+    return new Audio(src); };
   const esultanza = suoni.golCasa && typeof Audio === 'function' ? new Audio(suoni.golCasa) : null;
   // il boato del pubblico a ogni gol (suoni.boato): pieno per la squadra di casa, piu' lontano per gli ospiti
-  const boato = suoni.boato && typeof Audio === 'function' ? new Audio(suoni.boato) : null;
+  const boato = lettore('boato', suoni.boato);
   // opzioni.audioAcceso: l'audio parte da solo. Se il telefono non lo lascia suonare prima di un tocco, parte al
   // primo tocco sullo schermo, qualunque sia.
   let audio = !!opzioni.audioAcceso, sbloccato = false;
   // il tifo in sottofondo: due lettori dello stesso suono sfasati di due secondi, come nella cronaca di oggi
   // (src/lib/sottofondoStadio.ts): il file entra ed esce in dissolvenza, quindi il giro non ha stacchi
-  const tifo = suoni.tifo && typeof Audio === 'function' ? [new Audio(suoni.tifo), new Audio(suoni.tifo)] : null;
+  const tifo = suoni.tifo && typeof Audio === 'function' ? [lettore('tifo0', suoni.tifo), lettore('tifo1', suoni.tifo)] : null;
   let tifoAttivo = 0;
   if (tifo) for (const [i, l] of tifo.entries()) {
     l.preload = 'auto';
@@ -48,13 +56,17 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       tifo[tifoAttivo].play().catch(() => { tifoAttivo = i; if (l.ended || l.paused) { l.currentTime = 0; l.play().catch(() => {}); } }); } };
     l.addEventListener('timeupdate', avanza); l.addEventListener('ended', avanza);
   }
-  const accendiTifo = (si) => { if (!tifo) return; if (si) tifo[tifoAttivo].play().catch(() => {}); else for (const l of tifo) l.pause(); };
+  // Il tifo comincia col calcio d'inizio, da solo (o subito, per chi entra a partita in corso): prima, durante il
+  // conto alla rovescia e l'intro, il tasto dell'audio non lo fa partire.
+  let tifoPermesso = false;
+  const accendiTifo = (si) => { if (!tifo) return; if (si) { if (tifoPermesso) tifo[tifoAttivo].play().catch(() => {}); } else for (const l of tifo) l.pause(); };
+  const viaAlTifo = () => { if (tifoPermesso) return; tifoPermesso = true; if (audio) accendiTifo(true); };
   // Dentro un tocco: i lettori che partiranno da soli piu' tardi (il secondo del tifo, il boato, la canzone) vanno
   // fatti partire muti adesso, altrimenti il telefono li rifiuta quando servono. Era per questo che il tifo suonava
   // una volta sola e poi taceva.
   function sblocca() {
     if (sbloccato) return; sbloccato = true;
-    for (const a of [tifo?.[1 - tifoAttivo], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+    for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
   }
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
   // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
@@ -65,13 +77,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   };
   // Il fischietto dell'arbitro (suoni.fischio corto, suoni.fischioLungo): un colpo sul fallo, sul fuorigioco e al via,
   // uno lungo quando si va al VAR, due a fine primo tempo, tre al fischio finale. Sui calci d'angolo non fischia.
-  const fischi = typeof Audio === 'function' ? { corto: suoni.fischio ? new Audio(suoni.fischio) : null, lungo: suoni.fischioLungo ? new Audio(suoni.fischioLungo) : null } : {};
+  const fischi = { corto: lettore('fischio', suoni.fischio), lungo: lettore('fischioLungo', suoni.fischioLungo) };
   for (const a of Object.values(fischi)) if (a) a.preload = 'auto';
-  const SERIE_FISCHI = { corto: [['corto', 0]], lungo: [['lungo', 0]], intervallo: [['corto', 0], ['lungo', 380]], finale: [['corto', 0], ['corto', 380], ['lungo', 760]] };
+  const SERIE_FISCHI = { corto: [['corto', 0]], lungo: [['lungo', 0]], intervallo: [['corto', 0], ['lungo', 460]], finale: [['corto', 0], ['corto', 460], ['lungo', 920]] };
   function fischia(come = 'corto') {
     if (!audio) return;
     for (const [quale, dopo] of SERIE_FISCHI[come] ?? SERIE_FISCHI.corto) { const base = fischi[quale] ?? fischi.corto; if (!base) continue;
-      setTimeout(() => { if (!audio) return; const a = dopo ? base.cloneNode() : base; a.volume = 0.75; a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
+      setTimeout(() => { if (!audio) return; const a = base; a.volume = 0.75;   // sempre lo stesso lettore: una copia nuova sul telefono non suonerebbe
+        a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
   }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
     audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio);
@@ -111,7 +124,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     iniziaTempo();
     el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
-    cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); fischia(); provaVarPartita();
+    cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); viaAlTifo(); fischia(); provaVarPartita();
   }
 
   // ---- gli ordini dell'allenatore (sostituzioni e tattica) ----
@@ -560,7 +573,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     regia = s.regie[iTempo];
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
-      if (fase !== 'gioco') { fase = 'gioco'; el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
+      if (fase !== 'gioco') { fase = 'gioco'; viaAlTifo(); el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
         cronaca(iTempo ? 'Comincia il secondo tempo' : "Calcio d'inizio", iTempo ? "46'" : "1'", 'forte', 'fischio'); if (s.r < 2) fischia(); provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo

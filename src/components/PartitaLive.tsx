@@ -15,6 +15,23 @@ type Voce = { fixture_id: number; giornata: number; casa: number; ospite: number
 
 const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
+// I suoni della partita si preparano qui, dentro il tocco che la apre: sul telefono un suono puo' partire da solo
+// (il tifo al calcio d'inizio, il fischio, il boato) solo se il suo lettore e' gia' stato avviato durante un tocco, e
+// dentro la pagina della live quel tocco non c'e'. La pagina li riprende da window.__s1Suoni (campo-live/diretta.js).
+const SUONI_LIVE: Record<string, string> = {
+  tifo0: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', tifo1: '/suoni-effetti/stadio-sottofondo-ciclo.m4a',
+  boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a',
+}
+function preparaSuoni() {
+  const w = window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }
+  const cassa = (w.__s1Suoni ??= {})
+  for (const [chiave, src] of Object.entries(SUONI_LIVE)) {
+    const a = (cassa[chiave] ??= Object.assign(new Audio(src), { preload: 'auto' }))
+    a.pause(); a.muted = true
+    void a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false })
+  }
+}
+
 // L'elenco delle live con i loro tasti, riusabile: nella dashboard (solo la propria partita), nei Risultati e nella
 // pagina dedicata. Tiene da se' la partita aperta e la mostra a tutto schermo nella cornice.
 type PropsElenco = {
@@ -80,8 +97,10 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   const DURATA_MS = 340_000, INTRO_MS = 43_000
   const [guardate, setGuardate] = useState<Set<number>>(new Set())
   const apertaDa = useRef(0)
-  const apri = (v: Voce, comeReplay: boolean) => { apertaDa.current = Date.now(); setRivedi(comeReplay); setAperta(v.fixture_id) }
+  const apri = (v: Voce, comeReplay: boolean) => { preparaSuoni(); apertaDa.current = Date.now(); setRivedi(comeReplay); setAperta(v.fixture_id) }
   const esci = () => {
+    // usciti dalla partita, niente deve continuare a suonare
+    for (const a of Object.values((window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }).__s1Suoni ?? {})) a.pause()
     const v = voci?.find((x) => x.fixture_id === aperta)
     if (v && mia(v)) {
       const finoInFondo = rivedi ? Date.now() - apertaDa.current >= DURATA_MS + INTRO_MS : Date.now() >= new Date(v.inizio).getTime() + DURATA_MS
@@ -101,8 +120,9 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
     : [...voci].sort((a, b) => Number(mia(b)) - Number(mia(a)) || peso(a) - peso(b))
   const nascoste = raccolto && !tutte && ordinate ? ordinate.filter((v) => v.stato === 'finita' && !mia(v)).length : 0
   const visibili = ordinate && nascoste ? ordinate.filter((v) => v.stato !== 'finita' || mia(v)) : ordinate
-  const quante = ordinate?.length ?? 0
-  useEffect(() => { onPresenti?.(quante) }, [quante, onPresenti])
+  // si avvisa solo a elenco letto (o fallito): prima non si sa ancora se c'e' una partita da mostrare
+  const quante = ordinate ? ordinate.length : errore ? 0 : null
+  useEffect(() => { if (quante != null) onPresenti?.(quante) }, [quante, onPresenti])
 
   // una squadra della scheda: stemma grande e nome sotto, come nelle schermate partita dei videogiochi
   const squadra = (id: number) => {

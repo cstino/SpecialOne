@@ -37,7 +37,10 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
   const ultimaVista = !revealAttivo || Boolean(ultimaPartita && revealedMatchIds.has(ultimaPartita.id))
   const millisecondiAllaPartita = data.nextFixture ? Math.max(0, new Date(data.nextFixture.data_sim).getTime() - adesso) : 0
   // la scheda della live ha qualcosa da mostrare (lo dice ElencoLive)
-  const [liveInVista, setLiveInVista] = useState(false)
+  // null = l'elenco delle live non ha ancora risposto: intanto non si mostra ne' la scheda nuova ne' quella vecchia,
+  // altrimenti per un attimo compariva «Ultima partita» e poi veniva sostituita
+  const conLive = Boolean(league.partita_live && league.stato === 'stagione')
+  const [liveInVista, setLiveInVista] = useState<boolean | null>(conLive ? null : false)
   const vistaLive = useCallback((n: number) => setLiveInVista(n > 0), [])
   const apriUltimaPartita = () => {
     if (!ultimaPartita) return
@@ -121,12 +124,12 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
         {/* Dove la lega ha la partita live, qui c'e' la propria partita: prima del via ci si entra, durante la si
             guarda, dopo si sceglie come riviverla (live intera, cronaca veloce, statistiche). Prende il posto
             della scheda «Ultima partita», che resta dove la live non c'e' o non ha niente da mostrare. */}
-        {league.partita_live && league.stato === 'stagione' && <section className="dash-sezione" hidden={!liveInVista}>
+        {conLive && <section className="dash-sezione" hidden={!liveInVista}>
           <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
           <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia onPresenti={vistaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
         </section>}
 
-        {!liveInVista && data.lastFixture && ultimaPartita && (
+        {liveInVista === false && data.lastFixture && ultimaPartita && (
           <section className="dash-sezione">
             <header className="dash-testa">
               <h2 className="dash-linguetta">Ultima partita</h2>
