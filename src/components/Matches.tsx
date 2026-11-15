@@ -8,6 +8,7 @@ import { GameNav, type GameView } from './GameNav'
 import { FixtureScore, formatMatchDate, SeasonState, TeamLabel } from './SeasonUI'
 import { SOGLIA_DERBY, useRivalitaMie } from '../lib/useRivalita'
 import { ConferenceBadge } from './ConferenceBadge'
+import { ElencoLive } from './PartitaLive'
 import { FiltroConferenza, type FiltroConf } from './FiltroConferenza'
 import { NOME_CONFERENZA, type Conferenza } from '../lib/conferenze'
 
@@ -202,6 +203,8 @@ export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch,
     <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Calendario ufficiale</span></header>
     <SeasonState loading={data.loading} error={data.error} onRetry={data.reload} />
     {!data.loading && !data.error && <div className="season-page season-page--narrow">
+      {/* le partite live delle ultime 24 ore, con gli stessi tasti della dashboard */}
+      {league.partita_live && league.stato === 'stagione' && <div className="live-pagina"><ElencoLive membership={membership} dati={data} raccolto onCronaca={onRevealMatch} onStatistiche={onOpenMatch} /></div>}
       <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Partite.</h1><p>Una giornata ogni sera, alle 22:00 ora di Roma.</p></div><div className="season-total"><strong>{completate.length}</strong><span>di {data.giornateStagione} giornate</span></div></section>
 
       {confDiSquadra.size > 0 && <FiltroConferenza value={filtro} onChange={setFiltro} />}

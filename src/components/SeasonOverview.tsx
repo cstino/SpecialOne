@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useSeasonData } from '../lib/useSeasonData'
 import { formatCountdown, useOraCorrente } from '../lib/countdown'
 import { LOGO_FASE, SFONDO_FASE, useFaseSquadraStato, type FaseSquadra } from '../lib/faseSquadra'
@@ -12,6 +12,7 @@ import { InfoProssimaPartita } from './InfoProssimaPartita'
 import { useRivalitaMie } from '../lib/useRivalita'
 import { useLivelliStadio } from '../lib/stadio'
 import { DraftLive } from './DraftLive'
+import { ElencoLive } from './PartitaLive'
 import { VettaConferenze } from './VettaConferenze'
 
 type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
@@ -35,6 +36,9 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
   const revealAttivo = Boolean(data.lastFixture && data.lastFixture.giornata >= (league.reveal_dalla_giornata ?? 1))
   const ultimaVista = !revealAttivo || Boolean(ultimaPartita && revealedMatchIds.has(ultimaPartita.id))
   const millisecondiAllaPartita = data.nextFixture ? Math.max(0, new Date(data.nextFixture.data_sim).getTime() - adesso) : 0
+  // la scheda della live ha qualcosa da mostrare (lo dice ElencoLive)
+  const [liveInVista, setLiveInVista] = useState(false)
+  const vistaLive = useCallback((n: number) => setLiveInVista(n > 0), [])
   const apriUltimaPartita = () => {
     if (!ultimaPartita) return
     if (ultimaVista) onOpenMatch(ultimaPartita.id)
@@ -114,7 +118,15 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
           onNavigate={onNavigate}
         />
 
-        {data.lastFixture && ultimaPartita && (
+        {/* Dove la lega ha la partita live, qui c'e' la propria partita: prima del via ci si entra, durante la si
+            guarda, dopo si sceglie come riviverla (live intera, cronaca veloce, statistiche). Prende il posto
+            della scheda «Ultima partita», che resta dove la live non c'e' o non ha niente da mostrare. */}
+        {league.partita_live && league.stato === 'stagione' && <section className="dash-sezione" hidden={!liveInVista}>
+          <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
+          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia onPresenti={vistaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} /></div>
+        </section>}
+
+        {!liveInVista && data.lastFixture && ultimaPartita && (
           <section className="dash-sezione">
             <header className="dash-testa">
               <h2 className="dash-linguetta">Ultima partita</h2>

@@ -15,9 +15,26 @@ type Voce = { fixture_id: number; giornata: number; casa: number; ospite: number
 
 const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
-export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatistiche }: Props) {
+// L'elenco delle live con i loro tasti, riusabile: nella dashboard (solo la propria partita), nei Risultati e nella
+// pagina dedicata. Tiene da se' la partita aperta e la mostra a tutto schermo nella cornice.
+type PropsElenco = {
+  membership: Membership
+  dati: Pick<ReturnType<typeof useSeasonData>, 'teamById' | 'crestUrlByTeamId'>
+  onCronaca: (matchId: number) => void
+  onStatistiche: (matchId: number) => void
+  // solo la partita della propria squadra (dashboard)
+  soloMia?: boolean
+  // cosa mostrare se non c'e' niente (senza, l'elenco vuoto non occupa spazio)
+  vuoto?: ReactNode
+  // nei Risultati: subito solo le partite non finite e la propria; le altre finite dietro un tasto
+  raccolto?: boolean
+  // true quando almeno una scheda e' a schermo: chi lo ospita puo' nascondere quello che sostituisce
+  onPresenti?: (n: number) => void
+}
+
+export function ElencoLive({ membership, dati, onCronaca, onStatistiche, soloMia = false, raccolto = false, vuoto = null, onPresenti }: PropsElenco) {
+  const [tutte, setTutte] = useState(false)
   const league = membership.league as League
-  const dati = useSeasonData(membership)
   const [voci, setVoci] = useState<Voce[] | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
@@ -44,15 +61,17 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
     return () => { vivo = false; window.clearInterval(giro) }
   }, [league.id, aperta])
 
-  if (aperta != null) {
-    return <div className="live-cornice">
-      <button type="button" className="live-cornice__esci" onClick={() => setAperta(null)}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
-      <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}${new URLSearchParams(window.location.search).get('provavar') === '1' ? '&provavar=1' : ''}`} allow="autoplay" />
-    </div>
-  }
-
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
-  const ordinate = voci ? [...voci].sort((a, b) => Number(mia(b)) - Number(mia(a))) : null
+  // nella dashboard una sola scheda: la partita in corso, altrimenti quella che sta per cominciare, altrimenti l'ultima finita
+  const peso = (v: Voce) => (v.stato === 'in_corso' ? 0 : v.stato === 'attesa' ? 1 : 2)
+  const ordinate = !voci ? null : soloMia
+    ? voci.filter(mia).sort((a, b) => peso(a) - peso(b) || (a.stato === 'attesa' ? a.inizio.localeCompare(b.inizio) : b.inizio.localeCompare(a.inizio))).slice(0, 1)
+    : [...voci].sort((a, b) => Number(mia(b)) - Number(mia(a)) || peso(a) - peso(b))
+  const nascoste = raccolto && !tutte && ordinate ? ordinate.filter((v) => v.stato === 'finita' && !mia(v)).length : 0
+  const visibili = ordinate && nascoste ? ordinate.filter((v) => v.stato !== 'finita' || mia(v)) : ordinate
+  const quante = ordinate?.length ?? 0
+  useEffect(() => { onPresenti?.(quante) }, [quante, onPresenti])
+
   // una squadra della scheda: stemma grande e nome sotto, come nelle schermate partita dei videogiochi
   const squadra = (id: number) => {
     // lo stemma caricato dalla squadra, oppure quello della galleria (come fa Crest nel resto dell'app)
@@ -70,39 +89,55 @@ export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatist
     entra: icona(<><path d="M10 4.500H6.500a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2H10" /><path d="M14 8l4 4-4 4" /><path d="M18 12H9" /></>),
   }
 
+  return <>
+    {aperta != null && <div className="live-cornice">
+      <button type="button" className="live-cornice__esci" onClick={() => setAperta(null)}>{rivedi ? 'Esci dal replay' : 'Esci dalla diretta'}</button>
+      <iframe title="Partita live" src={`/live.html?fixture=${aperta}${rivedi ? '&rivedi=1' : ''}${new URLSearchParams(window.location.search).get('provavar') === '1' ? '&provavar=1' : ''}`} allow="autoplay" />
+    </div>}
+    {errore && !soloMia && <p className="form-error">{errore}</p>}
+    {!errore && ordinate == null && !soloMia && <p className="live-pagina__vuoto">Carico le partite…</p>}
+    {ordinate && ordinate.length === 0 && vuoto}
+    {visibili && visibili.length > 0 && <ul className="lv-elenco">
+      {visibili.map((v) => <li key={v.fixture_id} className={`lv-card is-${v.stato}${mia(v) ? ' is-mia' : ''}`}>
+        <div className="lv-testa">
+          <span className="lv-giornata">Giornata {v.giornata}</span>
+          <span className={`lv-stato is-${v.stato}`}>{v.stato === 'in_corso' ? <><i aria-hidden="true" />In diretta</> : v.stato === 'attesa' ? `Alle ${ora(v.inizio)}` : 'Finita'}</span>
+        </div>
+        <div className="lv-sfida">
+          {squadra(v.casa)}
+          <div className="lv-ris">{v.gol ? <><b>{v.gol[0]}</b><span aria-hidden="true">–</span><b>{v.gol[1]}</b></> : <small>{ora(v.inizio)}</small>}</div>
+          {squadra(v.ospite)}
+        </div>
+        {v.stato !== 'finita'
+          ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(false); setAperta(v.fixture_id) }}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
+          : <>
+            {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
+            <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(true); setAperta(v.fixture_id) }}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
+            <div className="lv-due">
+              <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}>{IC.lampo}<span>Cronaca veloce{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
+              <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
+            </div>
+          </>}
+      </li>)}
+    </ul>}
+    {nascoste > 0 && <button type="button" className="lv-altre" onClick={() => setTutte(true)}>{icona(<path d="M6 9.500l6 6 6-6" />)}<span>Mostra le altre {nascoste} live finite</span></button>}
+  </>
+}
+
+// La pagina dedicata resta raggiungibile (collegamenti vecchi), ma non e' piu' nel menu: la live si apre dalla
+// dashboard e dai Risultati (richiesta del committente, 15/11).
+export function PaginaPartitaLive({ membership, onNavigate, onCronaca, onStatistiche }: Props) {
+  const league = membership.league as League
+  const dati = useSeasonData(membership)
   return <main className="app-shell season-shell">
-    <GameNav league={league} active="live" onNavigate={onNavigate} />
+    <GameNav league={league} active="matches" onNavigate={onNavigate} />
     <header className="topbar season-topbar">
       <div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div>
       <span>Partita live</span>
     </header>
     <div className="season-page season-page--narrow live-pagina">
-      {errore && <p className="form-error">{errore}</p>}
-      {!errore && ordinate == null && <p className="live-pagina__vuoto">Carico le partite…</p>}
-      {ordinate && ordinate.length === 0 && <p className="live-pagina__vuoto">Nessuna partita in diretta nelle ultime 24 ore. Le prossime compaiono qui poco prima del calcio d’inizio.</p>}
-      {ordinate && ordinate.length > 0 && <ul className="lv-elenco">
-        {ordinate.map((v) => <li key={v.fixture_id} className={`lv-card is-${v.stato}${mia(v) ? ' is-mia' : ''}`}>
-          <div className="lv-testa">
-            <span className="lv-giornata">Giornata {v.giornata}</span>
-            <span className={`lv-stato is-${v.stato}`}>{v.stato === 'in_corso' ? <><i aria-hidden="true" />In diretta</> : v.stato === 'attesa' ? `Alle ${ora(v.inizio)}` : 'Finita'}</span>
-          </div>
-          <div className="lv-sfida">
-            {squadra(v.casa)}
-            <div className="lv-ris">{v.gol ? <><b>{v.gol[0]}</b><span aria-hidden="true">–</span><b>{v.gol[1]}</b></> : <small>{ora(v.inizio)}</small>}</div>
-            {squadra(v.ospite)}
-          </div>
-          {v.stato !== 'finita'
-            ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(false); setAperta(v.fixture_id) }}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
-            : <>
-              {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
-              <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => { setRivedi(true); setAperta(v.fixture_id) }}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
-              <div className="lv-due">
-                <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}>{IC.lampo}<span>Cronaca veloce{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
-                <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
-              </div>
-            </>}
-        </li>)}
-      </ul>}
+      <ElencoLive membership={membership} dati={dati} onCronaca={onCronaca} onStatistiche={onStatistiche}
+        vuoto={<p className="live-pagina__vuoto">Nessuna partita in diretta nelle ultime 24 ore. Le prossime compaiono qui poco prima del calcio d’inizio.</p>} />
     </div>
   </main>
 }

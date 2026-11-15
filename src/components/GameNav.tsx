@@ -220,7 +220,7 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
   // Partita live (Season 4): in prova, solo dove la lega l'ha accesa (leagues.partita_live).
   const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: [
     ...(albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : []),
-    ...(league.partita_live && league.stato === 'stagione' ? [{ view: 'live' as GameView, label: 'Partita live' }] : []),
+    // dal 15/11 la live non sta piu' qui: si apre dalla dashboard e dai Risultati (ElencoLive)
   ] }
   const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]
