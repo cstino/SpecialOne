@@ -287,8 +287,8 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
 // L'immagine vera della coppa (grafica del 14-15/11, ritagliata): il trofeo col marchio per il titolo, il piatto
 // d'argento per la regular season, con lo stemma della conference dove ci sono.
 function immagineCoppa(c: { tipo: 'titolo' | 'regular'; conferenza: string | null }): string {
-  if (c.tipo === 'titolo') return media('/lootone/coppe/titolo-1.webp')
-  return media(`/lootone/coppe/regular-${c.conferenza === 'est' ? 'est-' : c.conferenza === 'ovest' ? 'ovest-' : ''}1.webp`)
+  if (c.tipo === 'titolo') return media('/lootone/coppe/titolo-2.webp')
+  return media(`/lootone/coppe/regular-${c.conferenza === 'est' ? 'est-' : c.conferenza === 'ovest' ? 'ovest-' : ''}2.webp`)
 }
 
 // Le scintille che salgono dietro la card: nessuna nel Comune, poche nel Raro, tante in Ultimate e Special.
