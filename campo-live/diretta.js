@@ -244,10 +244,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const filmato = opzioni.filmatoVar ? `<video src="${opzioni.filmatoVar}" autoplay muted playsinline></video>` : '<div class="varSchermo" aria-hidden="true"><i></i><b>VAR</b></div>';
     s.innerHTML = `${filmato}<p class="varTesto"></p>`;
     s.querySelector('.varTesto').textContent = testo;
+    // col filmato la scena dura di piu': prima il gesto dell'arbitro per intero, poi le parole
+    s.classList.toggle('film', !!opzioni.filmatoVar);
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
-    clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), 6200);
+    clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), opzioni.filmatoVar ? 8200 : 6200);
   }
 
+  // il filmato si scarica subito, in silenzio: quando serve parte senza attese
+  if (opzioni.filmatoVar) { const v = document.createElement('video'); v.muted = true; v.preload = 'auto'; v.src = opzioni.filmatoVar; scenaVar.pronto = v; }
   // per guardare la scena senza aspettare che capiti: opzioni.provaVar la mostra una volta dopo qualche secondo
   if (opzioni.provaVar) setTimeout(() => scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'), 3000);
 

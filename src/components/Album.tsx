@@ -132,6 +132,15 @@ async function caricaPremiati(leagueId: number, stagione: number): Promise<Premi
   return righe.map((r) => ({ premio: r.premio, nome: r.nome, foto: urlFotoGiocatore(foto.get(r.player_instance_id)) }))
 }
 
+// La bustina v5 (Season 4): una bustina vera, fotografata in argento senza colore (public/bustina/neutra-1-*.webp,
+// gia' divisa in saldatura da strappare e corpo). Il colore della stagione lo stende il codice sopra la foto: per una
+// stagione nuova basta aggiungere una riga qui, senza rifare immagini.
+const TINTE_BUSTINA: Record<number, { alto: string; mezzo: string; basso: string; luce: string }> = {
+  4: { alto: '#071a4d', mezzo: '#1466e0', basso: '#bfeaff', luce: '#8fd8ff' },
+}
+const BUSTINA_V5_DA = 4
+function tintaBustina(stagione: number) { return TINTE_BUSTINA[stagione] ?? TINTE_BUSTINA[BUSTINA_V5_DA] }
+
 export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione: number; nuova: boolean; premiati?: Premiato[]; onAperta: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [tilt, setTilt] = useState({ x: 0, y: 0, lx: 50, ly: 30 })
@@ -140,6 +149,8 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   const trascina = useRef<{ attivo: boolean; ultimoSuono: number }>({ attivo: false, ultimoSuono: 0 })
   const dito = useRef(false)
   const promo = nuova && premiati.filter((p) => p.foto).length === 3
+  const vera = nuova && stagione >= BUSTINA_V5_DA
+  const tinta = tintaBustina(stagione)
   // Sul telefono la bustina si inclina col giroscopio, come tenerla in mano: i riflessi della plastica scorrono.
   // La posizione di partenza e' quella in cui la si tiene quando compare; il dito ha la precedenza.
   useEffect(() => {
@@ -191,14 +202,15 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
 
   return <div className={`pack-scena${aperta ? ' is-aperta' : ''}`}
     onPointerDown={giu} onPointerMove={muovi} onPointerUp={su} onPointerCancel={su}>
-    <div ref={ref} className={`pk${nuova ? ' pk--v4' : ''}${promo ? ' pk--promo' : ''}`} style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, ['--lx' as string]: `${tilt.lx}%`, ['--ly' as string]: `${tilt.ly}%` }}>
+    <div ref={ref} className={`pk${nuova ? ' pk--v4' : ''}${vera ? ' pk--v5' : ''}${promo ? ' pk--promo' : ''}`} style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, ['--lx' as string]: `${tilt.lx}%`, ['--ly' as string]: `${tilt.ly}%`, ...(vera ? { ['--pk-alto' as string]: tinta.alto, ['--pk-mezzo' as string]: tinta.mezzo, ['--pk-basso' as string]: tinta.basso, ['--pk-luce' as string]: tinta.luce } : {}) }}>
       {/* Saldatura in alto: e' la parte che si strappa */}
       <div className="pk__sald pk__sald--su">
-        <span className="pk__righe" aria-hidden="true" />
+        {vera ? <span className="pk__foglio" aria-hidden="true"><i className="pk__tinta" /><i className="pk__lustro" /></span> : <span className="pk__righe" aria-hidden="true" />}
         <span className="pk__taglio" aria-hidden="true"><i style={{ width: `${strappo * 100}%` }} /></span>
       </div>
       {/* Corpo: grafica ordinata in colonna, con curvatura e riflessi sopra */}
       <div className="pk__corpo">
+        {vera && <div className="pk__tinta" aria-hidden="true" />}
         {promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : <>
         <div className="pk__arte" aria-hidden="true" />
         <div className="pk__contenuto">
@@ -209,6 +221,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
         </div>
         </>}
         <div className="pk__bollino" aria-hidden="true"><b>3</b><small>figurine</small></div>
+        {vera && <div className="pk__lustro" aria-hidden="true" />}
         <div className="pk__curva" aria-hidden="true" />
         {/* Plastica: riflesso che segue l'inclinazione, grinze del foglio, pieghe delle saldature, lampo periodico */}
         <div className="pk__luce" aria-hidden="true" />
@@ -219,9 +232,9 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
           <div className="pk__lampo" aria-hidden="true" />
         </>}
       </div>
-      <div className="pk__sald pk__sald--giu">
+      {!vera && <div className="pk__sald pk__sald--giu">
         <span className="pk__righe" aria-hidden="true" />
-      </div>
+      </div>}
     </div>
     {!aperta && <p className="pack-aiuto"><span className="pack-aiuto__dito" aria-hidden="true">👆</span>Scorri il dito sulla linea in alto per aprire</p>}
     {!aperta && <button type="button" className="pack-salta" onClick={() => { setStrappo(1); setAperta(true); suonoStrappo(true); window.setTimeout(onAperta, ridotto() ? 0 : 500) }}>Apri subito</button>}
@@ -652,7 +665,10 @@ const PREMIATI_ANTEPRIMA: Premiato[] = [
 // Anteprima della bustina senza comprarla (?anteprima=bustina): si strappa e ricomincia, non scrive niente.
 export function AnteprimaBustina() {
   const [giro, setGiro] = useState(0)
+  // ?anteprima=bustina&stagione=4 mostra la bustina di quella stagione; &promo=0 toglie i premiati dalla facciata
+  const q = new URLSearchParams(window.location.search)
+  const stagione = Number(q.get('stagione')) || 3
   return <div className="alb-apertura" onPointerDown={chiediGiroscopio}>
-    <Bustina key={giro} stagione={3} nuova premiati={PREMIATI_ANTEPRIMA} onAperta={() => window.setTimeout(() => setGiro((g) => g + 1), 900)} />
+    <Bustina key={giro} stagione={stagione} nuova premiati={q.get('promo') === '0' ? [] : PREMIATI_ANTEPRIMA} onAperta={() => window.setTimeout(() => setGiro((g) => g + 1), 900)} />
   </div>
 }

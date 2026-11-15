@@ -227,6 +227,11 @@
   @keyframes var-scritta { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
   .varTesto { margin: 0; max-width: 34ch; color: #fff; font-size: clamp(16px, 4.6vw, 21px); font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; opacity: 0; }
   .varScena.su .varTesto { animation: var-parole .5s ease 1.9s both; }
+  /* col filmato: fondo dello stesso blu del filmato (cosi' non se ne vede il bordo), scena piu' lunga, parole dopo il gesto */
+  .varScena.film { background: #0a1158; gap: 14px; padding: 0 20px 28px; align-content: start; }
+  .varScena.film video { width: min(100%, 440px); max-height: 62vh; border-radius: 0; }
+  .varScena.film.su { animation-duration: 8.2s; }
+  .varScena.film.su .varTesto { animation-delay: 2.9s; }
   @keyframes var-parole { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varTesto { animation: none; opacity: 1; clip-path: none; } }
   .festa { --durata: 3s; --col: var(--casa); position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }

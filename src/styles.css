@@ -6549,6 +6549,35 @@ button.team-profile-crest:focus-visible { outline: 2px solid #c59be8; outline-of
 .pk--v4 .pk__emblema { width: 42%; }
 .pk--v4 .pk__contenuto { padding-bottom: 25%; }
 @media (prefers-reduced-motion: reduce) { .pk__lampo { animation: none; opacity: 0; } .pk__riflesso { transition: none; } }
+/* BUSTINA v5 (Season 4): la base e' la foto di una bustina vera d'argento, divisa in saldatura (si strappa) e corpo.
+   Sopra la foto: la tinta della stagione (moltiplicata, cosi' pieghe e ombre restano), poi i riflessi della foto
+   rimessi in chiaro (lustro). Il contorno vero, zig-zag compreso, lo da' la maschera con la stessa immagine. */
+.pk--v5 { grid-template-rows: 8.3% 1fr; width: min(66vw, 262px); aspect-ratio: 560 / 1036;
+  filter: drop-shadow(0 26px 34px rgba(0,0,0,.65)) drop-shadow(0 0 28px color-mix(in srgb, var(--pk-mezzo) 45%, transparent)); }
+.pk--v5 .pk__sald--su { border-radius: 0; background: none; }
+.pk--v5 .pk__foglio { position: absolute; inset: 0; isolation: isolate; background: url('/bustina/neutra-1-su.webp') center / 100% 100% no-repeat;
+  -webkit-mask: url('/bustina/neutra-1-su.webp') center / 100% 100% no-repeat; mask: url('/bustina/neutra-1-su.webp') center / 100% 100% no-repeat; }
+.pk--v5 .pk__corpo { isolation: isolate; background: url('/bustina/neutra-1-corpo.webp') center / 100% 100% no-repeat;
+  -webkit-mask: url('/bustina/neutra-1-corpo.webp') center / 100% 100% no-repeat; mask: url('/bustina/neutra-1-corpo.webp') center / 100% 100% no-repeat; }
+.pk--v5 .pk__tinta { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply;
+  background: linear-gradient(172deg, var(--pk-alto) 0%, var(--pk-alto) 14%, var(--pk-mezzo) 56%, var(--pk-basso) 100%); }
+.pk--v5 .pk__foglio .pk__tinta { background: var(--pk-alto); }
+.pk--v5 .pk__lustro { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: .5;
+  background: url('/bustina/neutra-1-corpo.webp') center / 100% 100% no-repeat; filter: grayscale(1) contrast(2.4) brightness(.5); }
+.pk--v5 .pk__foglio .pk__lustro { background-image: url('/bustina/neutra-1-su.webp'); }
+/* pieghe, curvatura e bordi ci sono gia' nella foto: quelli disegnati si tolgono */
+.pk--v5 .pk__curva, .pk--v5 .pk__grinze, .pk--v5 .pk__pieghe, .pk--v5 .pk__arte { display: none; }
+.pk--v5 .pk__corpo::after { content: none; }
+.pk--v5 .pk__taglio { left: 7%; right: 7%; background: repeating-linear-gradient(90deg, rgba(255,255,255,.7) 0 5px, transparent 5px 9px); }
+.pk--v5 .pk__taglio i { background: linear-gradient(90deg, #fff, var(--pk-luce)); box-shadow: 0 0 10px var(--pk-luce), 0 0 18px #fff; }
+.pk--v5 .pk__sopra, .pk--v5 .pk__marchio span { color: var(--pk-luce); }
+.pk--v5 .pk__emblema img { filter: drop-shadow(0 0 12px color-mix(in srgb, var(--pk-luce) 80%, transparent)) drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+/* in basso c'e' la saldatura vera: testi e bollino stanno sopra */
+.pk--v5 .pk__contenuto { padding: 6% 12% 34%; }
+.pk--v5 .pk__bollino { bottom: 13%; }
+.pk--v5.pk--promo .pk__bollino { bottom: auto; }
+.pk--v5 .pk__facciata { inset: 1% 5% 11%; width: 90%; height: 88%; border-radius: 6px; }
+.alb-apertura:has(.pk--v5) { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--pk-mezzo, #1466e0) 50%, transparent), rgba(3,7,18,.96) 65%); }
 /* La zona di strappo e' tutta la scena (anche fuori dalla bustina): il dito puo' partire da sinistra, fuori dal bordo */
 .pack-scena { width: 100%; padding: 0 0 4px; touch-action: none; }
 .pk { touch-action: none; }
