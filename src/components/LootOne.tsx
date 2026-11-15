@@ -183,7 +183,9 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
               <div className="tipo">{premio.tipo === 'monete' ? 'Monete' : premio.tipo === 'bustine' ? 'AlbumOne'
                 : premio.tipo === 'doppione' ? `Ce l’avevi già: diventa ${fmt(premio.monete ?? 0)} $One`
                 : premio.doppione ? `Ce l’avevi già: ora ne hai ${premio.cimelio?.quantita ?? premio.oggetto?.quantita ?? 2}. Cinque doppioni fanno un PallOne.`
-                : premio.cimelio ? `${CIMELIO[premio.cimelio.tipo]} per la bacheca` : premio.oggetto ? TIPO[premio.oggetto.tipo] : ''}</div>
+                // il cimelio dice sempre la sua rarita': il gagliardetto Ultimate e' quello dei campioni in carica, e senza
+                // scriverlo sembrava un premio da poco uscito da un PallOne Ultimate
+                : premio.cimelio ? `${CIMELIO[premio.cimelio.tipo]}${premio.cimelio.tipo === 'gagliardetto' && premio.cimelio.rarita === 'ultimate' ? ' dei campioni in carica' : ''} · ${NOME[premio.cimelio.rarita]} · per la bacheca` : premio.oggetto ? TIPO[premio.oggetto.tipo] : ''}</div>
             </div>
           </div>}
           <div className="loot-lampo" />
@@ -218,23 +220,25 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
             </article>
           })}</div>
         </div>
-        {(stato.coppe ?? []).length > 0 && <div className="loot-gruppo">
-          <h2>Coppe <small>{(stato.coppe ?? []).length} vinte sul campo</small></h2>
-          <div className="loot-oggetti">{(stato.coppe ?? []).map((c, i) =>
-            <article key={i} className="loot-oggetto" style={{ '--col': COPPA[c.tipo].colore } as React.CSSProperties}>
-              <div className="loot-oggetto__cimelio"><Coppa colore={COPPA[c.tipo].colore} /></div>
-              <div><b>{COPPA[c.tipo].nome}</b><small>Season {c.stagione}{c.conferenza ? ` · ${CONFERENZA[c.conferenza] ?? c.conferenza}` : ''}</small></div>
-            </article>)}</div>
-        </div>}
-        <div className="loot-gruppo">
-          <h2>Bacheca <small>{(stato.cimeli ?? []).length} cimeli</small></h2>
-          {(stato.cimeli ?? []).length === 0 ? <p className="loot-nota">Gagliardetti, spille e biglietti delle partite della lega: escono dai PallOni.</p>
-            : <div className="loot-oggetti">{(stato.cimeli ?? []).map((c, i) =>
-              <article key={i} className="loot-oggetto" style={{ '--col': COLORE[c.rarita] } as React.CSSProperties}>
-                <div className="loot-oggetto__cimelio"><CimelioDisegno cimelio={c} teams={dati.teams} crestUrls={dati.crestUrlByTeamId} /></div>
-                <div><b>{c.tipo === 'biglietto' ? c.nome : c.squadra ?? c.nome}</b>
-                  <small>{CIMELIO[c.tipo]}{c.tipo === 'biglietto' && c.giornata ? ` · ${c.playoff ? 'playoff' : `giornata ${c.giornata}`}, Season ${c.stagione}` : ''} · {NOME[c.rarita]}{c.quantita > 1 ? ` · ne hai ${c.quantita}` : ''}</small></div>
-              </article>)}</div>}
+        {/* La bacheca: le coppe vinte sul campo, quelle vere, su una mensola illuminata, e sotto i cimeli usciti dai
+            PallOni. Niente riquadri: ogni pezzo poggia sul fondo, col suo nome e la sua rarita'. */}
+        <div className="bch">
+          <header className="bch-testa"><h2>Bacheca</h2>
+            <small>{(stato.coppe ?? []).length === 1 ? '1 coppa' : `${(stato.coppe ?? []).length} coppe`} · {(stato.cimeli ?? []).length === 1 ? '1 cimelio' : `${(stato.cimeli ?? []).length} cimeli`}</small></header>
+          {(stato.coppe ?? []).length > 0
+            ? <div className="bch-mensola">{(stato.coppe ?? []).map((c, i) =>
+              <figure key={i} className="bch-coppa" style={{ '--col': COPPA[c.tipo].colore } as React.CSSProperties}>
+                <span className="bch-coppa__img"><img src={immagineCoppa(c)} alt="" loading="lazy" /></span>
+                <figcaption><b>{COPPA[c.tipo].nome}</b><small>Season {c.stagione}{c.conferenza ? ` · ${CONFERENZA[c.conferenza] ?? c.conferenza}` : ''}</small></figcaption>
+              </figure>)}</div>
+            : <p className="bch-vuoto">Le coppe non escono dai PallOni: si vincono sul campo.</p>}
+          {(stato.cimeli ?? []).length === 0 ? <p className="bch-vuoto">Gagliardetti, spille, sciarpe e biglietti delle partite della lega escono dai PallOni.</p>
+            : <div className="bch-cimeli">{(stato.cimeli ?? []).map((c, i) =>
+              <figure key={i} className={`bch-cimelio is-${c.tipo}`} style={{ '--col': COLORE[c.rarita] } as React.CSSProperties}>
+                <span className="bch-cimelio__ogg"><CimelioDisegno cimelio={c} teams={dati.teams} crestUrls={dati.crestUrlByTeamId} />{c.quantita > 1 && <i className="bch-quanti">×{c.quantita}</i>}</span>
+                <figcaption><b>{c.tipo === 'biglietto' ? c.nome : c.squadra ?? c.nome}</b>
+                  <small><i className="bch-rarita" aria-hidden="true" />{CIMELIO[c.tipo]}{c.tipo === 'biglietto' && c.giornata ? ` · ${c.playoff ? 'playoff' : `giornata ${c.giornata}`}, Season ${c.stagione}` : ''} · {NOME[c.rarita]}</small></figcaption>
+              </figure>)}</div>}
         </div>
         {/* Quello che non si possiede resta nascosto: si scopre aprendo i PallOni. Si vede solo quanti ne mancano. */}
         {TIPI.filter((t) => stato.oggetti.some((o) => o.tipo === t)).map((t) => {
@@ -280,13 +284,11 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
 }
 
 // La coppa della bacheca: un disegno semplice, nel colore del metallo.
-function Coppa({ colore }: { colore: string }) {
-  return <svg viewBox="0 0 120 120" className="loot-coppa" aria-hidden="true">
-    <path d="M38 22h44v26a22 22 0 0 1-44 0z" fill={colore} />
-    <path d="M38 28H24v8a16 16 0 0 0 16 16M82 28h14v8a16 16 0 0 1-16 16" fill="none" stroke={colore} strokeWidth="6" strokeLinecap="round" />
-    <path d="M54 68h12v14H54z" fill={colore} /><path d="M40 82h40l4 12H36z" fill={colore} />
-    <path d="M46 28v20a14 14 0 0 0 6 11" fill="none" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
-  </svg>
+// L'immagine vera della coppa (grafica del 14-15/11, ritagliata): il trofeo col marchio per il titolo, il piatto
+// d'argento per la regular season, con lo stemma della conference dove ci sono.
+function immagineCoppa(c: { tipo: 'titolo' | 'regular'; conferenza: string | null }): string {
+  if (c.tipo === 'titolo') return media('/lootone/coppe/titolo-1.webp')
+  return media(`/lootone/coppe/regular-${c.conferenza === 'est' ? 'est-' : c.conferenza === 'ovest' ? 'ovest-' : ''}1.webp`)
 }
 
 // Le scintille che salgono dietro la card: nessuna nel Comune, poche nel Raro, tante in Ultimate e Special.
