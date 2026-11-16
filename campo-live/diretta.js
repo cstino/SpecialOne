@@ -55,29 +55,56 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let tifoAttivo = 0;
   if (tifo) for (const [i, l] of tifo.entries()) {
     l.preload = 'auto';
-    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].currentTime = 0;
+    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].__sblocco = false; tifo[tifoAttivo].muted = false; tifo[tifoAttivo].currentTime = 0;
       // se l'altro lettore non puo' partire (il telefono non l'ha ancora sbloccato) si resta su questo e lo si fa ripartire: il giro non si ferma mai
       tifo[tifoAttivo].play().catch(() => { tifoAttivo = i; if (l.ended || l.paused) { l.currentTime = 0; l.play().catch(() => {}); } }); } };
+    // I lettori preparati dall'app restano gli stessi fra una partita e l'altra: gli ascoltatori della volta prima
+    // (di una pagina che non c'e' piu') vanno tolti, altrimenti lavorano ancora, con lo stato vecchio, sullo stesso lettore.
+    if (l.__s1avanza) { l.removeEventListener('timeupdate', l.__s1avanza); l.removeEventListener('ended', l.__s1avanza); }
+    l.__s1avanza = avanza; l.__sblocco = false;
     l.addEventListener('timeupdate', avanza); l.addEventListener('ended', avanza);
   }
   // Il tifo comincia col calcio d'inizio, da solo (o subito, per chi entra a partita in corso): prima, durante il
   // conto alla rovescia e l'intro, il tasto dell'audio non lo fa partire.
   let tifoPermesso = false;
-  const accendiTifo = (si) => { if (!tifo) return; if (si) { if (tifoPermesso) tifo[tifoAttivo].play().catch(() => {}); } else for (const l of tifo) l.pause(); };
+  const accendiTifo = (si) => { if (!tifo) return; if (si) { if (tifoPermesso) { const l = tifo[tifoAttivo]; l.__sblocco = false; l.muted = false; l.play().catch(() => {}); } } else for (const l of tifo) l.pause(); };
+  // Il guardiano del tifo (16/11: in una partita vera il pubblico a un certo punto si era zittito e non era piu'
+  // ripartito). Il giro si regge sugli avvisi del lettore attivo: se il telefono lo mette in pausa per conto suo
+  // (un altro suono, una notifica, l'app in secondo piano, lo schermo spento) o il lettore si incanta, nessuno lo
+  // faceva ripartire. Ora ogni secondo si controlla che il lettore attivo stia davvero suonando e avanzando; se no
+  // lo si fa ripartire, e se non ci riesce si passa all'altro. Lo stesso al ritorno in primo piano.
+  let tifoVisto = -1, tifoFermoDa = 0;
+  function sorvegliaTifo() {
+    if (!tifo || !audio || !tifoPermesso) { tifoVisto = -1; tifoFermoDa = 0; return; }
+    const a = tifo[tifoAttivo], b = tifo[1 - tifoAttivo];
+    const riparti = (l, altro) => { if (l.ended || !(Number.isFinite(l.duration) && l.duration - l.currentTime > 2.5)) { try { l.currentTime = 0; } catch { /* non ancora caricato */ } }
+      l.muted = false; return l.play().catch(() => { if (altro) { tifoAttivo = tifo.indexOf(altro); riparti(altro, null); } }); };
+    if (a.paused || a.ended) { tifoFermoDa = 0; tifoVisto = -1; riparti(a, b.paused || b.ended ? b : null); if (!b.paused && !b.ended) tifoAttivo = 1 - tifoAttivo; return; }
+    // suona ma non avanza (lettore incantato): dopo tre secondi lo si ricarica e si passa all'altro
+    if (a.currentTime === tifoVisto) { if (++tifoFermoDa >= 3) { tifoFermoDa = 0; tifoVisto = -1; a.pause(); try { a.load?.(); } catch { /* niente */ } tifoAttivo = 1 - tifoAttivo; riparti(b, a); } } else { tifoFermoDa = 0; tifoVisto = a.currentTime; }
+    if (a.muted) a.muted = false;
+  }
+  if (tifo && typeof setInterval === 'function') setInterval(sorvegliaTifo, 1000);
+  if (tifo && typeof document !== 'undefined') for (const quale of ['visibilitychange', 'pageshow']) (quale === 'pageshow' ? window : document).addEventListener(quale, () => { if (!document.hidden) sorvegliaTifo(); });
   const viaAlTifo = () => { if (tifoPermesso) return; tifoPermesso = true; if (audio) accendiTifo(true); };
   // Dentro un tocco: i lettori che partiranno da soli piu' tardi (il secondo del tifo, il boato, la canzone) vanno
   // fatti partire muti adesso, altrimenti il telefono li rifiuta quando servono. Era per questo che il tifo suonava
   // una volta sola e poi taceva.
   function sblocca() {
     if (sbloccato) return; sbloccato = true;
-    for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); }
+    // I lettori preparati dall'app sono gia' sbloccati (PartitaLive.tsx): non si toccano. Per gli altri: se nel
+    // frattempo il lettore e' stato fatto partire davvero (vero = true) lo sblocco non lo ferma: prima poteva
+    // zittire il tifo o un boato partiti nello stesso istante.
+    if (dallApp) return;
+    for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.__sblocco = true;
+      a.play().then(() => { if (a.__sblocco) { a.pause(); a.currentTime = 0; } a.__sblocco = false; a.muted = false; }).catch(() => { a.__sblocco = false; a.muted = false; }); }
   }
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
   // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
   const suonaEsultanza = (lato = 0) => {
     if (!audio) return;
-    if (boato) { boato.volume = lato === 0 ? 1 : 0.4; boato.currentTime = 0; boato.play().catch(() => {}); }
-    if (esultanza && lato === 0) { esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
+    if (boato) { boato.__sblocco = false; boato.muted = false; boato.volume = lato === 0 ? 1 : 0.4; boato.currentTime = 0; boato.play().catch(() => {}); }
+    if (esultanza && lato === 0) { esultanza.__sblocco = false; esultanza.muted = false; esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
   };
   // Il fischietto dell'arbitro (suoni.fischio corto, suoni.fischioLungo): un colpo sul fallo, sul fuorigioco e al via,
   // uno lungo quando si va al VAR, due a fine primo tempo, tre al fischio finale. Sui calci d'angolo non fischia.
@@ -87,7 +114,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function fischia(come = 'corto') {
     if (!audio) return;
     for (const [quale, dopo] of SERIE_FISCHI[come] ?? SERIE_FISCHI.corto) { const base = fischi[quale] ?? fischi.corto; if (!base) continue;
-      setTimeout(() => { if (!audio) return; const a = base; a.volume = 0.75;   // sempre lo stesso lettore: una copia nuova sul telefono non suonerebbe
+      setTimeout(() => { if (!audio) return; const a = base; a.__sblocco = false; a.muted = false; a.volume = 0.75;   // sempre lo stesso lettore: una copia nuova sul telefono non suonerebbe
         a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
   }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
@@ -712,7 +739,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const b = document.createElement('b'); b.textContent = f.nome;
       d.append(s, a, b); casa.replaceChildren(d);
       cronaca(`${squadre[lato].sigla}: \u00ab${f.nome}\u00bb`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', '', 'nota', lato);
-      setTimeout(() => { if (d.isConnected) d.remove(); }, 4000);
+      setTimeout(() => { if (d.isConnected) d.remove(); }, 3400);
     }
     function espelli() {
       arb.espulso = true; arb.paz = 100;
