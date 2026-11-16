@@ -345,7 +345,8 @@ const BRILLANTINI: Array<[number, number, number, number]> = [[12, 10, 9, 0], [7
 // Il filmato parte da solo: su iPhone serve silenziarlo e avviarlo a mano, l'attributo da solo non basta.
 function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
   const str = (k: string) => (typeof dati?.[k] === 'string' ? media(dati[k] as string) : null)
-  const voci = ([['ingresso', 'Ingresso', true], ['aerea', 'Da fuori', false], ['video', 'Animato', true], ['img', 'Dall’alto', false]] as Array<[string, string, boolean]>)
+  // la vista dall'alto e' una sola: se lo stadio e' animato e' il filmato, altrimenti la foto
+  const voci = ([['ingresso', 'Ingresso', true], ['aerea', 'Da fuori', false], str('video') ? ['video', 'Dall’alto', true] : ['img', 'Dall’alto', false]] as Array<[string, string, boolean]>)
     .map(([k, nome, film]) => ({ k, nome, film, src: str(k) })).filter((v) => v.src) as Array<{ k: string; nome: string; film: boolean; src: string }>
   const [quale, setQuale] = useState(0)
   const film = useRef<HTMLVideoElement>(null)
