@@ -55,7 +55,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let tifoAttivo = 0;
   if (tifo) for (const [i, l] of tifo.entries()) {
     l.preload = 'auto';
-    const avanza = (e) => { if (!audio || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].__sblocco = false; tifo[tifoAttivo].muted = false; tifo[tifoAttivo].currentTime = 0;
+    const avanza = (e) => { if (!audio || !tifoPermesso || i !== tifoAttivo) return; if (e.type === 'ended' || (Number.isFinite(l.duration) && l.duration - l.currentTime <= 2)) { tifoAttivo = 1 - i; tifo[tifoAttivo].__sblocco = false; tifo[tifoAttivo].muted = false; tifo[tifoAttivo].currentTime = 0;
       // se l'altro lettore non puo' partire (il telefono non l'ha ancora sbloccato) si resta su questo e lo si fa ripartire: il giro non si ferma mai
       tifo[tifoAttivo].play().catch(() => { tifoAttivo = i; if (l.ended || l.paused) { l.currentTime = 0; l.play().catch(() => {}); } }); } };
     // I lettori preparati dall'app restano gli stessi fra una partita e l'altra: gli ascoltatori della volta prima
@@ -86,7 +86,19 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
   if (tifo && typeof setInterval === 'function') setInterval(sorvegliaTifo, 1000);
   if (tifo && typeof document !== 'undefined') for (const quale of ['visibilitychange', 'pageshow']) (quale === 'pageshow' ? window : document).addEventListener(quale, () => { if (!document.hidden) sorvegliaTifo(); });
-  const viaAlTifo = () => { if (tifoPermesso) return; tifoPermesso = true; if (audio) accendiTifo(true); };
+  const viaAlTifo = () => { if (tifoPermesso) return; tifoPermesso = true; tifoChiuso = false; if (audio) accendiTifo(true); };
+  // A partita finita il tifo si spegne piano (richiesta del committente, 16/11). Il volume dei lettori sull'iPhone non
+  // si puo' cambiare, quindi si usa la dissolvenza che il file ha gia' in coda: il lettore attivo salta ai suoi ultimi
+  // due secondi e li suona fino in fondo, senza piu' passare la mano all'altro.
+  let tifoChiuso = false;
+  function chiudiTifo() {
+    if (tifoChiuso || !tifo) return; tifoChiuso = true;
+    const eraAcceso = tifoPermesso; tifoPermesso = false;
+    const a = tifo[tifoAttivo], b = tifo[1 - tifoAttivo];
+    b.pause();
+    if (!eraAcceso || !audio || a.paused) { a.pause(); return; }
+    if (Number.isFinite(a.duration) && a.duration - a.currentTime > 2.15) { try { a.currentTime = a.duration - 2.1; } catch { a.pause(); } }
+  }
   // Dentro un tocco: i lettori che partiranno da soli piu' tardi (il secondo del tifo, il boato, la canzone) vanno
   // fatti partire muti adesso, altrimenti il telefono li rifiuta quando servono. Era per questo che il tifo suonava
   // una volta sola e poi taceva.
@@ -670,6 +682,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (ric) { if (!dalServer()) return; }
     if (!reg) return;
     if (ric && (fase === 'gioco' || fase === 'intervallo')) prendiLaGuida();
+    // fischio finale: dopo un secondo e mezzo il tifo sfuma
+    if (fase === 'fine' && tifoPermesso && !tifoChiuso && !chiudiTifo.fra) chiudiTifo.fra = setTimeout(() => { chiudiTifo.fra = null; if (fase === 'fine') chiudiTifo(); }, 1500);
     if (!ric && fase === 'intervallo' && !pausa) {
       attesa -= dt;
       if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'", 'forte', 'fischio'); fischia(); }
