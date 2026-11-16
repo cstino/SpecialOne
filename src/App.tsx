@@ -347,6 +347,10 @@ export default function App() {
     if (!session || nelMenu || revealMatch || openMatch) return
     const m = memberships.find((item) => item.league_id === activeLeagueId) ?? memberships[0]
     if (!m?.id || !m.user_id || m.league?.stato !== 'stagione') return
+    // Con la partita live (Season 4) l'intro non si apre piu' da sola: entrando si arriva alla dashboard, dove la
+    // scheda «La tua partita» tiene coperto il risultato e lascia scegliere come viverla (live intera, cronaca
+    // veloce, statistiche). Richiesta del committente, 16/11.
+    if (m.league?.partita_live) return
     let vivo = true
     void (async () => {
       const { data } = await supabase.from('fixtures').select('id, matches(id, simulata_il)')
@@ -564,7 +568,7 @@ export default function App() {
       : gameView === 'scelte' ? <Scelte membership={active} onNavigate={navigateGame} />
       : gameView === 'under' ? <Under membership={active} onNavigate={navigateGame} />
       : gameView === 'matches' ? <Matches membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onPartitaVista={segnaPartitaVista} onOpenMatch={(id) => setOpenMatch({ id, from: 'matches' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'matches' })} onOpenTeam={openTeam} />
-      : gameView === 'table' ? <Standings membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
+      : gameView === 'table' ? <Standings membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} revealedMatchIds={partiteViste} />
       : gameView === 'tabellone' ? <Tabellone membership={active} onNavigate={navigateGame} onOpenMatch={(id) => setOpenMatch({ id, from: 'tabellone' })} />
       : gameView === 'honors' ? <AlboDOro membership={active} onNavigate={navigateGame} />
       : gameView === 'notifications' ? <Avvisi membership={active} onNavigate={navigateGame} />

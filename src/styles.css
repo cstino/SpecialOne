@@ -2280,6 +2280,8 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .simulate-round-button:disabled { opacity: .55; cursor: wait; }
 .season-state { min-height: calc(100vh - 76px); display: grid; place-content: center; justify-items: center; padding: 40px; text-align: center; }
 .season-state h2 { margin: 18px 0 7px; color: #f8f4fc; }
+.classifica-coperta { display: grid; gap: 10px; width: min(100%, 300px); margin-top: 18px; }
+.classifica-coperta .button { display: grid; grid-auto-flow: column; place-items: center; place-content: center; gap: 8px; width: 100%; min-height: 46px; text-align: center; }
 .season-state p { max-width: 460px; color: #948b9f; }
 .season-countdown { margin: .35rem 0 0; color: #a99bb9; font-size: .72rem; font-variant-numeric: tabular-nums; }
 .season-countdown strong { color: #e1b45c; letter-spacing: .06em; }
