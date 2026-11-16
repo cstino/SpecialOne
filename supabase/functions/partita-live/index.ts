@@ -139,11 +139,14 @@ async function statoPartita(db: any, userId: string, fixtureId: number, rivediS:
   // chi guida la mia squadra: l'ultimo ordine dato, anche se deve ancora entrare in vigore
   const mioPilota = (x.pl.ordini as Ordine[]).filter((o) => o.lato === x.lato && o.ordine.tipo === 'pilota').pop()
   if (x.lato != null && mioPilota) foto.sq[x.lato].pilota = !!mioPilota.ordine.attivo
+  // pilotaScelto: l'allenatore ha deciso lui chi guida (interruttore, o un ordine). Gli ordini «auto» sono quelli che
+  // la pagina manda da sola: prende la guida quando l'allenatore entra nella live, la rida' al secondo quando esce.
+  if (x.lato != null) foto.sq[x.lato].pilotaScelto = !!mioPilota && !mioPilota.ordine.auto && !!mioPilota.ordine.attivo
   return json(200, { ...foto, lato: x.lato, dove: ora.dove, tattica_fra: Math.max(0, Math.ceil(SEC_FRA_TATTICHE - (Date.now() - ultima) / 1000)) })
 }
 
 // deno-lint-ignore no-explicit-any
-async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Riga, diSistema = false) {
+async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Riga, diSistema = false, soloSeGuido = false) {
   // l'ordine, ripulito: si tiene solo quello che il motore capisce
   let ordine: Riga | null = null
   if (grezzo?.tipo === 'tattica') {
@@ -151,7 +154,7 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
-  else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
+  else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(grezzo.auto === true ? { auto: true } : {}), ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
   if (!ordine) return json(400, { errore: 'Ordine non valido.' })
 
   for (let giro = 0; giro < 3; giro++) {
@@ -163,6 +166,8 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     const da = ora.dove === 'fine' ? null : primoPezzoLibero(ora.s, x.orario)
     if (!da) return json(409, { errore: 'Troppo tardi: la partita è finita.' })
     const fatti = x.pl.ordini as Ordine[], lato = x.lato as number
+    // «solo se guido»: la pagina che si chiude rida' la squadra al secondo solo se la stava guidando l'allenatore
+    if (soloSeGuido) { const u = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'pilota').pop(); if (!u || u.ordine.attivo) return json(200, { ok: true, niente: true }) }
     // l'allenatore espulso non da' piu' ordini (l'unico che passa e' ridare la squadra al secondo: lo manda il server)
     const arb = (x.pl.arbitro as Riga[] | null)?.[lato]
     if (!diSistema && arb && avanzaArbitro(arb, Date.now()).espulso) {
@@ -300,7 +305,7 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number; seme?: number }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number; seme?: number; solo_se_guido?: boolean }
       if (body.azione === 'stato' || body.azione === 'ordina' || body.azione === 'frase') {
         // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
         const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
@@ -308,7 +313,7 @@ export default {
         const fixtureId = Number(body.fixture_id)
         if (!Number.isInteger(fixtureId)) return json(400, { errore: 'Manca la partita.' })
         if (body.azione === 'frase') return await frase(ctx.supabaseAdmin, userId, fixtureId, body.indice)
-        return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId, typeof body.rivedi_s === 'number' ? body.rivedi_s : null) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {})
+        return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId, typeof body.rivedi_s === 'number' ? body.rivedi_s : null) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {}, false, body.solo_se_guido === true)
       }
       if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })
       if (body.azione === 'ufficiale') return await scriviUfficiale(ctx.supabaseAdmin, Number(body.fixture_id))

@@ -246,10 +246,29 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (arb.espulso) { s.dataset.chi = 'fuori'; s.querySelector('span').textContent = 'Sei stato espulso: guida il secondo fino alla fine.'; s.querySelector('button').hidden = true; return; }
     const io = guidoIo();
     s.dataset.chi = io ? 'io' : 'secondo';
-    s.querySelector('span').textContent = io ? 'Guidi tu: il secondo non tocca pi\u00f9 niente.' : 'Guida il secondo. Al tuo primo ordine passa a te.';
-    s.querySelector('button').hidden = !io;
+    s.querySelector('span').textContent = io ? 'Guidi tu: cambi e tattica li decidi tu.' : 'Guida il secondo: cambi e tattica li fa lui.';
+    const b = s.querySelector('button'); b.hidden = !com && !io; b.textContent = io ? 'Lascia al secondo' : 'Riprendi la guida';
   }
-  radice.querySelector('#guida button')?.addEventListener('click', () => { if (guidoIo() && ordina0({ tipo: 'pilota', attivo: true })) avviso('TORNA IL SECONDO', 'chiaro'); });
+  // l'interruttore: l'allenatore lascia la squadra al secondo o se la riprende (scelta sua: resta anche se esce e rientra)
+  radice.querySelector('#guida button')?.addEventListener('click', () => {
+    if (arb.espulso) return;
+    if (guidoIo()) { if (ordina0({ tipo: 'pilota', attivo: true })) avviso('GUIDA IL SECONDO', 'chiaro'); }
+    else if (ordina0({ tipo: 'pilota', attivo: false })) avviso('GUIDI TU', 'chiaro');
+  });
+  // Chi entra nella live della propria partita guida lui (richiesta del committente, 16/11): appena si gioca la
+  // pagina prende la guida da sola, a meno che l'allenatore abbia scelto di lasciarla al secondo. Uscendo dalla
+  // pagina la squadra torna al secondo (vedi avvio.js), cosi' non resta senza nessuno che faccia i cambi.
+  const presa = { fatta: false, ultimo: 0, tentativi: 0 };
+  function prendiLaGuida() {
+    if (presa.fatta || !ric || !com?.frase || com.lato == null || arb.espulso || presa.tentativi >= 4 || performance.now() - presa.ultimo < 6000) return;
+    presa.ultimo = performance.now(); presa.tentativi++;
+    com.stato().then((f) => {
+      if (!f?.sq) return;
+      fotoServer = f; scriviGuida();
+      if (!f.sq[IO].pilota || f.sq[IO].pilotaScelto) { presa.fatta = true; return; }
+      return com.ordina({ tipo: 'pilota', attivo: false, auto: true }).then((x) => { if (x?.ok) { presa.fatta = true; aggiornaFoto(); } });
+    }).catch(() => {});
+  }
 
   function iniziaTempo() {
     rigiocaFino(iTempo);
@@ -588,6 +607,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     ultimo = ora;
     if (ric) { if (!dalServer()) return; }
     if (!reg) return;
+    if (ric && (fase === 'gioco' || fase === 'intervallo')) prendiLaGuida();
     if (!ric && fase === 'intervallo' && !pausa) {
       attesa -= dt;
       if (attesa <= 0) { iTempo = 1; iniziaTempo(); el('#sipario').hidden = true; cronaca('Comincia il secondo tempo', "46'", 'forte', 'fischio'); fischia(); }

@@ -146,6 +146,9 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
     // usciti dalla partita, niente deve continuare a suonare
     for (const a of Object.values((window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }).__s1Suoni ?? {})) a.pause()
     const v = voci?.find((x) => x.fixture_id === aperta)
+    // Uscendo dalla propria partita in corso la squadra torna al secondo, se la stava guidando l'allenatore (chi e'
+    // dentro la live guida lui; fuori, i cambi li fa il secondo). Il server non fa niente se guidava gia' il secondo.
+    if (v && mia(v) && !rivedi && aperta != null) void supabase.functions.invoke('partita-live', { body: { azione: 'ordina', fixture_id: aperta, ordine: { tipo: 'pilota', attivo: true, auto: true }, solo_se_guido: true } }).catch(() => {})
     if (v && mia(v)) {
       const finoInFondo = rivedi ? Date.now() - apertaDa.current >= DURATA_MS + INTRO_MS : Date.now() >= new Date(v.inizio).getTime() + DURATA_MS
       if (finoInFondo) setGuardate((g) => new Set(g).add(v.fixture_id))

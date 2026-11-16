@@ -153,6 +153,18 @@ async function avvia() {
     // il server spiega perche' ha detto di no: il testo sta nella risposta
     try { const x = await error.context.json(); return { ok: false, errore: x.errore ?? x.error ?? 'Ordine rifiutato.' }; } catch { return { ok: false, errore: 'Il server non risponde: riprova.' }; }
   }
+  // Uscendo dalla pagina (tasto «Esci dalla diretta», app chiusa) la squadra torna al secondo, se la stava guidando
+  // l'allenatore: la richiesta parte anche mentre la pagina si chiude (keepalive). Se l'allenatore aveva scelto lui
+  // di lasciarla al secondo non cambia niente. Rientrando, la pagina riprende la guida da sola (diretta.js).
+  let gettone = null;
+  supabase.auth.getSession().then(({ data }) => { gettone = data?.session?.access_token ?? null; });
+  const lasciaAlSecondo = () => {
+    if (rivedi || lato == null || !gettone) return;
+    try { fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/partita-live`, { method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${gettone}` },
+      body: JSON.stringify({ azione: 'ordina', fixture_id: fixtureId, ordine: { tipo: 'pilota', attivo: true, auto: true }, solo_se_guido: true }) }); } catch { /* niente */ }
+  };
+  window.addEventListener('pagehide', lasciaAlSecondo);
   // da che parte sta chi guarda (null: la partita non e' sua, niente ordini)
   const { data: io } = await supabase.auth.getUser();
   const { data: mie } = await supabase.from('teams').select('id').eq('user_id', io.user?.id ?? '').in('id', [fx.home_team_id, fx.away_team_id]);
