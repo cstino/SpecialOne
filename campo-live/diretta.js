@@ -156,7 +156,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     campo.azzera();
     iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; storia.length = 0; iF = 0; iE = 0;
     iniziaTempo();
-    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); nelDoc('#cacciato')?.classList.remove('su'); el('#avviso').classList.remove('su');
+    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); nelDoc('#cacciato')?.classList.remove('su'); nelDoc('#infortunio')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
     cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); viaAlTifo(); fischia(); provaVarPartita();
   }
@@ -357,6 +357,68 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // (parte dieci secondi dopo il calcio d'inizio, non sull'intro: vedi provaVarPartita)
   let provaVarFatta = !opzioni.provaVar;
   const provaVarPartita = () => { if (provaVarFatta) return; provaVarFatta = true; setTimeout(() => { fischia('lungo'); scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'); }, 10000); };
+
+  // L'infortunio (16/11): la regia tiene fermo il gioco (segmento 'infortunio': lato, g = chi si e' fatto male,
+  // cons = i sostituti consigliati, scelta/scade se guida l'allenatore) e questa scena lo racconta a tutti. Se la
+  // squadra la guida l'allenatore c'e' il conto alla rovescia: lui tocca chi far entrare (ordine «sostituto»), gli
+  // altri aspettano; allo scadere, senza scelta, entra il primo consigliato. Poi si vede chi entra.
+  const inf = { chiave: null, scelto: null, chiesto: false, scelte: false, testo: new Map() };
+  function scenaInfortunio(s) {
+    const q = (x) => (typeof document !== 'undefined' ? document.querySelector(x) : null), I = q('#infortunio'); if (!I) return;
+    const metti = (sel, testo) => { if (inf.testo.get(sel) !== testo) { inf.testo.set(sel, testo); q(sel).textContent = testo; } };
+    const mostra = (sel, si) => { const k = `h${sel}`; if (inf.testo.get(k) !== si) { inf.testo.set(k, si); q(sel).hidden = !si; } };
+    const chiave = `${iTempo}:${s.g}`, l = s.lato ?? 0, mio = !!(com?.frase && com.lato === l);
+    if (inf.chiave !== chiave) {
+      Object.assign(inf, { chiave, scelto: null, chiesto: false, scelte: false }); inf.testo.clear();
+      const chi = reg.giocatori.get(s.g)?.nome ?? nome(s.g);
+      q('#ifNome').textContent = chi; q('#ifRiga').textContent = squadre[l].nome;
+      { const e = q('#ifStemma'); e.hidden = !stemmi[l]; if (stemmi[l]) e.src = stemmi[l]; }
+      { const e = q('#ifFoto'), i = q('#ifIniziale'); e.hidden = !foto[s.g]; i.hidden = !!foto[s.g]; i.textContent = chi.charAt(0); if (foto[s.g]) e.src = foto[s.g]; }
+      q('#ifScelte').replaceChildren(); q('#ifScelte').className = 'ifScelte';
+      I.classList.add('su');
+      if (mio) aggiornaFoto();
+    }
+    const resta = s.scelta ? (s.scade ?? s.r1) - r : -1, aperta = s.scelta && resta > 0;
+    const entrato = reg.eventi.find((e) => e.tipo === 'cambio' && e.g2 === s.g);
+    mostra('#ifConto', !!aperta);
+    if (aperta) {
+      metti('#ifSecondi', String(Math.max(1, Math.ceil(resta))));
+      metti('#ifCosa', mio ? (inf.scelto != null ? 'Scelta fatta: entra alla ripresa' : guidoIo() ? 'Scegli chi entra' : 'Sceglie il secondo') : `${opzioni.allenatori?.[l] ?? 'L\u2019allenatore'} sceglie il cambio`);
+      q('#ifBarra').style.transform = `scaleX(${Math.max(0, Math.min(1, resta / REGIA.SEC_SCELTA)).toFixed(3)})`;
+      q('#ifConto').classList.toggle('poco', resta <= 2);
+    }
+    // i consigliati, per l'allenatore che guida: compaiono appena il server dice chi c'e' in panchina
+    const posso = aperta && mio && guidoIo() && !arb.espulso;
+    if (posso && !inf.scelte && fotoServer?.sq?.[l]?.panchina) {
+      const panca = fotoServer.sq[l].panchina, lista = (s.cons ?? []).map((id) => panca.find((g) => g.id === id)).filter(Boolean);
+      if (lista.length) {
+        inf.scelte = true;
+        q('#ifScelte').replaceChildren(...lista.map((g, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.entra = String(g.id);
+          const f = document.createElement(foto[g.id] ? 'img' : 'span'); if (foto[g.id]) { f.src = foto[g.id]; f.alt = ''; } else { f.className = 'ifIn'; f.textContent = (g.nome ?? '?').charAt(0); }
+          const t = document.createElement('span'), a = document.createElement('b'), c = document.createElement('small'), o = document.createElement('em');
+          a.textContent = g.nome; c.textContent = `${n === 0 ? 'Il più adatto \u00b7 ' : ''}${(g.posizioni ?? []).slice(0, 3).join(' \u00b7 ')}`; o.textContent = String(Math.round(g.ovr)); t.append(a, c); b.append(f, t, o); return b; }));
+      }
+    }
+    mostra('#ifScelte', !!(mio && inf.scelte && (aperta || inf.scelto != null)));
+    if (!aperta) q('#ifScelte').classList.add('fatto');
+    // chiusa la scelta (o senza scelta): chi entra. Il pezzo col cambio arriva subito dopo la chiusura.
+    if (s.scelta && resta <= -0.35 && !inf.chiesto) { inf.chiesto = true; ric?.chiama?.(); }
+    if (!aperta) {
+      const e = q('#ifEsito'); const testo = entrato ? `Entra ${reg.giocatori.get(entrato.g)?.nome ?? nome(entrato.g)}` : !s.cons ? `${squadre[l].nome} resta con un uomo in meno` : 'Cambio in arrivo';
+      if (inf.testo.get('esito') !== testo) { inf.testo.set('esito', testo); const p = document.createElement('small'); p.textContent = entrato ? 'Sostituzione' : ''; e.replaceChildren(p, document.createTextNode(testo)); }
+    }
+    mostra('#ifEsito', !aperta);
+  }
+  function chiudiInfortunio() { inf.chiave = null; inf.testo.clear(); document.querySelector('#infortunio')?.classList.remove('su'); }
+  if (typeof document !== 'undefined') document.querySelector('#ifScelte')?.addEventListener('click', (ev) => {
+    const b = ev.target.closest?.('button[data-entra]'); if (!b || inf.scelto != null || !com?.ordina) return;
+    const id = Number(b.dataset.entra), casa = document.querySelector('#ifScelte');
+    inf.scelto = id; b.classList.add('scelto'); casa.classList.add('fatto');
+    com.ordina({ tipo: 'sostituto', entra: id }).then((x) => {
+      if (x?.ok) return;
+      inf.scelto = null; b.classList.remove('scelto'); casa.classList.remove('fatto'); cronaca(x?.errore ?? 'La scelta non è arrivata: riprova', '', 'rosso');
+    }).catch(() => { inf.scelto = null; b.classList.remove('scelto'); casa.classList.remove('fatto'); });
+  });
 
   // L'allenatore cacciato: il cartellino a tutto schermo, per tutti quelli che guardano, mentre la regia tiene fermo
   // il gioco (segmento 'espulsione' del flusso). secondi = quanto resta della sosta.
@@ -624,6 +686,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (fase === 'gioco') passa(t, salto);
     const sc = scenaA(reg, t);
     const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
+    if (fase === 'gioco' && seg.tipo === 'infortunio') scenaInfortunio(seg); else if (inf.chiave) chiudiInfortunio();
     if (fase === 'gioco' && seg.tipo === 'espulsione' && scenaEspulsione.vista !== `${iTempo}:${seg.r0}`) { scenaEspulsione.vista = `${iTempo}:${seg.r0}`; if (!salto) scenaEspulsione(seg.lato ?? 0, (seg.r1 - r) / vel); }
     campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel, fermo: fase !== 'gioco' });
     salto = false;

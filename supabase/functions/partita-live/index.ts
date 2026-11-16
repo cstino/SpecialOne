@@ -154,6 +154,7 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
+  else if (grezzo?.tipo === 'sostituto' && Number.isInteger(grezzo.entra)) ordine = { tipo: 'sostituto', entra: grezzo.entra }   // chi entra al posto dell'infortunato
   else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(grezzo.auto === true ? { auto: true } : {}), ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
   if (!ordine) return json(400, { errore: 'Ordine non valido.' })
 
@@ -189,11 +190,25 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
       if (!sq.inCampo.some((g: Riga) => g.id === ordine!.esce)) return json(409, { errore: 'Chi deve uscire non è in campo.' })
       if (!sq.panchina.some((g: Riga) => g.id === ordine!.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
     }
+    // Il sostituto di un infortunato: vale solo durante la sosta dell'infortunio della propria squadra, finche' il
+    // conto alla rovescia e' aperto. L'ordine si mette DENTRO la sosta (il motore lo legge prima dell'azione in cui
+    // entra il cambio) e si riscrivono i pezzi dalla fine della sosta, che nessun telefono ha ancora: li trattiene
+    // il cancello (nonPrima, vedi flusso.js e partita_live_guarda).
+    let daOrd = da, daTagl = da
+    if (ordine.tipo === 'sostituto') {
+      if (ora.dove !== 'gioco') return json(409, { errore: 'Non c’è nessun infortunio da sostituire.' })
+      const piano = giocaConOrdini(x.pl.squadre, x.pl.seme, fatti, x.opz)
+      const sosta = ((piano.regie[ora.tm]?.segmenti ?? []) as Riga[]).find((s) => s.tipo === 'infortunio' && s.scelta && s.lato === lato && (s.r0 as number) <= ora.r + 0.5 && ora.r <= (s.scade as number) + 0.6)
+      if (!sosta) return json(409, { errore: 'Troppo tardi: il cambio è già deciso.' })
+      if (!sq.panchina.some((g: Riga) => g.id === ordine!.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
+      daOrd = { tm: ora.tm, k: Math.ceil(((sosta.r0 as number) + 0.01) / PEZZO) }
+      daTagl = { tm: ora.tm, k: Math.floor((sosta.r1 as number) / PEZZO) }
+    }
 
     // si blocca il seguito (nessun telefono lo riceve finche' non e' riscritto); se qualcun altro sta gia'
     // ricalcolando questa partita si riprova fra un attimo
     const vecchio = new Date(Date.now() - 20000).toISOString()
-    const { data: presa } = await db.from('partite_live').update({ blocco_tm: da.tm, blocco_k: da.k, blocco_il: new Date().toISOString() })
+    const { data: presa } = await db.from('partite_live').update({ blocco_tm: daTagl.tm, blocco_k: daTagl.k, blocco_il: new Date().toISOString() })
       .eq('fixture_id', fixtureId).eq('versione', x.pl.versione).or(`blocco_tm.is.null,blocco_il.lt.${vecchio}`).select('fixture_id')
     if (!presa?.length) { await new Promise((r) => setTimeout(r, 150)); continue }
 
@@ -202,10 +217,10 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     // (chi guida si legge dall'ultimo ordine dato, anche se non e' ancora entrato in vigore)
     const ultimoPilota = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'pilota').pop()
     const guidaIlSecondo = ultimoPilota ? !!ultimoPilota.ordine.attivo : !!sq.pilota
-    if (ordine.tipo !== 'pilota' && guidaIlSecondo) nuovi.push({ ...da, lato, ordine: { tipo: 'pilota', attivo: false }, quando })
-    nuovi.push({ ...da, lato, ordine, quando })
+    if (ordine.tipo !== 'pilota' && ordine.tipo !== 'sostituto' && guidaIlSecondo) nuovi.push({ ...da, lato, ordine: { tipo: 'pilota', attivo: false }, quando })
+    nuovi.push({ ...daOrd, lato, ordine, quando })
     const g = giocaConOrdini(x.pl.squadre, x.pl.seme, nuovi, x.opz)
-    const pezzi = (taglia(g, da) as Riga[]).map((z) => ({ fixture_id: fixtureId, tm: z.tm, k: z.k, dati: z }))
+    const pezzi = (taglia(g, daTagl) as Riga[]).map((z) => ({ fixture_id: fixtureId, tm: z.tm, k: z.k, dati: z }))
     // L'ordine puo' aver cambiato come finisce la partita: supplementari che spariscono o compaiono, una serie dei
     // rigori piu' corta. I pezzi di tempi che non esistono piu' si tolgono (nessuno li ha ancora ricevuti: stanno
     // dopo il punto da cui vale l'ordine).

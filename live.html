@@ -291,6 +291,33 @@
   @keyframes rig-rete { 0% { transform: none; filter: brightness(1); } 35% { transform: scale(1.03, 1.06); filter: brightness(2.2); } 100% { transform: none; filter: brightness(1.15); } }
   @media (prefers-reduced-motion: reduce) { .rigScena.su, .rigVoce.su, .rigScena.gol.deciso .rigRete { animation: none; opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .varScena.su .varSchermo i, .varScena.su .varSchermo b, .varScena.su .varRiga, .varScena.su .varEsito, .varScena.su .varPerChi { animation: none; opacity: 1; clip-path: none; } }
+  /* L'infortunio: a tutto schermo mentre il gioco e' fermo. Se guida l'allenatore c'e' il conto alla rovescia e,
+     per lui, i sostituti consigliati da toccare; poi si vede chi entra (campo-live/diretta.js, scenaInfortunio). */
+  .infortunio { position: fixed; inset: 0; z-index: 26; overflow: hidden; display: grid; place-items: center; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s .25s; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
+  .infortunio.su { opacity: 1; visibility: visible; transition: opacity .25s ease; }
+  .ifFondo { position: absolute; inset: 0; background: radial-gradient(80% 44% at 50% 26%, rgba(255, 176, 46, .42), transparent 74%), linear-gradient(170deg, #2e1c06, #07040b 70%); }
+  .ifCentro { position: relative; display: grid; justify-items: center; width: min(100%, 400px); padding: 0 18px; text-align: center; }
+  .ifCroce { width: 54px; height: 54px; } .ifCroce rect { fill: #ffb02e; } .ifCroce path { fill: none; stroke: #1c1203; stroke-width: 6; stroke-linecap: round; }
+  .ifScritta { margin-top: 10px; font-size: 40px; font-weight: 700; font-style: italic; line-height: 1; color: #ffc45c; text-shadow: 0 4px 0 rgba(0, 0, 0, .35); }
+  .ifChi { margin-top: 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
+  .ifFoto { flex: none; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: rgba(255, 255, 255, .1); box-shadow: 0 0 0 2px rgba(255, 196, 92, .7); }
+  .ifFoto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; } .ifFoto i { font-style: normal; font-size: 26px; font-weight: 700; }
+  .ifChi strong { display: block; font-size: 24px; font-weight: 700; line-height: 1.1; overflow-wrap: anywhere; }
+  .ifSquadra { margin-top: 4px; display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, .8); } .ifSquadra img { width: 22px; height: 22px; object-fit: contain; }
+  .ifConto { margin-top: 20px; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 14px; text-align: left; }
+  .ifConto b { grid-row: 1 / 3; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: #ffb02e; color: #1c1203; font-size: 40px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; box-shadow: 0 0 26px rgba(255, 176, 46, .6); }
+  .ifConto.poco b { background: #ff5a6c; color: #fff; box-shadow: 0 0 26px rgba(255, 90, 108, .65); }
+  .ifConto span { align-self: end; font-size: 16px; font-weight: 600; line-height: 1.2; }
+  .ifBarra { align-self: start; display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .16); overflow: hidden; } .ifBarra i { display: block; height: 100%; width: 100%; border-radius: inherit; background: #ffb02e; transform-origin: 0 50%; } .ifConto.poco .ifBarra i { background: #ff5a6c; }
+  .ifScelte { margin-top: 14px; width: 100%; display: grid; gap: 8px; pointer-events: auto; }
+  .ifScelte button { appearance: none; -webkit-appearance: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin: 0; padding: 6px 14px 6px 8px; border: 0; border-radius: 16px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); color: #fff; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .ifScelte button img, .ifScelte button .ifIn { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; object-position: 50% 12%; background: rgba(255, 255, 255, .1); display: grid; place-items: center; font-size: 18px; font-weight: 700; }
+  .ifScelte button b { display: block; font-size: 17px; font-weight: 700; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ifScelte button small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, .7); }
+  .ifScelte button em { font-style: normal; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; color: #ffc45c; }
+  .ifScelte button:active { transform: scale(.98); } .ifScelte button.scelto { background: #ffb02e; color: #1c1203; box-shadow: none; } .ifScelte button.scelto small, .ifScelte button.scelto em { color: #1c1203; }
+  .ifScelte.fatto button:not(.scelto) { opacity: .35; pointer-events: none; }
+  .ifEsito { margin-top: 20px; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; } .ifEsito small { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 600; color: #ffc45c; }
+  @media (prefers-reduced-motion: reduce) { .infortunio, .infortunio.su { transition: none; } }
   /* L'allenatore cacciato dall'arbitro: a tutto schermo, mentre il gioco e' fermo (campo-live/flusso.js) */
   .cacciato { --durata: 4.5s; position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .cacciato.su { animation: feTutto var(--durata) linear both; }
@@ -649,6 +676,17 @@
     <div class="feRis"><span id="feSigla0"></span><b><span id="feNum0"></span><i>–</i><span id="feNum1"></span></b><span id="feSigla1"></span></div>
   </div>
   <div class="feLampo"></div>
+</div>
+<div id="infortunio" class="infortunio" aria-live="polite">
+  <div class="ifFondo"></div>
+  <div class="ifCentro">
+    <svg class="ifCroce" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="12" /><path d="M24 13v22M13 24h22" /></svg>
+    <div class="ifScritta">Infortunio</div>
+    <div class="ifChi"><span class="ifFoto"><img id="ifFoto" alt="" hidden><i id="ifIniziale"></i></span><div><strong id="ifNome"></strong><span class="ifSquadra"><img id="ifStemma" alt="" hidden><span id="ifRiga"></span></span></div></div>
+    <div id="ifConto" class="ifConto" hidden><b id="ifSecondi"></b><span id="ifCosa"></span><i class="ifBarra"><i id="ifBarra"></i></i></div>
+    <div id="ifScelte" class="ifScelte" hidden></div>
+    <div id="ifEsito" class="ifEsito" hidden></div>
+  </div>
 </div>
 <div id="cacciato" class="cacciato" aria-hidden="true">
   <div class="caFondo"></div>
