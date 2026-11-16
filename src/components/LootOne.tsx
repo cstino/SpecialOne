@@ -197,7 +197,10 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
           <div className="loot-lampo" />
           <div className="loot-tocca">Tocca per aprire</div>
           <button type="button" className="loot-apri" aria-label={`Apri il PallOne ${NOME[inScena]}`} onClick={() => void apri()} disabled={occupato} />
-          <button type="button" className="loot-ancora" onClick={() => void chiudiPremio()}>{stato.palloni.length > 1 ? 'Apri il prossimo' : 'Chiudi'}</button>
+          <button type="button" className="loot-ancora" onClick={() => void chiudiPremio()}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            <span>Chiudi</span>
+          </button>
         </div>
           : <div className="loot-vuoto"><h2>Nessun PallOne da aprire</h2><p>Ne vinci uno Raro a ogni vittoria e uno Comune a ogni pareggio. Altri li trovi nello ShopOne.</p>
             <button type="button" onClick={() => onNavigate('shopone')}>Vai allo ShopOne</button></div>}

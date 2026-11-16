@@ -7727,7 +7727,8 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .loot-conta span i { width: 9px; height: 9px; border-radius: 50%; background: var(--col); box-shadow: 0 0 8px var(--col); } .loot-conta span b { color: #fff; font-variant-numeric: tabular-nums; }
 .loot-conta span.is-zero { opacity: .45; }
 .loot-palco { max-width: 420px; width: 100%; margin: 0 auto; color: #f0ecfa; }
-.loot-palco .loot-ancora { font: inherit; font-weight: 700; cursor: pointer; }
+.loot-palco .loot-ancora { appearance: none; -webkit-appearance: none; grid-auto-flow: column; place-items: center; gap: 8px; min-width: 150px; height: 46px; margin: 0; padding: 0 22px; border: 1px solid rgba(255,255,255,.22); border-radius: 23px; color: #fff; font: inherit; font-size: 1rem; font-weight: 700; line-height: 1; cursor: pointer; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-tap-highlight-color: transparent; }
+.loot-palco .loot-ancora:active { transform: translateX(-50%) scale(.96); }
 .loot-vuoto { display: grid; gap: 8px; justify-items: start; padding: 22px 18px; border: 1px dashed rgba(255,255,255,.16); border-radius: 16px; }
 .loot-vuoto h2 { margin: 0; font-size: 1.15rem; } .loot-vuoto p { margin: 0; color: #a59bbd; font-size: .92rem; line-height: 1.45; }
 .loot-vuoto button, .loot-shop button, .loot-oggetto button { appearance: none; margin: 0; padding: 9px 16px; border: 0; border-radius: 10px; background: #b78bff; color: #150a2a; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; }
@@ -7915,7 +7916,7 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
   .loot-palco.is-premio.r4 .loot-sfondo { animation:loot-respiro 3s ease-in-out infinite; }
   @keyframes loot-respiro { 50% { filter:brightness(1.35); } }
   .loot-ancora { position:absolute; left:50%; bottom:6%; transform:translateX(-50%); display:none; background:#120d1fcc; }
-  .loot-palco.is-premio .loot-ancora { display:block; }
+  .loot-palco.is-premio .loot-ancora { display:grid; justify-content:center; }
   @media (prefers-reduced-motion: reduce) { .loot-tocca, .loot-raggi, .loot-scintille i, .loot-card::after, .loot-sfondo { animation:none !important; } .loot-palco.is-premio .loot-card { animation:loot-entra .01s forwards !important; } }
 
 
