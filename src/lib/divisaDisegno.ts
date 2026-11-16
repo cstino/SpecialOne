@@ -95,6 +95,50 @@ const FANTASIE = [
   { id:'neon', nome:'Neon', r:'special', tex:11, f:(g,a,b) => daTexture(g, 11, a, b, true) },
   { id:'drago', nome:'Drago', r:'special', tex:16, f:(g,a,b) => daTexture(g, 16, a, b) },
   { id:'cristallo', nome:'Cristallo', r:'special', tex:17, f:(g,a,b) => daTexture(g, 17, a, b) },
+  // ---- ispirate alle divise storiche (17/11/2026): premi dei drop futuri ----
+  { id:'righe-fitte', nome:'Righe fitte', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; for (let x = CX - 15 - 60*7; x < S; x += 60) g.fillRect(x, 0, 30, S); } },
+  { id:'taglio', nome:'Taglio diagonale', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; g.beginPath(); g.moveTo(86, 0); g.lineTo(S, 0); g.lineTo(S, S); g.lineTo(612, S); g.fill(); } },
+  { id:'banda-filetti', nome:'Banda e filetti', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; g.fillRect(CX - 70, 0, 140, S); g.fillRect(CX - 104, 0, 14, S); g.fillRect(CX + 90, 0, 14, S); } },
+  { id:'barre', nome:'Codice a barre', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; g.fillRect(CX - 22, 0, 44, S); for (const [o, w] of [[44, 8], [72, 26], [118, 8], [146, 40], [206, 10], [236, 24], [280, 8], [308, 36]]) { g.fillRect(CX + o, 0, w, S); g.fillRect(CX - o - w, 0, w, S); } } },
+  { id:'mezza-gessata', nome:'Mezza gessata', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; for (let x = CX + 9; x < S; x += 26) g.fillRect(x, 0, 8, S); } },
+  { id:'nastro', nome:'Nastro sul petto', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, 0, S); s.addColorStop(0, tono(a, 0.08)); s.addColorStop(1, tono(a, -0.2)); piena(g, s); g.lineJoin = 'miter'; g.lineCap = 'butt'; g.lineWidth = 31;
+      [[tono(b, -0.45), 0], [b, 30], [tono(b, 0.4), 60]].forEach(([col, dy]) => { g.strokeStyle = col; g.beginPath(); [[-40, 250], [70, 250], [150, 170], [300, 170], [380, 250], [500, 250], [580, 170], [760, 170]].forEach(([x, y]) => g.lineTo(x, y + dy)); g.stroke(); }); } },
+  { id:'frecce', nome:'Frecce', r:'rara', f:(g,a,b) => { piena(g, tono(a, -0.1)); const lx = 96, ly = 64; for (let j = -1; j < 13; j++) for (let i = -1; i < 9; i++) { const x = i * lx + (j % 2 ? lx / 2 : 0), y = j * ly, v = (i * 3 + j * 5) % 7, accento = v === 0;
+      const s = g.createLinearGradient(x, y, x + lx, y + ly); s.addColorStop(0, accento ? tono(b, 0.1) : tono(a, 0.3)); s.addColorStop(1, accento ? tono(b, -0.3) : tono(a, -0.28)); g.fillStyle = s; g.globalAlpha = accento ? 0.75 : 1;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + lx * 0.62, y); g.lineTo(x + lx, y + ly / 2); g.lineTo(x + lx * 0.62, y + ly); g.lineTo(x, y + ly); g.lineTo(x + lx * 0.38, y + ly / 2); g.fill(); } g.globalAlpha = 1; } },
+  { id:'stelle', nome:'Stelle sulle spalle', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, 0, S); s.addColorStop(0, tono(a, -0.22)); s.addColorStop(0.5, a); s.addColorStop(1, tono(a, 0.06)); piena(g, s);
+      const stella = (x, y, r) => { g.beginPath(); for (let k = 0; k < 10; k++) { const q = k % 2 ? r * 0.42 : r, t = -Math.PI / 2 + k * Math.PI / 5; g.lineTo(x + q * Math.cos(t), y + q * Math.sin(t)); } g.fill(); };
+      for (const [x, y, r] of [[96, 140, 40], [206, 122, 34], [40, 214, 30], [150, 226, 26], [256, 196, 20], [92, 300, 20]]) { g.fillStyle = tono(b, -0.3); stella(x + 3, y + 4, r); stella(S - x + 3, y + 4, r); g.fillStyle = b; stella(x, y, r); stella(S - x, y, r); } } },
+  { id:'petto-rigato', nome:'Petto rigato', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, 0, S); s.addColorStop(0, tono(a, 0.1)); s.addColorStop(1, tono(a, -0.2)); piena(g, s); g.fillStyle = b; g.fillRect(0, 206, S, 7); g.fillRect(0, 222, S, 44); g.fillRect(0, 300, S, 7); g.fillStyle = tono(b, -0.4); g.fillRect(0, 274, S, 18); } },
+  { id:'argyle', nome:'Losanghe sul petto', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, 0, S); s.addColorStop(0, tono(a, 0.08)); s.addColorStop(1, tono(a, -0.2)); piena(g, s); const y0 = 196, h = 150, lx = 90; g.save(); g.beginPath(); g.rect(0, y0, S, h); g.clip(); piena(g, tono(a, -0.32));
+      for (let i = -1; i < 9; i++) { const x = i * lx; g.fillStyle = i % 2 ? tono(b, -0.3) : b; g.beginPath(); g.moveTo(x, y0 + h / 2); g.lineTo(x + lx / 2, y0); g.lineTo(x + lx, y0 + h / 2); g.lineTo(x + lx / 2, y0 + h); g.fill(); }
+      g.strokeStyle = tono(a, 0.6); g.lineWidth = 2; g.globalAlpha = 0.7; g.beginPath(); for (let i = -2; i < 10; i++) { const x = i * lx + lx / 2; g.moveTo(x, y0); g.lineTo(x + lx, y0 + h); g.moveTo(x + lx, y0); g.lineTo(x, y0 + h); } g.stroke(); g.restore(); } },
+  { id:'saetta', nome:'Saetta', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, S, S); s.addColorStop(0, tono(a, 0.1)); s.addColorStop(1, tono(a, -0.22)); piena(g, s); const p = [[140, 30], [236, 30], [432, 318], [372, 318], [606, 700], [506, 700], [286, 376], [346, 376]];
+      const forma = (dx, dy, col) => { g.fillStyle = col; g.beginPath(); p.forEach(([x, y]) => g.lineTo(x + dx, y + dy)); g.fill(); }; forma(10, 8, tono(a, -0.5)); forma(0, 0, b); } },
+  { id:'pitone', nome:'Pitone', r:'ultimate', tex:18, f:(g,a,b) => daTexture(g, 18, a, b) },
+  { id:'leopardata', nome:'Leopardata', r:'ultimate', tex:19, f:(g,a,b) => daTexture(g, 19, a, b) },
+  { id:'zebrata', nome:'Zebrata', r:'ultimate', tex:20, f:(g,a,b) => daTexture(g, 20, a, b) },
+  { id:'graffiti', nome:'Graffiti', r:'ultimate', tex:21, f:(g,a,b) => daTexture(g, 21, a, b) },
+  { id:'vetro-rotto', nome:'Vetro rotto', r:'ultimate', tex:22, f:(g,a,b) => daTexture(g, 22, a, b) },
+  { id:'fumo', nome:'Fumo', r:'ultimate', tex:23, f:(g,a,b) => daTexture(g, 23, a, b) },
+  { id:'carbonio', nome:'Carbonio', r:'ultimate', tex:24, f:(g,a,b) => daTexture(g, 24, a, b) },
+  { id:'tribale', nome:'Tribale', r:'ultimate', tex:25, f:(g,a,b) => daTexture(g, 25, a, b) },
+  { id:'onda-giapponese', nome:'Onda giapponese', r:'ultimate', tex:26, f:(g,a,b) => daTexture(g, 26, a, b) },
+  { id:'glitch', nome:'Glitch', r:'ultimate', tex:27, f:(g,a,b) => daTexture(g, 27, a, b) },
+  { id:'foglie', nome:'Foglie tropicali', r:'ultimate', tex:28, f:(g,a,b) => daTexture(g, 28, a, b) },
+  { id:'ragnatela', nome:'Ragnatela', r:'ultimate', tex:29, f:(g,a,b) => daTexture(g, 29, a, b) },
+  { id:'mosaico', nome:'Mosaico', r:'ultimate', tex:30, f:(g,a,b) => daTexture(g, 30, a, b) },
+  { id:'labirinto', nome:'Labirinto', r:'ultimate', tex:31, f:(g,a,b) => daTexture(g, 31, a, b) },
+  { id:'fenice', nome:'Fenice', r:'special', tex:32, f:(g,a,b) => daTexture(g, 32, a, b) },
+  { id:'ghiaccio', nome:'Ghiaccio', r:'special', tex:33, f:(g,a,b) => daTexture(g, 33, a, b) },
+  { id:'kintsugi', nome:'Kintsugi', r:'special', tex:'34s', f:(g,a,b) => daTexture(g, '34s', a, b, true) },
+  { id:'vetrata', nome:'Vetrata', r:'special', tex:35, f:(g,a,b) => daTexture(g, 35, a, b) },
+  { id:'samurai', nome:'Samurai', r:'special', tex:36, f:(g,a,b) => daTexture(g, 36, a, b) },
+  { id:'orologeria', nome:'Orologeria', r:'special', tex:37, f:(g,a,b) => daTexture(g, 37, a, b) },
+  { id:'pavone', nome:'Pavone', r:'special', tex:38, f:(g,a,b) => daTexture(g, 38, a, b) },
+  { id:'broccato', nome:'Broccato', r:'special', tex:39, f:(g,a,b) => daTexture(g, 39, a, b) },
+  { id:'coccodrillo', nome:'Coccodrillo', r:'special', tex:40, f:(g,a,b) => daTexture(g, 40, a, b) },
+  { id:'corazza', nome:'Corazza futuristica', r:'special', tex:41, f:(g,a,b) => daTexture(g, 41, a, b) },
 ];
 
 const ORDINE = ['libera', 'comune', 'rara', 'ultimate', 'special']; FANTASIE.sort((x, y) => ORDINE.indexOf(x.r) - ORDINE.indexOf(y.r));
