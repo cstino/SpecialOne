@@ -4234,7 +4234,8 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .risorse-ridi__tasti .button { white-space: nowrap; align-items: center; }
 .risorse-effetti dd em.is-meno { color: #ff8f8f; }
 .risorse-passo { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; }
-.risorse-passo button { appearance: none; -webkit-appearance: none; width: 46px; height: 46px; margin: 0; padding: 0; border: 1px solid #3b2a55; border-radius: 14px; background: #1d1a2a; color: #fff; font: 700 1.5rem/1 "Bai Jamjuree", ui-sans-serif, sans-serif; cursor: pointer; }
+.risorse-passo button { appearance: none; -webkit-appearance: none; display: grid; place-items: center; width: 46px; height: 46px; margin: 0; padding: 0; border: 1px solid #3b2a55; border-radius: 14px; background: #1d1a2a; color: #fff; cursor: pointer; }
+.risorse-passo button svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
 .risorse-passo button:disabled { opacity: .3; cursor: default; }
 .risorse-passo span { display: flex; align-items: baseline; gap: 6px; color: #fff; }
 .risorse-passo span b { font: 900 1.7rem/1 "Bai Jamjuree", ui-sans-serif, sans-serif; }

@@ -305,9 +305,9 @@ export function Risorse({ membership, onNavigate }: Props) {
 
                 {bozza && <>
                   <div className="risorse-passo">
-                    <button type="button" aria-label={`Togli un punto a ${titolo}`} disabled={invio || livello <= minimo} onClick={() => sposta(ramo.id, -1)}>−</button>
+                    <button type="button" aria-label={`Togli un punto a ${titolo}`} disabled={invio || livello <= minimo} onClick={() => sposta(ramo.id, -1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
                     <span><b>{livello}</b>{livello !== attuale && <i>{livello > attuale ? `+${livello - attuale}` : `−${attuale - livello}`}</i>}</span>
-                    <button type="button" aria-label={`Metti un punto su ${titolo}`} disabled={invio || alMassimo || liberi <= 0} onClick={() => sposta(ramo.id, 1)}>+</button>
+                    <button type="button" aria-label={`Metti un punto su ${titolo}`} disabled={invio || alMassimo || liberi <= 0} onClick={() => sposta(ramo.id, 1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12" /></svg></button>
                   </div>
                   {livello <= minimo && motivo(ramo.id) && <p className="risorse-blocco">{motivo(ramo.id)}</p>}
                 </>}
