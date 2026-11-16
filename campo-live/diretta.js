@@ -682,6 +682,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (ric) { if (!dalServer()) return; }
     if (!reg) return;
     if (ric && (fase === 'gioco' || fase === 'intervallo')) prendiLaGuida();
+    // la partita e' finita davanti a chi guarda: lo si dice all'app, che scopre il risultato nella scheda
+    if (fase === 'fine' && !fotogramma.fineDetta) { fotogramma.fineDetta = true; try { if (window.parent !== window) window.parent.postMessage({ s1live: 'fine' }, window.location.origin); } catch { /* niente */ } }
     // fischio finale: dopo un secondo e mezzo il tifo sfuma
     if (fase === 'fine' && tifoPermesso && !tifoChiuso && !chiudiTifo.fra) chiudiTifo.fra = setTimeout(() => { chiudiTifo.fra = null; if (fase === 'fine') chiudiTifo(); }, 1500);
     if (!ric && fase === 'intervallo' && !pausa) {

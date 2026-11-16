@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
@@ -36,7 +36,7 @@ function preparaSuoni() {
 
 // L'ultima risposta per lega resta in memoria finche' l'app e' aperta: tornando sulla dashboard o sui Risultati le
 // schede ci sono subito, e si aggiornano appena arriva la risposta nuova.
-type Ricordo = { voci: Voce[]; partite: Map<number, number>; viste: Set<number> }
+type Ricordo = { voci: Voce[]; partite: Map<number, number>; viste: Set<number>; guardate: Set<number> }
 const ricordi = new Map<number, Ricordo>()
 
 // L'elenco delle live con i loro tasti, riusabile: nella dashboard (solo la propria partita), nei Risultati e nella
@@ -68,6 +68,8 @@ type PropsElenco = {
 // pagina compare gia' completa), passandolo poi a ElencoLive.
 export type ElencoCaricato = {
   voci: Voce[] | null; partite: Map<number, number>; visteDb: Set<number>; errore: string | null
+  // le live guardate fino al fischio finale (tabella partite_live_viste): valgono anche prima che esista la partita ufficiale
+  guardateDb: Set<number>
   pronto: boolean; ferma: (fermo: boolean) => void; ricarica: () => void
 }
 export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
@@ -78,6 +80,7 @@ export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
   const [partite, setPartite] = useState<Map<number, number>>(ricordo?.partite ?? new Map())
   // le partite gia' viste, lette dal database insieme all'elenco (quelle che l'app conosce possono non essere ancora arrivate)
   const [visteDb, setVisteDb] = useState<Set<number>>(ricordo?.viste ?? new Set())
+  const [guardateDb, setGuardateDb] = useState<Set<number>>(ricordo?.guardate ?? new Set())
   const fermo = useRef(false)
   const [giro, setGiro] = useState(0)
 
@@ -99,9 +102,14 @@ export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
           viste = new Set(((rivelate ?? []) as Array<{ match_id: number }>).map((r) => r.match_id))
         }
       }
+      let guardate = new Set<number>()
+      if (finite.length) {
+        const { data: righe } = await supabase.from('partite_live_viste').select('fixture_id').in('fixture_id', finite)
+        guardate = new Set(((righe ?? []) as Array<{ fixture_id: number }>).map((r) => r.fixture_id))
+      }
       if (!vivo) return
-      ricordi.set(leagueId, { voci: lista, partite: mappa, viste })
-      setPartite(mappa); setVisteDb(viste); setErrore(null); setVoci(lista)
+      ricordi.set(leagueId, { voci: lista, partite: mappa, viste, guardate })
+      setPartite(mappa); setVisteDb(viste); setGuardateDb(guardate); setErrore(null); setVoci(lista)
     }
     void carica()
     // lo stato cambia da solo (attesa, in corso, finita): si rilegge ogni mezzo minuto, ma non mentre si guarda
@@ -111,7 +119,7 @@ export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
 
   const ferma = useCallback((v: boolean) => { fermo.current = v }, [])
   const ricarica = useCallback(() => setGiro((n) => n + 1), [])
-  return { voci, partite, visteDb, errore, pronto: !attivo || voci != null || errore != null, ferma, ricarica }
+  return { voci, partite, visteDb, guardateDb, errore, pronto: !attivo || voci != null || errore != null, ferma, ricarica }
 }
 
 export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti, elenco }: PropsElenco) {
@@ -119,7 +127,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   const league = membership.league as League
   // l'elenco: quello che gli passa chi lo ospita, se lo ha gia' caricato, altrimenti il suo
   const proprio = useElencoLive(league.id, !elenco)
-  const { voci, partite, visteDb, errore, ferma, ricarica } = elenco ?? proprio
+  const { voci, partite, visteDb, guardateDb, errore, ferma, ricarica } = elenco ?? proprio
   const [aperta, setAperta] = useState<number | null>(null)
   // una partita finita si rivede dall'intro, senza comandi
   const [rivedi, setRivedi] = useState(false)
@@ -138,8 +146,22 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
   // La propria partita guardata fino in fondo si segna vista quando esiste la partita ufficiale (arriva poco dopo
   // il fischio finale). Una live dura 5 minuti e 40; il replay ha davanti anche l'intro.
-  const DURATA_MS = 340_000, INTRO_MS = 43_000
-  const [guardate, setGuardate] = useState<Set<number>>(new Set())
+  const DURATA_MS = 320_000, INTRO_MS = 43_000   // di riserva: di norma lo dice la pagina della live col suo avviso di fine
+  const [guardateQui, setGuardate] = useState<Set<number>>(new Set())
+  // quelle segnate adesso e quelle lette dal database
+  const guardate = useMemo(() => new Set([...guardateQui, ...guardateDb]), [guardateQui, guardateDb])
+  // La pagina della live avvisa quando arriva il fischio finale: da quel momento la partita e' vista, anche se si
+  // esce subito. Si scrive nel database, cosi' vale anche cambiando pagina o riaprendo l'app.
+  const segnaGuardata = useCallback((fixtureId: number) => {
+    setGuardate((g) => (g.has(fixtureId) ? g : new Set(g).add(fixtureId)))
+    void supabase.from('partite_live_viste').upsert({ fixture_id: fixtureId }, { onConflict: 'fixture_id,user_id', ignoreDuplicates: true }).then(() => {})
+  }, [])
+  useEffect(() => {
+    if (aperta == null) return
+    const ascolta = (e: MessageEvent) => { if (e.origin === window.location.origin && e.data?.s1live === 'fine') { const v = voci?.find((x) => x.fixture_id === aperta); if (v && (v.casa === membership.id || v.ospite === membership.id)) segnaGuardata(aperta) } }
+    window.addEventListener('message', ascolta)
+    return () => window.removeEventListener('message', ascolta)
+  }, [aperta, voci, membership.id, segnaGuardata])
   const apertaDa = useRef(0)
   const apri = (v: Voce, comeReplay: boolean) => { preparaSuoni(); apertaDa.current = Date.now(); setRivedi(comeReplay); setAperta(v.fixture_id) }
   const esci = () => {
@@ -151,7 +173,7 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
     if (v && mia(v) && !rivedi && aperta != null) void supabase.functions.invoke('partita-live', { body: { azione: 'ordina', fixture_id: aperta, ordine: { tipo: 'pilota', attivo: true, auto: true }, solo_se_guido: true } }).catch(() => {})
     if (v && mia(v)) {
       const finoInFondo = rivedi ? Date.now() - apertaDa.current >= DURATA_MS + INTRO_MS : Date.now() >= new Date(v.inizio).getTime() + DURATA_MS
-      if (finoInFondo) setGuardate((g) => new Set(g).add(v.fixture_id))
+      if (finoInFondo) segnaGuardata(v.fixture_id)
     }
     setAperta(null)
   }
