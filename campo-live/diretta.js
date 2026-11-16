@@ -79,7 +79,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const a = tifo[tifoAttivo], b = tifo[1 - tifoAttivo];
     const riparti = (l, altro) => { if (l.ended || !(Number.isFinite(l.duration) && l.duration - l.currentTime > 2.5)) { try { l.currentTime = 0; } catch { /* non ancora caricato */ } }
       l.muted = false; return l.play().catch(() => { if (altro) { tifoAttivo = tifo.indexOf(altro); riparti(altro, null); } }); };
-    if (a.paused || a.ended) { tifoFermoDa = 0; tifoVisto = -1; riparti(a, b.paused || b.ended ? b : null); if (!b.paused && !b.ended) tifoAttivo = 1 - tifoAttivo; return; }
+    if (a.paused || a.ended) { tifoFermoDa = 0; tifoVisto = -1; riparti(a, b.paused || b.ended ? b : null); return; }   // se l'altro sta ancora suonando la sua coda lo si lascia finire
     // suona ma non avanza (lettore incantato): dopo tre secondi lo si ricarica e si passa all'altro
     if (a.currentTime === tifoVisto) { if (++tifoFermoDa >= 3) { tifoFermoDa = 0; tifoVisto = -1; a.pause(); try { a.load?.(); } catch { /* niente */ } tifoAttivo = 1 - tifoAttivo; riparti(b, a); } } else { tifoFermoDa = 0; tifoVisto = a.currentTime; }
     if (a.muted) a.muted = false;
