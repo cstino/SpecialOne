@@ -14,7 +14,7 @@ import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './divise.js';
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
 import { avanza as avanzaArbitro } from './arbitro.js';
-import { creaIntro } from './intro.js';
+import { creaIntro, lineeDi } from './intro.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -916,6 +916,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         return;
       }
       delete nelDoc('#foglioCorpo').dataset.cronaca;
+      if (quale !== 'cambi') delete nelDoc('#foglioCorpo').dataset.formazione;
       const q = statoOra(), corpo = nelDoc('#foglioCorpo');
       if (!q) {   // la diretta vera aspetta la fotografia dal server
         nelDoc('#foglioTitolo').textContent = quale === 'cambi' ? 'Sostituzioni' : quale === 'tattica' ? 'Tattica' : 'Analisi della partita';
@@ -976,7 +977,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       }
       if (quale === 'cambi') {
         const rimasti = 5 - sq.cambi - inAttesa.length;
-        nelDoc('#foglioTitolo').textContent = 'Sostituzioni';
+        nelDoc('#foglioTitolo').textContent = opzioni.figura ? 'Formazione' : 'Sostituzioni';
         nelDoc('#foglioSotto').textContent = rimasti > 0 ? `${rimasti === 1 ? 'Ti resta 1 cambio' : `Ti restano ${rimasti} cambi`} su 5` : 'Hai finito i cambi';
         const riga = (g, lato, dove) => {
           const energia = energiaDi(g), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
@@ -984,8 +985,30 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
             + `<span class="chi"><b>${esc(cognome(g.nome))}</b>${etichetta(dove === 'esce' ? (g.slot ?? g.posizioni?.[0]) : g.posizioni?.[0])}${segni(g, attesa)}</span>`
             + (dove === 'esce' ? `<span class="energia"><em style="width:${energia}%;background:${tinta(energia)}"></em></span><u>${energia}%</u>` : `<u class="ovr">${g.ovr ?? ''}</u>`) + '</button>';
         };
-        corpo.innerHTML = `<h3>Chi esce <span>energia</span></h3><div class="lista">${sq.inCampo.map((g) => riga(g, 0, 'esce')).join('')}</div>`
-          + `<h3>Chi entra <span>overall</span></h3><div class="lista">${sq.panchina.length ? sq.panchina.map((g) => riga(g, 0, 'entra')).join('') : '<p>Panchina vuota.</p>'}</div>`;
+        // La formazione disegnata sul campo, come in Gestione → Formazione (richiesta del committente, 16/11): gli
+        // undici al loro posto coi mezzi busti, la panchina sotto. Si tocca chi esce e poi chi entra (o al contrario).
+        // Senza i busti (pagina di prova) resta l'elenco di prima.
+        if (opzioni.figura) {
+          const conSlot = sq.inCampo.map((g) => ({ ...g, slot: g.slot ?? g.posizioni?.[0] ?? 'CM' })), linee = lineeDi(conSlot);
+          const firma = JSON.stringify([conSlot.map((g) => [g.id, g.slot, Math.round(energiaDi(g) / 5), g.gialli, g.infortunato]), sq.panchina.map((g) => g.id), scelta.esce, scelta.entra, inAttesa.map((o) => [o.esce, o.entra]), rimasti]);
+          if (corpo.dataset.formazione !== firma) {
+            corpo.dataset.formazione = firma;
+            const pedina = (g, dove, stile = '') => { const en = energiaDi(g), sel = scelta[dove] === g.id, attesa = inAttesa.some((o) => o[dove] === g.id);
+              return `<button class="fmGio ${dove === 'entra' ? 'ris' : ''} ${sel ? 'sel' : ''} ${attesa ? 'attesa' : ''}" data-${dove}="${g.id}" aria-pressed="${sel}" ${attesa || rimasti <= 0 ? 'disabled' : ''} ${stile}>`
+                + `<span class="fmFig"><canvas width="300" height="300" data-busto="${g.id}" data-slot="${esc(dove === 'esce' ? g.slot : g.posizioni?.[0] ?? '')}"></canvas>${dove === 'entra' ? `<u>${g.ovr ?? ''}</u>` : ''}</span>`
+                + `<b>${esc(cognome(g.nome))}</b><small>${esc(dove === 'esce' ? g.slot : (g.posizioni ?? []).slice(0, 2).join(' \u00b7 '))}${segni(g, attesa)}${dove === 'esce' ? `<em title="Energia ${en}%"><i style="width:${en}%;background:${tinta(en)}"></i></em>` : ''}</small></button>`; };
+            let campoHtml = '';
+            linee.forEach((R, j) => { const y = linee.length > 1 ? 88.5 - j * (77 / (linee.length - 1)) : 50, larghi = R.length === 2 && R.every((g) => /^[LR]/.test(g.slot)), passo = larghi ? 56 : Math.min(24, 88 / R.length);
+              R.forEach((g, i) => { campoHtml += pedina(g, 'esce', `style="left:${(50 + (i - (R.length - 1) / 2) * passo).toFixed(1)}%;top:${y.toFixed(1)}%"`); }); });
+            corpo.innerHTML = `<div class="fmCampo"><i class="fmArea su"></i><i class="fmArea giu"></i><i class="fmCerchio"></i>${campoHtml}</div>`
+              + `<h3>Panchina <span>tocca chi esce e chi entra</span></h3>${sq.panchina.length ? `<div class="fmPanca">${sq.panchina.map((g) => pedina(g, 'entra')).join('')}</div>` : '<p>Panchina vuota.</p>'}`;
+            for (const t of corpo.querySelectorAll('canvas[data-busto]')) { const id = Number(t.dataset.busto); opzioni.figura(t, { id, slot: t.dataset.slot, numero: reg.giocatori.get(id)?.numero }, IO, foto[id] ?? null); }
+          }
+        } else {
+          delete corpo.dataset.formazione;
+          corpo.innerHTML = `<h3>Chi esce <span>energia</span></h3><div class="lista">${sq.inCampo.map((g) => riga(g, 0, 'esce')).join('')}</div>`
+            + `<h3>Chi entra <span>overall</span></h3><div class="lista">${sq.panchina.length ? sq.panchina.map((g) => riga(g, 0, 'entra')).join('') : '<p>Panchina vuota.</p>'}</div>`;
+        }
         const ok = nelDoc('#foglioOk'), a = sq.inCampo.find((g) => g.id === scelta.esce), b = sq.panchina.find((g) => g.id === scelta.entra);
         ok.disabled = !(a && b); ok.textContent = a && b ? `Entra ${cognome(b.nome)} per ${cognome(a.nome)}` : 'Scegli chi esce e chi entra';
         nelDoc('#foglioNota').textContent = fase === 'intervallo' ? 'Il cambio entra all’inizio del secondo tempo.' : 'Il cambio entra alla prima palla ferma.';
