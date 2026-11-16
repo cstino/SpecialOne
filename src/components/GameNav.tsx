@@ -233,7 +233,6 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     ...(albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : []),
     // dal 15/11 la live non sta piu' qui: si apre dalla dashboard e dai Risultati (ElencoLive)
     ...(lootAttivo ? [{ view: 'lootone' as GameView, label: 'LootOne' }] : []),
-    ...(lootAttivo ? [{ view: 'shopone' as GameView, label: 'ShopOne' }] : []),
   ] }
   const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]

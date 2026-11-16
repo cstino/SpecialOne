@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import type { League, Membership } from '../types'
-import { GameNav, type GameView } from './GameNav'
-import { LoadingLogo } from './LoadingLogo'
+import type { League } from '../types'
+import type { GameView } from './GameNav'
 import { media } from '../lib/media'
 
 // ShopOne (Season 4, docs/decisioni-lootone.md): il negozio col carrello. Si comprano i PallOni (ogni rarita' ha il suo
@@ -10,7 +9,7 @@ import { media } from '../lib/media'
 
 type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
 type Voce = Rarita | 'bustine'
-type Stato = {
+export type StatoShop = {
   attivo: boolean; dollarone: number; album?: boolean; bustine?: number
   regole: { prezzi: Record<Rarita, number>; limiti: Record<Rarita, number>; bustina: { prezzo: number; massimo: number } }
   comprati: Record<Rarita, number>
@@ -37,22 +36,15 @@ function Quantita({ n, max, nome, onCambia }: { n: number; max: number; nome: st
   </div>
 }
 
-export function PaginaShopOne({ membership, onNavigate }: { membership: Membership; onNavigate: (view: GameView) => void }) {
-  const league = membership.league as League
-  const [stato, setStato] = useState<Stato | null>(null)
-  const [errore, setErrore] = useState<string | null>(null)
+// Dal 16/11 lo ShopOne e' la terza scheda di LootOne: lo stato (loot_stato) e' lo stesso e arriva gia' caricato dalla pagina.
+export function ShopOne({ league, stato, ricarica, onNavigate, onApriPalloni }: { league: League; stato: StatoShop; ricarica: () => Promise<void>; onNavigate: (view: GameView) => void; onApriPalloni: () => void }) {
+  const carica = ricarica
   const [carrello, setCarrello] = useState<Record<Voce, number>>(VUOTO)
   const [aperto, setAperto] = useState(false)
   const [occupato, setOccupato] = useState(false)
   const [avviso, setAvviso] = useState<string | null>(null)
   const [fatto, setFatto] = useState<Fatto | null>(null)
 
-  const carica = useCallback(async () => {
-    const { data, error } = await supabase.rpc('loot_stato', { p_league_id: league.id })
-    if (error) { setErrore(error.message); return }
-    setErrore(null); setStato(data as Stato)
-  }, [league.id])
-  useEffect(() => { void carica() }, [carica])
   // col carrello aperto la pagina sotto non scorre; Esc lo chiude
   useEffect(() => {
     if (!aperto) return
@@ -62,10 +54,6 @@ export function PaginaShopOne({ membership, onNavigate }: { membership: Membersh
     return () => { document.body.style.overflow = prima; window.removeEventListener('keydown', tasto) }
   }, [aperto])
 
-  const corpo = () => {
-    if (errore) return <section className="season-state"><h2>Lo ShopOne non risponde</h2><p>{errore}</p></section>
-    if (!stato) return <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Apro lo ShopOne…</h2></section>
-    if (!stato.attivo) return <section className="season-state"><h2>Lo ShopOne non è ancora aperto in questa lega</h2></section>
     const prezzo = (v: Voce) => (v === 'bustine' ? stato.regole.bustina.prezzo : stato.regole.prezzi[v])
     const massimo = (v: Voce) => (v === 'bustine' ? stato.regole.bustina.massimo : Math.max(0, stato.regole.limiti[v] - (stato.comprati?.[v] ?? 0)))
     const voci: Voce[] = stato.album ? [...ORDINE, 'bustine'] : ORDINE
@@ -85,9 +73,7 @@ export function PaginaShopOne({ membership, onNavigate }: { membership: Membersh
       setFatto(data as Fatto); setCarrello(VUOTO); await carica()
     }
 
-    return <>
-      <div className="shop-saldo" aria-label={`Hai ${fmt(stato.dollarone)} $One`}><span>Il tuo saldo</span><b>{fmt(stato.dollarone)} <i>$One</i></b></div>
-
+  return <div className="shop-pagina">
       <section className="shop-reparto">
         <h2>PallOni <small>la scorta si rinnova a mezzanotte</small></h2>
         <div className="shop-griglia">{ORDINE.map((r) => {
@@ -130,7 +116,7 @@ export function PaginaShopOne({ membership, onNavigate }: { membership: Membersh
           <header><h2>{fatto ? 'Acquisto fatto' : 'Carrello'}</h2><button type="button" className="shop-chiudi" aria-label="Chiudi il carrello" onClick={() => setAperto(false)}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button></header>
           {fatto ? <div className="shop-esito">
             <p>Hai speso <b>{fmt(fatto.speso)} $One</b>. Te ne restano {fmt(stato.dollarone)}.</p>
-            {fatto.palloni > 0 && <button type="button" className="shop-paga" onClick={() => onNavigate('lootone')}>{fatto.palloni === 1 ? 'Apri il PallOne' : `Apri i ${fatto.palloni} PallOni`}</button>}
+            {fatto.palloni > 0 && <button type="button" className="shop-paga" onClick={() => { setAperto(false); setFatto(null); onApriPalloni() }}>{fatto.palloni === 1 ? 'Apri il PallOne' : `Apri i ${fatto.palloni} PallOni`}</button>}
             {fatto.bustine > 0 && <button type="button" className={fatto.palloni > 0 ? 'shop-secondo' : 'shop-paga'} onClick={() => onNavigate('album')}>{fatto.bustine === 1 ? 'Apri la bustina' : `Apri le ${fatto.bustine} bustine`}</button>}
             <button type="button" className="shop-secondo" onClick={() => { setAperto(false); setFatto(null) }}>Continua a comprare</button>
           </div> : pezzi === 0 ? <div className="shop-esito"><p>Il carrello è vuoto.</p><button type="button" className="shop-secondo" onClick={() => setAperto(false)}>Torna allo shop</button></div>
@@ -153,19 +139,5 @@ export function PaginaShopOne({ membership, onNavigate }: { membership: Membersh
           </>}
         </div>
       </div>}
-    </>
-  }
-
-  return <main className="app-shell season-shell bet-shell">
-    <GameNav league={league} active="shopone" onNavigate={onNavigate} />
-    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>ShopOne</span></header>
-    <div className="season-page season-page--narrow bet-page loot-pagina shop-pagina">
-      <section className="bet-hero"><div className="bet-hero__testo">
-        <p className="bet-kicker">{league.nome}</p>
-        <h1>Shop<b>One</b></h1>
-        <p className="bet-sottotitolo">PallOni e bustine di figurine. Metti nel carrello e paga tutto insieme.</p>
-      </div></section>
-      {corpo()}
-    </div>
-  </main>
+  </div>
 }

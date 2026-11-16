@@ -8,6 +8,7 @@ import { CimelioDisegno, type Cimelio } from './CimelioDisegno'
 import { media } from '../lib/media'
 import { componi, caricaBasi, quandoArrivaUnImmagine, PAGA } from '../lib/divisaDisegno'
 
+import { ShopOne, type StatoShop } from './ShopOne'
 // LootOne (Season 4, docs/decisioni-lootone.md): i PallOni da aprire e la collezione degli oggetti. Si comprano nello ShopOne (ShopOne.tsx).
 // L'estrazione del premio avviene nel database (loot_apri): qui si mostra solo l'animazione del risultato.
 // Pallone e apertura sono filmati gia' ricolorati per rarita' (public/lootone, da tools/divise e colora-pallone.py):
@@ -25,6 +26,7 @@ type Stato = {
 }
 type Premio = { tipo: 'monete' | 'bustine' | 'oggetto' | 'cimelio' | 'doppione'; fascia: Rarita; monete?: number; bustine?: number; oggetto?: Oggetto; cimelio?: Cimelio; doppione?: boolean; dollarone?: number }
 
+type Scheda = 'palloni' | 'collezione' | 'shop'
 const ORDINE: Rarita[] = ['comune', 'rara', 'ultimate', 'special']
 const NUMERO: Record<Rarita, number> = { comune: 1, rara: 2, ultimate: 3, special: 4 }
 const NOME: Record<Rarita, string> = { comune: 'Comune', rara: 'Raro', ultimate: 'Ultimate', special: 'Special' }
@@ -56,12 +58,12 @@ function immaginePremio(p: Premio): string | null {
   return typeof img === 'string' ? img : null
 }
 
-export function PaginaLootOne({ membership, onNavigate }: { membership: Membership; onNavigate: (view: GameView) => void }) {
+export function PaginaLootOne({ membership, onNavigate, schedaIniziale = 'palloni' }: { membership: Membership; onNavigate: (view: GameView) => void; schedaIniziale?: Scheda }) {
   const league = membership.league as League
   const dati = useSeasonData(membership)
   const [stato, setStato] = useState<Stato | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
-  const [scheda, setScheda] = useState<'palloni' | 'collezione'>('palloni')
+  const [scheda, setScheda] = useState<Scheda>(schedaIniziale)
   const [fase, setFase] = useState<'attesa' | 'gira' | 'premio'>('attesa')
   const [premio, setPremio] = useState<Premio | null>(null)
   const [aperto, setAperto] = useState<Rarita>('comune')   // il pallone che si sta aprendo (resta a schermo finche' non si chiude la card)
@@ -157,17 +159,14 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
     return <>
       <div className="loot-testa">
         <div className="loot-schede loot-menu" role="tablist" aria-label="LootOne">
-          {([['palloni', 'PallOni', stato.palloni.length], ['collezione', 'Collezione', 0]] as const).map(([k, nome, n]) =>
+          {([['palloni', 'PallOne', stato.palloni.length], ['collezione', 'ColleziOne', 0], ['shop', 'ShopOne', 0]] as const).map(([k, nome, n]) =>
             <button key={k} type="button" role="tab" aria-selected={scheda === k} onClick={() => { if (fase === 'attesa') { setScheda(k); setAvviso(null) } }}>
-              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{k === 'palloni'
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{k === 'shop' ? <><path d="M3 4h2.500l2.200 11h10.300l2-8H7" /><circle cx="9.500" cy="19" r="1.400" /><circle cx="17" cy="19" r="1.400" /></> : k === 'palloni'
                 ? <><circle cx="12" cy="12" r="8.5" /><path d="M12 8.2l3.4 2.5-1.3 4H9.900l-1.300-4z" /><path d="M12 3.500v4.700M20 10l-4.600.700M17 19l-2.900-4.300M7 19l2.900-4.300M4 10l4.600.700" /></>
                 : <><rect x="4" y="4" width="7" height="7" rx="1.500" /><rect x="13" y="4" width="7" height="7" rx="1.500" /><rect x="4" y="13" width="7" height="7" rx="1.500" /><rect x="13" y="13" width="7" height="7" rx="1.500" /></>}</svg>
               <span>{nome}{n > 0 && <em>{n}</em>}</span>
             </button>)}
         </div>
-        <button type="button" className="loot-borsa" onClick={() => onNavigate('shopone')} aria-label={`Hai ${fmt(stato.dollarone)} $One. Vai allo ShopOne`}>
-          <b>{fmt(stato.dollarone)} <i>$One</i></b><small>ShopOne ›</small>
-        </button>
       </div>
       {avviso && <p className="loot-avviso" role="alert">{avviso}</p>}
 
@@ -203,7 +202,7 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
           </button>
         </div>
           : <div className="loot-vuoto"><h2>Nessun PallOne da aprire</h2><p>Ne vinci uno Raro a ogni vittoria e uno Comune a ogni pareggio. Altri li trovi nello ShopOne.</p>
-            <button type="button" onClick={() => onNavigate('shopone')}>Vai allo ShopOne</button></div>}
+            <button type="button" onClick={() => setScheda('shop')}>Vai allo ShopOne</button></div>}
         {/* i PallOni da aprire, per rarita': si tocca quello che si vuole portare in scena */}
         {stato.palloni.length > 0 && <div className="loot-scelta" role="group" aria-label="Scegli quale PallOne aprire">
           {ORDINE.map((r) => {
@@ -217,6 +216,9 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
         </div>}
         {prossimo && fase === 'attesa' && <p className="loot-nota">PallOne {NOME[prossimo.rarita]}, {ORIGINE[prossimo.origine] ?? prossimo.origine}.{stato.palloni.length > 1 ? ' Tocca qui sopra quello che vuoi aprire.' : ''}</p>}
       </section>}
+
+      {/* lo ShopOne resta montato anche quando non si vede: il carrello non si svuota cambiando scheda */}
+      <div hidden={scheda !== 'shop'}><ShopOne league={league} stato={stato as unknown as StatoShop} ricarica={carica} onNavigate={onNavigate} onApriPalloni={() => setScheda('palloni')} /></div>
 
       {scheda === 'collezione' && <section className="loot-sezione">
         <div className="loot-gruppo">
@@ -340,7 +342,7 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
         <p className="bet-kicker">{league.nome}</p>
         <h1>Loot<b>One</b></h1>
         <p className="bet-sottotitolo">Apri i PallOni che vinci in partita: stadi, fantasie, sponsor, canzoni del gol, bustine e DollarOne.</p>
-      </div></section>
+      </div>{stato?.attivo && <p className="loot-saldo" aria-label={`Hai ${fmt(stato.dollarone)} $One`}><b>{fmt(stato.dollarone)}</b><i>$One</i></p>}</section>
       {corpo()}
     </div>
   </main>
@@ -380,13 +382,9 @@ function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
 }
 
 // Il Gettone Risorse: una moneta d'oro con le due frecce dello scambio.
+// Il Gettone Risorse: l'immagine scelta dal committente il 16/11 (prova A), ritagliata dal fondo.
 function GettoneDisegno() {
-  return <svg className="col-gettone" viewBox="0 0 100 100" aria-hidden="true">
-    <defs><radialGradient id="gett-oro" cx="35%" cy="28%" r="80%"><stop offset="0" stopColor="#fff3c2" /><stop offset=".45" stopColor="#f4c95d" /><stop offset="1" stopColor="#a86a08" /></radialGradient></defs>
-    <circle cx="50" cy="50" r="44" fill="url(#gett-oro)" /><circle cx="50" cy="50" r="44" fill="none" stroke="#7a4c00" strokeWidth="2" />
-    <circle cx="50" cy="50" r="33" fill="none" stroke="#7a4c00" strokeOpacity=".55" strokeWidth="2.5" />
-    <path d="M33 43h31l-8-8M67 57H36l8 8" fill="none" stroke="#5c3b00" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  return <img className="col-gettone" src={media('/lootone/gettone-risorse.webp')} alt="" />
 }
 
 const VERSO_FRASE: Record<string, string> = { avversario: 'All’avversario', arbitro: 'All’arbitro', giocatori: 'Ai tuoi giocatori', tutti: 'A tutti' }

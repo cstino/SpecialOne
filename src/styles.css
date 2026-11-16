@@ -4224,7 +4224,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .risorse-ridi b { color: #fff; font: 700 .92rem/1.2 "Bai Jamjuree", ui-sans-serif, sans-serif; }
 .risorse-ridi span { color: #b9b0cd; font-size: .72rem; line-height: 1.4; }
 .risorse-ridi .button { flex: none; gap: 6px; }
-.risorse-gettone { flex: none; filter: drop-shadow(0 2px 6px rgba(244,201,93,.45)); }
+.risorse-gettone { flex: none; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(244,201,93,.45)); }
 .risorse-ridi.is-aperta { position: sticky; top: 76px; z-index: 5; flex-wrap: wrap; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
 .risorse-ridi__liberi { flex: none; display: grid; justify-items: center; min-width: 58px; }
 .risorse-ridi__liberi strong { color: #f4c95d; font: 900 1.9rem/1 "Bai Jamjuree", ui-sans-serif, sans-serif; }
@@ -7714,8 +7714,6 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
    Il palco dell'apertura viene dalla pagina di prova approvata l'11/11/2026.
    ============================================================ */
 .loot-pagina { display: grid; gap: 14px; }
-.loot-saldo { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(23,18,38,.9); }
-.loot-saldo span { color: #a59bbd; font-size: .9rem; font-weight: 600; } .loot-saldo b { color: #ffcf5a; font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .loot-schede { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border: 1px solid rgba(255,255,255,.1); border-radius: 12px; background: rgba(23,18,38,.9); }
 .loot-schede button { appearance: none; margin: 0; padding: 10px 4px; border: 0; border-radius: 9px; background: transparent; color: #a59bbd; font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; }
 .loot-schede button[aria-selected="true"] { background: #b78bff; color: #150a2a; }
@@ -7744,7 +7742,7 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .col-tessera__img { display: grid; place-items: center; width: 100%; aspect-ratio: 1; margin-bottom: 5px; border-radius: 10px; overflow: hidden; background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--col) 22%, rgba(255,255,255,.05)), rgba(8,7,16,.5) 78%); }
 .col-tessera__img img.is-foto, .col-vetro__img img.is-foto { width: 100%; height: 100%; object-fit: cover; }
 .col-tessera__img img.is-logo { width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
-.col-gettone { display: block; width: 70%; height: 70%; margin: auto; filter: drop-shadow(0 6px 14px rgba(244,201,93,.45)); }
+.col-gettone { display: block; width: 78%; height: 78%; object-fit: contain; margin: auto; filter: drop-shadow(0 6px 14px rgba(244,201,93,.45)); }
 .col-vetro__img .col-gettone { width: 46%; height: auto; }
 .loot-card .moneta .col-gettone { width: 58%; height: auto; }
 .col-maglia { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 5px 8px rgba(0,0,0,.5)); }
@@ -7984,8 +7982,12 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .loot-palco.is-gira:has(> video.attivo.pronto) > .loot-attesa { opacity: 0; transition: opacity .12s linear .16s; }
 
 /* LootOne, testa della pagina: il menu a due voci (stesso disegno di quello delle divise) e il saldo, che porta allo ShopOne. */
+/* il saldo dei $One: in alto a destra nell'intestazione, uguale in tutte e tre le schede */
+.loot-pagina .bet-hero { align-items: flex-start; justify-content: space-between; }
+.loot-saldo { flex: none; display: grid; justify-items: end; gap: 1px; margin: 2px 0 0; color: #ffcf5a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.loot-saldo b { font-size: 1.25rem; font-weight: 800; line-height: 1; } .loot-saldo i { font-style: normal; font-size: .72rem; font-weight: 700; opacity: .85; }
 .loot-testa { display: flex; align-items: stretch; gap: 12px; border-bottom: 1px solid rgba(255,255,255,.1); }
-.loot-schede.loot-menu { flex: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.loot-schede.loot-menu { flex: 1; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 0; border: 0; border-radius: 0; background: none; }
 .loot-schede.loot-menu button { position: relative; display: grid; justify-items: center; gap: 5px; padding: 10px 0 12px; border-radius: 0; background: none; color: #8f86a8; font-size: .8rem; font-weight: 600; text-align: center; line-height: 1.1; transition: color .15s; -webkit-tap-highlight-color: transparent; }
 .loot-schede.loot-menu button span { display: inline-flex; align-items: center; gap: 6px; }
 .loot-schede.loot-menu button em { min-width: 18px; padding: 2px 5px; border-radius: 999px; background: #b78bff; color: #150a2a; font-style: normal; font-size: .7rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -7993,9 +7995,6 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .loot-schede.loot-menu button[aria-selected="true"] { background: none; color: #fff; }
 .loot-schede.loot-menu button[aria-selected="true"] svg { color: #b78bff; filter: drop-shadow(0 0 6px rgba(183,139,255,.55)); }
 .loot-schede.loot-menu button[aria-selected="true"]::after { transform: scaleX(1); }
-.loot-pagina .loot-borsa { appearance: none; text-align: right; margin: 0 0 8px; padding: 6px 12px; display: grid; align-content: center; justify-items: end; gap: 2px; border: 0; border-radius: 12px; background: rgba(255,207,90,.1); color: #ffcf5a; font: inherit; cursor: pointer; }
-.loot-borsa b { font-size: 1.05rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; } .loot-borsa i { font-style: normal; font-size: .72rem; font-weight: 700; opacity: .85; }
-.loot-borsa small { color: #cfc8db; font-size: .72rem; font-weight: 600; }
 
 /* ============================================================
    ShopOne: il negozio col carrello

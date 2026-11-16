@@ -4,6 +4,7 @@ import type { Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
 import { PopupSpiegazione } from './PopupSpiegazione'
 import { immagineStadio, nomeStadio } from '../lib/stadio'
+import { media } from '../lib/media'
 
 type Props = { membership: Membership; onNavigate: (view: GameView) => void }
 
@@ -79,10 +80,7 @@ type Ridistribuzione = {
 type Bozza = Record<Ramo, number>
 
 function Gettone({ lato = 18 }: { lato?: number }) {
-  return <svg className="risorse-gettone" viewBox="0 0 24 24" width={lato} height={lato} aria-hidden="true">
-    <circle cx="12" cy="12" r="10" fill="#f4c95d" /><circle cx="12" cy="12" r="7.2" fill="none" stroke="#8a5a00" strokeWidth="1.4" />
-    <path d="M8.2 10.4h6.2l-1.7-1.7M15.8 13.6H9.6l1.7 1.7" fill="none" stroke="#5c3b00" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
+  return <img className="risorse-gettone" src={media('/lootone/gettone-risorse.webp')} width={lato} height={lato} alt="" />
 }
 
 function livelloDi(risorse: Risorse, ramo: Ramo) {
