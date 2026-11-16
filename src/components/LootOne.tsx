@@ -354,7 +354,7 @@ const BRILLANTINI: Array<[number, number, number, number]> = [[12, 10, 9, 0], [7
 
 // La galleria dello stadio: un riquadro contenuto e sotto le miniature per passare da un'immagine all'altra.
 // Il filmato parte da solo: su iPhone serve silenziarlo e avviarlo a mano, l'attributo da solo non basta.
-function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
+export function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
   const str = (k: string) => (typeof dati?.[k] === 'string' ? media(dati[k] as string) : null)
   // la vista dall'alto e' una sola: se lo stadio e' animato e' il filmato, altrimenti la foto
   const voci = ([['ingresso', 'Ingresso', true], ['aerea', 'Da fuori', false], str('video') ? ['video', 'Dall’alto', true] : ['img', 'Dall’alto', false]] as Array<[string, string, boolean]>)

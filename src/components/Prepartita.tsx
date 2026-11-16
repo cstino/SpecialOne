@@ -5,6 +5,7 @@ import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
 import { LoadingLogo } from './LoadingLogo'
 import { media } from '../lib/media'
+import { GalleriaStadio } from './LootOne'
 
 // Stadio (in Gestione; Season 4, docs/decisioni-lootone.md §14 e richiesta del committente del 15/11): quello che si
 // porta nella partita live. L'ARENA in cui si gioca in casa, l'INNO che suona ai propri gol in casa, e le frasi veloci
@@ -12,7 +13,7 @@ import { media } from '../lib/media'
 // nelle Risorse: se non basta ha il lucchetto, e toccandola si spiega dove alzarlo.
 
 type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
-type Stadio = { id: string; nome: string; rarita: Rarita; img: string | null; serve: number }
+type Stadio = { id: string; nome: string; rarita: Rarita; img: string | null; serve: number; dati?: Record<string, unknown> }
 type Canzone = { id: string; nome: string; rarita: Rarita; file: string | null }
 type Verso = 'avversario' | 'arbitro' | 'giocatori' | 'tutti'
 type Frase = { id: string; nome: string; rarita: Rarita | null; base: boolean; verso: Verso; barra: number }
@@ -48,6 +49,8 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
   const [avviso, setAvviso] = useState<string | null>(null)
   // l'avviso del lucchetto porta con se' il tasto per andare alle Risorse
   const [versoRisorse, setVersoRisorse] = useState(false)
+  // l'arena aperta in grande, con la galleria delle riprese: da li' si sceglie
+  const [aperta, setAperta] = useState<string | null>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
   const [inAscolto, setInAscolto] = useState<string | null>(null)
 
@@ -123,10 +126,9 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
           {stato.stadi.map((s) => {
             const chiuso = stato.livello_stadio < s.serve
             // chiusa dal lucchetto: resta toccabile, e toccandola dice cosa manca e dove si alza
-            return <button key={s.id} type="button" className={`pre-scelta ${chiuso ? 'is-chiuso' : ''}`} aria-pressed={stadio?.id === s.id} aria-disabled={chiuso} disabled={occupato && !chiuso}
+            return <button key={s.id} type="button" className={`pre-scelta ${chiuso ? 'is-chiuso' : ''}`} aria-pressed={stadio?.id === s.id} aria-disabled={chiuso} 
               style={{ '--col': COLORE[s.rarita] } as React.CSSProperties}
-              onClick={() => { if (!chiuso) { setVersoRisorse(false); void usa('stadio', s.id); return }
-                setVersoRisorse(true); setAvviso(`Le risorse per lo stadio non sono sufficienti: «${s.nome}» chiede il livello ${s.serve}, il tuo è ${stato.livello_stadio}. Aumentale nel menu Risorse.`) }}>
+              onClick={() => { setAvviso(null); setVersoRisorse(false); setAperta(s.id) }}>
               {s.img && <img src={media(s.img)} alt="" loading="lazy" />}
               {chiuso && <i className="pre-lucchetto" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="5" y="11" width="14" height="9.500" rx="2.200" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /><circle cx="12" cy="15.500" r="1.200" fill="currentColor" stroke="none" /></svg></i>}
               <b>{s.nome}</b>
@@ -135,6 +137,26 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
           })}
         </div>
         {stato.stadi.some((s) => stato.livello_stadio < s.serve) && <p className="loot-nota">Le arene più rare chiedono un livello più alto della voce Stadio, in Risorse.</p>}
+        {(() => {
+          const a = aperta ? stato.stadi.find((s) => s.id === aperta) : null
+          if (!a) return null
+          const inUso = stadio?.id === a.id, chiuso = stato.livello_stadio < a.serve
+          return <div className="col-velo" role="dialog" aria-modal="true" aria-label={a.nome} onClick={() => setAperta(null)}>
+            <div className="col-vetro is-stadio" style={{ '--col': COLORE[a.rarita] } as React.CSSProperties} onClick={(e) => e.stopPropagation()}>
+              <button type="button" className="col-chiudi" aria-label="Chiudi" onClick={() => setAperta(null)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+              <GalleriaStadio dati={a.dati ?? { img: a.img }} />
+              <p className="col-vetro__tipo"><i aria-hidden="true" />Arena · {NOME_F[a.rarita]}</p>
+              <h3>{a.nome}</h3>
+              <dl><div><dt>Livello dello Stadio richiesto</dt><dd>{a.serve}</dd></div><div><dt>Il tuo livello</dt><dd>{stato.livello_stadio}</dd></div></dl>
+              {chiuso && <p>Le risorse per lo stadio non sono sufficienti: alza la voce Stadio nel menu Risorse.</p>}
+              <div className="col-azioni">
+                {chiuso ? <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>
+                  : inUso ? <button type="button" className="is-chiaro" disabled={occupato} onClick={() => { void usa('stadio', null); setAperta(null) }}>In uso · torna alla tua arena</button>
+                  : <button type="button" disabled={occupato} onClick={() => { void usa('stadio', a.id); setAperta(null) }}>Gioca in questa arena</button>}
+              </div>
+            </div>
+          </div>
+        })()}
       </section>}
 
       {scheda === 'canzone' && <section className="pre-sezione">
