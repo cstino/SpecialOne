@@ -737,7 +737,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const s = document.createElement(stemmi[lato] ? 'img' : 'i'); if (stemmi[lato]) { s.src = stemmi[lato]; s.alt = ''; } else s.textContent = squadre[lato].sigla.slice(0, 1);
       const a = document.createElement('small'); a.textContent = `${opzioni.allenatori?.[lato] ?? squadre[lato].nome} \u00b7 ${(VERSO[f.verso] ?? '').toLowerCase()}`;
       const b = document.createElement('b'); b.textContent = f.nome;
-      d.append(s, a, b); casa.replaceChildren(d);
+      d.append(s, a, b);
+      // una frase nuova prende il posto di quella della stessa squadra; quella dell'altra resta dov'e'
+      for (const v of casa.querySelectorAll(lato === 1 ? '.fumetto.ospite' : '.fumetto:not(.ospite)')) v.remove();
+      casa.append(d);
       cronaca(`${squadre[lato].sigla}: \u00ab${f.nome}\u00bb`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', '', 'nota', lato);
       setTimeout(() => { if (d.isConnected) d.remove(); }, 3400);
     }
