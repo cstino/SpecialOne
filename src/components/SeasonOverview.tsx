@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSeasonData } from '../lib/useSeasonData'
 import { formatCountdown, useOraCorrente } from '../lib/countdown'
 import { LOGO_FASE, SFONDO_FASE, useFaseSquadraStato, type FaseSquadra } from '../lib/faseSquadra'
@@ -51,7 +51,11 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
     stemmaDi(data.nextFixture?.home_team_id), stemmaDi(data.nextFixture?.away_team_id)].filter((x): x is string => !!x)
   const datiPronti = !data.loading && !data.error && elencoLive.pronto
   const immaginiPronte = useImmaginiPronte(inAlto, datiPronti)
-  const pronta = datiPronti && immaginiPronte
+  // una volta comparsa, la pagina non torna piu' in attesa: se cambiano gli indirizzi delle immagini in alto (gli
+  // stemmi caricati hanno indirizzi a tempo) si aggiornano sul posto, senza smontare la scheda della live
+  const [comparsa, setComparsa] = useState(false)
+  useEffect(() => { if (datiPronti && immaginiPronte) setComparsa(true) }, [datiPronti, immaginiPronte])
+  const pronta = datiPronti && (immaginiPronte || comparsa)
   const apriUltimaPartita = () => {
     if (!ultimaPartita) return
     if (ultimaVista) onOpenMatch(ultimaPartita.id)
