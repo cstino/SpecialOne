@@ -14,7 +14,7 @@ import { componi, caricaBasi, quandoArrivaUnImmagine, PAGA } from '../lib/divisa
 // attesa-<pallone>.mp4 mentre aspetta, apre-<pallone>-<premio>.mp4 quando si apre.
 
 type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
-type Oggetto = { id: string; tipo: 'stadio' | 'canzone' | 'frase' | 'fantasia' | 'sponsor'; rarita: Rarita; nome: string; dati: Record<string, unknown>; mio?: boolean; quantita?: number; serie?: number }
+type Oggetto = { id: string; tipo: 'stadio' | 'canzone' | 'frase' | 'fantasia' | 'sponsor' | 'gettone'; rarita: Rarita; nome: string; dati: Record<string, unknown>; mio?: boolean; quantita?: number; serie?: number }
 type Pallone = { id: number; rarita: Rarita; origine: string; creato_il: string }
 type Stato = {
   attivo: boolean; dollarone: number; livello_stadio: number
@@ -30,8 +30,8 @@ const NUMERO: Record<Rarita, number> = { comune: 1, rara: 2, ultimate: 3, specia
 const NOME: Record<Rarita, string> = { comune: 'Comune', rara: 'Raro', ultimate: 'Ultimate', special: 'Special' }
 const NOME_F: Record<Rarita, string> = { comune: 'Comune', rara: 'Rara', ultimate: 'Ultimate', special: 'Special' }
 const COLORE: Record<Rarita, string> = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' }
-const TIPO: Record<Oggetto['tipo'], string> = { stadio: 'Stadio', canzone: 'Canzone del gol', frase: 'Frase', fantasia: 'Fantasia per la divisa', sponsor: 'Sponsor' }
-const TIPI: Oggetto['tipo'][] = ['stadio', 'fantasia', 'sponsor', 'canzone', 'frase']
+const TIPO: Record<Oggetto['tipo'], string> = { stadio: 'Stadio', canzone: 'Canzone del gol', frase: 'Frase', fantasia: 'Fantasia per la divisa', sponsor: 'Sponsor', gettone: 'Gettone' }
+const TIPI: Oggetto['tipo'][] = ['gettone', 'stadio', 'fantasia', 'sponsor', 'canzone', 'frase']
 const ORIGINE: Record<string, string> = { partita: 'vinto in partita', shop: 'comprato', sponsor: 'dallo sponsor', traguardo: 'da un traguardo', regalo: 'regalo', doppioni: 'dai doppioni bruciati' }
 const CIMELIO: Record<Cimelio['tipo'], string> = { gagliardetto: 'Gagliardetto', spilla: 'Spilla', sciarpa: 'Sciarpa', biglietto: 'Biglietto della partita' }
 // Le coppe non escono dai PallOni: le ha solo chi le vince. Oro il titolo, argento la regular season. I Draft Playoff
@@ -179,7 +179,8 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
           {fase === 'premio' && premio && <Scintille quante={[0, 0, 7, 20, 38][NUMERO[premio.fascia]]} forte={premio.fascia === 'special'} />}
           {premio && <div className="loot-card">
             {premio.cimelio ? <div className="loot-card__cimelio"><CimelioDisegno cimelio={premio.cimelio} teams={dati.teams} crestUrls={dati.crestUrlByTeamId} /></div>
-              : immaginePremio(premio) ? <img src={immaginePremio(premio) as string} alt="" className={premio.oggetto?.tipo === 'sponsor' ? 'is-logo' : ''} /> : <div className="moneta">{premio.oggetto ? TIPO[premio.oggetto.tipo].slice(0, 1) : '$'}</div>}
+              : immaginePremio(premio) ? <img src={immaginePremio(premio) as string} alt="" className={premio.oggetto?.tipo === 'sponsor' ? 'is-logo' : ''} /> : premio.oggetto?.tipo === 'gettone' ? <div className="moneta"><GettoneDisegno /></div>
+              : <div className="moneta">{premio.oggetto ? TIPO[premio.oggetto.tipo].slice(0, 1) : '$'}</div>}
             <div className="testo">
               <div className="rar">{premio.tipo === 'oggetto' || premio.tipo === 'doppione' ? NOME_F[premio.fascia] : NOME[premio.fascia]}{premio.doppione ? ' · doppione' : ''}</div>
               <div className="nome">{premio.tipo === 'monete' ? `${fmt(premio.monete ?? 0)} $One`
@@ -288,6 +289,10 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
                 <p>È il campo su cui giochi in casa nella partita live, e quello che vedono gli avversari quando vengono da te.</p>
                 <dl><div><dt>Livello dello Stadio richiesto</dt><dd>{serve}</dd></div><div><dt>Il tuo livello</dt><dd>{stato.livello_stadio}</dd></div></dl>
               </>}
+              {o.tipo === 'gettone' && <>
+                <p>Ridistribuisce da capo tutti i punti delle Risorse fra Vivaio, Training, Reparto medico e Stadio. Si consuma quando confermi.</p>
+                <p>Una voce non scende sotto quello che stai usando: gli slot occupati del Vivaio e il livello che serve all’arena in cui giochi.</p>
+              </>}
               {o.tipo === 'sponsor' && <>
                 <p>Sponsor {str('ruolo') === 'tecnico' ? 'tecnico: il suo logo va sul petto, accanto allo stemma' : 'principale: il suo logo va al centro della maglia'}.</p>
                 <dl>
@@ -312,6 +317,7 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
                   : stato.livello_stadio >= serve
                     ? <button type="button" onClick={() => void equipaggia(o, false)} disabled={occupato}>Usa</button>
                     : <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>)}
+                {o.tipo === 'gettone' && <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>}
                 {(o.tipo === 'sponsor' || o.tipo === 'fantasia') && <button type="button" onClick={() => onNavigate('divise')}>Vai alle Divise</button>}
                 {o.tipo === 'frase' && <button type="button" onClick={() => onNavigate('prepartita')}>Vai allo Stadio</button>}
               </div>
@@ -370,6 +376,16 @@ function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
   </div>
 }
 
+// Il Gettone Risorse: una moneta d'oro con le due frecce dello scambio.
+function GettoneDisegno() {
+  return <svg className="col-gettone" viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="gett-oro" cx="35%" cy="28%" r="80%"><stop offset="0" stopColor="#fff3c2" /><stop offset=".45" stopColor="#f4c95d" /><stop offset="1" stopColor="#a86a08" /></radialGradient></defs>
+    <circle cx="50" cy="50" r="44" fill="url(#gett-oro)" /><circle cx="50" cy="50" r="44" fill="none" stroke="#7a4c00" strokeWidth="2" />
+    <circle cx="50" cy="50" r="33" fill="none" stroke="#7a4c00" strokeOpacity=".55" strokeWidth="2.5" />
+    <path d="M33 43h31l-8-8M67 57H36l8 8" fill="none" stroke="#5c3b00" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+}
+
 const VERSO_FRASE: Record<string, string> = { avversario: 'All’avversario', arbitro: 'All’arbitro', giocatori: 'Ai tuoi giocatori', tutti: 'A tutti' }
 // quanto la frase muove la pazienza dell'arbitro, in parole (le stesse del menu Stadio)
 const umoreFrase = (b: number): [string, number] => (b < 0 ? ['Calma l’arbitro', 0] : b <= 3 ? ['Non dà fastidio', 0] : b <= 9 ? ['Irrita l’arbitro', 1] : b <= 17 ? ['Lo fa arrabbiare', 2] : ['Rischi il cartellino', 3])
@@ -383,6 +399,7 @@ function FiguraOggetto({ o, giro, lato }: { o: Oggetto; giro: number; lato: numb
   useEffect(() => {
     if (fantasia && tela.current) (componi as unknown as (d: object, u: HTMLCanvasElement, s: null, l: boolean) => boolean)({ ...GRIGI, fantasia }, tela.current, null, false)
   }, [fantasia, giro, lato])
+  if (o.tipo === 'gettone') return <GettoneDisegno />
   if (fantasia) return <canvas ref={tela} width={lato * 2} height={lato * 2} className="col-maglia" />
   const img = typeof o.dati?.img === 'string' ? media(o.dati.img) : null
   if (!img) return <span className="col-segno">{o.nome.slice(0, 1)}</span>

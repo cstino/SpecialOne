@@ -70,6 +70,21 @@ const ETICHETTE: Record<string, { testo: string; formato: (v: number) => string 
   biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} $One`) },
 }
 
+// Il Gettone Risorse (LootOne): quanti ne ha l'allenatore e sotto quale livello ogni voce non puo' scendere adesso.
+type Ridistribuzione = {
+  attivo: boolean
+  gettoni?: number
+  minimi?: Record<Ramo, { livello: number; slot_impegnati?: number; arena?: string | null }>
+}
+type Bozza = Record<Ramo, number>
+
+function Gettone({ lato = 18 }: { lato?: number }) {
+  return <svg className="risorse-gettone" viewBox="0 0 24 24" width={lato} height={lato} aria-hidden="true">
+    <circle cx="12" cy="12" r="10" fill="#f4c95d" /><circle cx="12" cy="12" r="7.2" fill="none" stroke="#8a5a00" strokeWidth="1.4" />
+    <path d="M8.2 10.4h6.2l-1.7-1.7M15.8 13.6H9.6l1.7 1.7" fill="none" stroke="#5c3b00" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+}
+
 function livelloDi(risorse: Risorse, ramo: Ramo) {
   return ramo === 'vivaio' ? risorse.livello_vivaio
     : ramo === 'training' ? risorse.livello_training
@@ -86,6 +101,10 @@ export function Risorse({ membership, onNavigate }: Props) {
   const [caricamento, setCaricamento] = useState(true)
   const [errore, setErrore] = useState<string | null>(null)
   const [ramoInCorso, setRamoInCorso] = useState<Ramo | null>(null)
+  const [ridi, setRidi] = useState<Ridistribuzione | null>(null)
+  // la ridistribuzione in corso: i livelli nuovi che l'allenatore sta componendo (null = pagina normale)
+  const [bozza, setBozza] = useState<Bozza | null>(null)
+  const [invio, setInvio] = useState(false)
   // Prossima giornata di sblocco: stessa scansione a quarti di
   // assegna_punti_abilita (docs in 20260901000000), calcolata qui sulle
   // giornate vere della stagione (season.giornate_totali, non
@@ -94,13 +113,16 @@ export function Risorse({ membership, onNavigate }: Props) {
   const [prossimoSblocco, setProssimoSblocco] = useState<number | null>(null)
 
   const carica = useCallback(async () => {
-    const [statoResult, tabellaResult, seasonResult] = await Promise.all([
+    const [statoResult, tabellaResult, seasonResult, ridiResult] = await Promise.all([
       supabase.from('team_risorse')
         .select('team_id, punti_ricevuti, livello_vivaio, livello_training, livello_medico, livello_stadio')
         .eq('team_id', membership.id).maybeSingle(),
       supabase.rpc('tabella_risorse', { p_league_id: league.id }),
       supabase.from('seasons').select('id, giornate_totali').eq('league_id', league.id).eq('numero', league.stagione_corrente).maybeSingle(),
+      supabase.rpc('ridistribuzione_stato', { p_team_id: membership.id }),
     ])
+    // il gettone c'e' solo dove LootOne e' aperto: se la risposta manca la pagina resta quella di sempre
+    setRidi(ridiResult.error ? null : (ridiResult.data as Ridistribuzione))
     if (statoResult.error) { setErrore(statoResult.error.message); setCaricamento(false); return }
     if (tabellaResult.error) { setErrore(tabellaResult.error.message); setCaricamento(false); return }
     // Una squadra creata prima di questa funzionalita' puo' non avere ancora
@@ -138,6 +160,18 @@ export function Risorse({ membership, onNavigate }: Props) {
     setRisorse(data as Risorse)
   }
 
+  async function ridistribuisci() {
+    if (!bozza) return
+    setInvio(true); setErrore(null)
+    const { data, error } = await supabase.rpc('ridistribuisci_risorse', {
+      p_team_id: membership.id, p_vivaio: bozza.vivaio, p_training: bozza.training, p_medico: bozza.medico, p_stadio: bozza.stadio,
+    })
+    setInvio(false)
+    if (error) { setErrore(error.message); return }
+    setRisorse(data as Risorse); setBozza(null)
+    setRidi((r) => (r ? { ...r, gettoni: Math.max(0, (r.gettoni ?? 1) - 1) } : r))
+  }
+
   if (caricamento || !risorse || !tabella) {
     return <main className="app-shell season-shell">
       <GameNav league={league} active="risorse" onNavigate={onNavigate} />
@@ -148,6 +182,20 @@ export function Risorse({ membership, onNavigate }: Props) {
   const spesi = risorse.livello_vivaio + risorse.livello_training + risorse.livello_medico + (risorse.livello_stadio ?? 0)
   const disponibili = risorse.punti_ricevuti - spesi
   const esauriti = risorse.punti_ricevuti >= tabella.punti_massimi
+  const gettoni = ridi?.attivo ? ridi.gettoni ?? 0 : 0
+  const minimoDi = (ramo: Ramo) => ridi?.minimi?.[ramo]?.livello ?? 0
+  const liberi = bozza ? risorse.punti_ricevuti - rami.reduce((n, r) => n + bozza[r.id], 0) : 0
+  const cambiata = bozza ? rami.some((r) => bozza[r.id] !== livelloDi(risorse, r.id)) : false
+  const apriBozza = () => { setErrore(null); setBozza({ vivaio: risorse.livello_vivaio, training: risorse.livello_training, medico: risorse.livello_medico, stadio: risorse.livello_stadio ?? 0 }) }
+  const sposta = (ramo: Ramo, d: number) => setBozza((b) => (b ? { ...b, [ramo]: b[ramo] + d } : b))
+  // perche' una voce non scende oltre: lo dice il database, qui lo si racconta
+  const motivo = (ramo: Ramo) => {
+    const m = ridi?.minimi?.[ramo]
+    if (!m || m.livello <= 0) return null
+    if (ramo === 'vivaio') return `Non sotto il livello ${m.livello}: hai ${m.slot_impegnati} slot occupati. Prima promuovi o cedi un giovane.`
+    if (ramo === 'stadio') return `Non sotto il livello ${m.livello}: serve all’arena «${m.arena}» che stai usando. Prima cambia arena.`
+    return null
+  }
 
   return <main className="app-shell season-shell">
     <GameNav league={league} active="risorse" onNavigate={onNavigate} />
@@ -164,7 +212,7 @@ export function Risorse({ membership, onNavigate }: Props) {
           {tabella.livello_massimo} livelli ciascuno, {tabella.livello_massimo * rami.length} in
           totale: non potrai mai riempirli tutti, quindi la scelta conta.
         </p>
-        <p>I punti investiti non si possono riassegnare: una volta messi su un ramo restano lì.</p>
+        <p>I punti investiti restano dove li metti: per ridistribuirli serve un Gettone Risorse, che si trova nei PallOni Special.</p>
       </PopupSpiegazione>
       <section className="season-title-row">
         <div>
@@ -179,14 +227,40 @@ export function Risorse({ membership, onNavigate }: Props) {
         </div>
       </section>
 
+      {ridi?.attivo && !bozza && <section className="risorse-ridi">
+        <Gettone lato={34} />
+        <div>
+          <b>Gettone Risorse{gettoni > 1 ? ` × ${gettoni}` : ''}</b>
+          <span>{gettoni > 0 ? 'Ridistribuisci da capo tutti i punti fra le voci. Si consuma quando confermi.' : 'Non ne hai. Si trova nei PallOni Special.'}</span>
+        </div>
+        {gettoni > 0 && <button type="button" className="button button--primary" disabled={spesi <= 0} onClick={apriBozza}>Ridistribuisci</button>}
+      </section>}
+
+      {bozza && <section className="risorse-ridi is-aperta">
+        <div className="risorse-ridi__liberi"><strong>{liberi}</strong><span>{liberi === 1 ? 'punto libero' : 'punti liberi'}</span></div>
+        <div>
+          <b>Stai ridistribuendo i punti</b>
+          <span>Togli e metti con − e +. Finché non confermi non cambia niente e il gettone resta tuo.</span>
+        </div>
+        <div className="risorse-ridi__tasti">
+          <button type="button" className="button" disabled={invio} onClick={() => { setBozza(null); setErrore(null) }}>Annulla</button>
+          <button type="button" className="button button--primary" disabled={invio || !cambiata || liberi < 0} onClick={() => void ridistribuisci()}>
+            <Gettone />{invio ? 'Confermo…' : 'Usa il gettone'}
+          </button>
+        </div>
+      </section>}
+
       {errore && <p className="notice notice--error">{errore}</p>}
 
       <div className="risorse-rami">
         {rami.map((ramo) => {
-          const livello = livelloDi(risorse, ramo.id)
+          const attuale = livelloDi(risorse, ramo.id)
+          const livello = bozza ? bozza[ramo.id] : attuale
           const scala = tabella.rami[ramo.id]
-          const ora = scala[livello]
-          const dopo = livello < tabella.livello_massimo ? scala[livello + 1] : null
+          // in ridistribuzione si confronta com'e' adesso con come diventerebbe
+          const ora = scala[bozza ? attuale : livello]
+          const dopo = bozza ? (livello !== attuale ? scala[livello] : null) : livello < tabella.livello_massimo ? scala[livello + 1] : null
+          const minimo = minimoDi(ramo.id)
           const alMassimo = livello >= tabella.livello_massimo
           const chiavi = Object.keys(ora).filter((chiave) => chiave !== 'livello')
           // Lo stadio cambia foto con la grandezza e porta il nome scelto nella pagina Club.
@@ -222,14 +296,22 @@ export function Risorse({ membership, onNavigate }: Props) {
                         <dt>{etichetta.testo}</dt>
                         <dd>
                           <strong>{valoreOra}</strong>
-                          {migliora && <em>→ {valoreDopo}</em>}
+                          {migliora && <em className={bozza && livello < attuale ? 'is-meno' : undefined}>→ {valoreDopo}</em>}
                         </dd>
                       </div>
                     )
                   })}
                 </dl>
 
-                <button
+                {bozza && <>
+                  <div className="risorse-passo">
+                    <button type="button" aria-label={`Togli un punto a ${titolo}`} disabled={invio || livello <= minimo} onClick={() => sposta(ramo.id, -1)}>−</button>
+                    <span><b>{livello}</b>{livello !== attuale && <i>{livello > attuale ? `+${livello - attuale}` : `−${attuale - livello}`}</i>}</span>
+                    <button type="button" aria-label={`Metti un punto su ${titolo}`} disabled={invio || alMassimo || liberi <= 0} onClick={() => sposta(ramo.id, 1)}>+</button>
+                  </div>
+                  {livello <= minimo && motivo(ramo.id) && <p className="risorse-blocco">{motivo(ramo.id)}</p>}
+                </>}
+                {!bozza && <button
                   className="button button--primary"
                   type="button"
                   disabled={alMassimo || disponibili <= 0 || ramoInCorso !== null}
@@ -239,7 +321,7 @@ export function Risorse({ membership, onNavigate }: Props) {
                     : alMassimo ? 'Al massimo'
                     : disponibili <= 0 ? 'Nessun punto'
                     : `Investi 1 punto → livello ${livello + 1}`}
-                </button>
+                </button>}
               </div>
             </article>
           )
