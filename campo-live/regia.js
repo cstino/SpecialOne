@@ -18,6 +18,9 @@ export const REGIA = {
   VEL_MEZZA: 4,          // i tiri fuori o murati
   SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
                          // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
+  SEC_INFORTUNIO: 4.5,   // secondi veri a gioco fermo per un infortunio quando il cambio lo fa il secondo
+  SEC_SCELTA: 6,         // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia)
+  SEC_DOPO_SCELTA: 3,    // ... e quelli che seguono, in cui si vede chi entra e i telefoni ricevono il seguito
   SEC_ESPULSIONE: 4.5,   // secondi veri a gioco fermo quando l'arbitro caccia un allenatore (campo-live/flusso.js)
   PESO_MORTO: 0.2,       // un secondo a palla ferma dura un quinto di uno giocato
   PRIMA: 13,             // di quanti secondi di partita al massimo si torna indietro prima del tiro
@@ -31,7 +34,7 @@ export const REGIA = {
   PIAZZATI: true,        // spento: i calci piazzati scorrono come il resto (serve alle prove)
 };
 
-const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5 };
+const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6 };
 const NOME_PIAZZATO = { angolo: 'CALCIO D\u2019ANGOLO', punizione_cross: 'PUNIZIONE', tiro: 'PUNIZIONE', rigore: 'RIGORE' };
 const TOCCHI = new Set(['passaggio', 'filtrante', 'lancio', 'conduzione', 'dribbling', 'cross', 'angolo', 'punizione', 'punizione_cross', 'rimessa', 'rinvio']);
 
@@ -51,6 +54,15 @@ export function creaRegia(reg, iTempo, opt = {}) {
     if (q.t <= da || prec.t >= a || q.morto < 2) continue;
     const gol = q.gol[0] + q.gol[1] > prec.gol[0] + prec.gol[1];
     finestre.push({ tipo: gol ? 'festa' : 'morto', t0: Math.max(da, q.t - q.morto), t1: Math.min(a, q.t) });
+  }
+
+  // Gli infortuni: tutta la sosta del motore diventa una pausa a schermo. Se la squadra la guida l'allenatore
+  // (scelta) dura di piu': ha SEC_SCELTA secondi per scegliere chi entra, poi si vede il cambio.
+  for (const e of evs) {
+    if (e.tipo !== 'infortunio') continue;
+    const q = reg.quadri.find((x) => x.t > e.t + 0.05);
+    if (!q || q.t <= da) continue;
+    finestre.push({ tipo: 'infortunio', t0: Math.max(da, e.t), t1: Math.min(a, q.t), extra: { lato: e.l, g: e.g, ...(e.cons ? { cons: e.cons } : {}), ...(e.scelta ? { scelta: 1 } : {}) } });
   }
 
   // calci piazzati: prima le squadre si dispongono (campo-live/piazzati.js), poi la battuta si guarda. Senza queste
@@ -92,10 +104,10 @@ export function creaRegia(reg, iTempo, opt = {}) {
   for (let i = 0; i + 1 < tagli.length; i++) {
     const t0 = tagli[i], t1 = tagli[i + 1], m = (t0 + t1) / 2;
     if (t1 - t0 < 1e-6) continue;
-    let tipo = 'flusso', nome;
-    for (const f of finestre) if (f.t0 <= m && m < f.t1 && PRIO[f.tipo] > PRIO[tipo]) { tipo = f.tipo; nome = f.nome; }
+    let tipo = 'flusso', nome, extra;
+    for (const f of finestre) if (f.t0 <= m && m < f.t1 && PRIO[f.tipo] > PRIO[tipo]) { tipo = f.tipo; nome = f.nome; extra = f.extra; }
     const u = segmenti[segmenti.length - 1];
-    if (u && u.tipo === tipo && u.nome === nome) u.t1 = t1; else segmenti.push({ tipo, t0, t1, ...(nome ? { nome } : {}) });
+    if (u && u.tipo === tipo && u.nome === nome && u.g === extra?.g) u.t1 = t1; else segmenti.push({ tipo, t0, t1, ...(nome ? { nome } : {}), ...(extra ?? {}) });
   }
 
   // quanto dura davvero ogni pezzo
@@ -107,6 +119,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     if (s.tipo === 'azione') s.sec = d / C.VEL_AZIONE;
     else if (s.tipo === 'mezza') s.sec = d / C.VEL_MEZZA;
     else if (s.tipo === 'festa') { s.sec = Math.min(C.SEC_FESTA, d); feste += s.sec; continue; }
+    else if (s.tipo === 'infortunio') { s.sec = s.scelta ? C.SEC_SCELTA + C.SEC_DOPO_SCELTA : C.SEC_INFORTUNIO; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
     else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);
     else if (s.tipo === 'piazzato') s.sec = d / C.VEL_PIAZZATO;
@@ -120,7 +133,8 @@ export function creaRegia(reg, iTempo, opt = {}) {
   let r = daR;
   for (const s of segmenti) {
     s.r0 = r;
-    r += s.peso != null ? s.peso * lambda : s.sec * (s.tipo === 'festa' ? strettaFeste : stretta);
+    r += s.peso != null ? s.peso * lambda : s.sec * (s.tipo === 'festa' ? strettaFeste : s.intera ? 1 : stretta);
+    if (s.tipo === 'infortunio' && s.scelta) s.scade = s.r0 + C.SEC_SCELTA;   // fino a quando l'allenatore puo' scegliere
     s.r1 = r;
   }
 

@@ -17,7 +17,7 @@
 
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
-import { CFG, PIANI, DIFESE, infortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
+import { CFG, PIANI, DIFESE, infortunio, sostituzioniInfortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa, iniziaRigori, tiroDiRigori } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
@@ -438,7 +438,9 @@ function passo(p) {
     const u = p.poss === 0 ? p.palla[0] : CAMPO.L - p.palla[0];
     if (p.fermo || u < 70 || p.s >= limite + 40) return fineTempo(p);
   }
-  if (p.infAttesa) infortunio(p);
+  // l'infortunio e' un'azione a se': gioco fermo e basta. Il cambio entra all'inizio dell'azione dopo.
+  sostituzioniInfortunio(p);
+  if (p.infAttesa) { infortunio(p); return; }
   applicaTattiche(p);
   if (p.fermo) return ripresa(p);
   return azione(p);

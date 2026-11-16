@@ -277,29 +277,51 @@ export function rischioInfortunio(g) {
   return CFG.INF_BASE * (0.4 + CFG.INF_FATICA * g.fatica) * (g.rep === 'GK' ? 0.5 : 1) * eta * (1 + (100 - (g.cond ?? 100)) / 50);
 }
 
-// Un giocatore si e' fatto male: gioco fermo, entra il migliore in panchina del suo reparto. Senza cambi o senza
-// riserve la squadra resta con un uomo in meno. Non conta come finestra. Ritorna chi e' entrato (o null).
+// Chi puo' sostituire un infortunato, dal piu' adatto: stesso reparto e posizione prima, poi il valore. Il portiere
+// si cambia solo con un portiere; se in panchina non ce n'e', va in porta un giocatore di movimento (il migliore).
+export function sostitutiPer(sq, g) {
+  const lista = [];
+  for (const r of sq.panchina) {
+    if ((g.rep === 'GK') !== (r.repNaturale === 'GK')) continue;
+    lista.push([r.ovr + (r.repNaturale === g.rep ? 6 : 0) + (r.posizioni?.includes(g.slot) ? 3 : 0), r]);
+  }
+  if (!lista.length && g.rep === 'GK') for (const r of sq.panchina) lista.push([r.ovr, r]);
+  return lista.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
+}
+
+// Un giocatore si e' fatto male: gioco fermo. Il cambio NON si fa qui ma all'inizio dell'azione dopo
+// (sostituzioniInfortunio): nel mezzo c'e' la sosta, e se la squadra la guida l'allenatore e' li' che sceglie chi
+// entra (ordine «sostituto»). L'evento porta i consigliati (cons) e dice se c'e' una scelta da fare (scelta).
+// Senza cambi o senza riserve la squadra resta con un uomo in meno. Non conta come finestra.
 export function infortunio(p) {
   const { lato, id, contatto } = p.infAttesa; p.infAttesa = null;
   const sq = p.sq[lato], g = sq.inCampo.find((x) => x.id === id);
   if (!g) return null;
   g.infortunato = true;
-  ev(p, 'infortunio', lato, g, contatto ? { contatto: 1 } : {});
+  const cons = sq.cambi < MAX_CAMBI + (sq.cambiExtra ?? 0) ? sostitutiPer(sq, g).slice(0, 3).map((r) => r.id) : [];
+  ev(p, 'infortunio', lato, g, { ...(contatto ? { contatto: 1 } : {}), ...(cons.length ? { cons, ...(sq.pilota ? {} : { scelta: 1 }) } : {}) });
   tempo(p, CFG.INF_SOSTA, true);
-  let entra = null, vBest = -1e9;
-  for (const r of sq.panchina) {
-    if ((g.rep === 'GK') !== (r.repNaturale === 'GK')) continue;
-    const v = r.ovr + (r.repNaturale === g.rep ? 6 : 0) + (r.posizioni?.includes(g.slot) ? 3 : 0);
-    if (v > vBest) { vBest = v; entra = r; }
+  sq.infSost = g.id;
+  return g;
+}
+
+// All'inizio dell'azione dopo l'infortunio: entra chi ha scelto l'allenatore (se guida lui e la scelta e' valida),
+// altrimenti il primo dei consigliati. Gli ordini «sostituto» valgono solo per l'infortunio in corso.
+export function sostituzioniInfortunio(p) {
+  for (let lato = 0; lato < 2; lato++) {
+    const sq = p.sq[lato], scelta = sq.ordini.filter((o) => o.tipo === 'sostituto').pop();
+    if (scelta) sq.ordini = sq.ordini.filter((o) => o.tipo !== 'sostituto');
+    if (sq.infSost == null) continue;
+    const g = sq.inCampo.find((x) => x.id === sq.infSost); sq.infSost = null;
+    if (!g) continue;
+    const lista = sostitutiPer(sq, g);
+    const entra = (scelta && !sq.pilota ? lista.find((r) => r.id === scelta.entra) : null) ?? lista[0] ?? null;
+    if (entra && cambio(p, lato, g.id, entra.id)) continue;
+    const i = sq.inCampo.indexOf(g);
+    g.uscito = p.t;
+    sq.inCampo.splice(i, 1); sq.usciti.push(g);
+    if (p.poss === lato && p.port >= i && p.port > 0) p.port--;
   }
-  // portiere infortunato e nessun portiere in panchina: va in porta un giocatore di movimento (la porta non resta vuota)
-  if (!entra && g.rep === 'GK') for (const r of sq.panchina) if (!entra || r.ovr > entra.ovr) entra = r;
-  if (entra && cambio(p, lato, g.id, entra.id)) return entra;
-  const i = sq.inCampo.indexOf(g);
-  g.uscito = p.t;
-  sq.inCampo.splice(i, 1); sq.usciti.push(g);
-  if (p.poss === lato && p.port >= i && p.port > 0) p.port--;
-  return null;
 }
 
 // ------------------------------------------------------------

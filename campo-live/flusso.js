@@ -112,25 +112,36 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
     for (const o of coda.filter((x) => x.tm === tm)) {
       let r = Math.min(sec, o.k * FLUSSO.PEZZO);
       // un ordine che cade dentro una sosta per espulsione vale dalla fine della sosta: quella gia' annunciata non si accorcia
-      for (const s of regia.segmenti) if (s.tipo === 'espulsione' && s.r0 <= r && r < s.r1) r = s.r1;
+      // (lo stesso per la sosta di un infortunio). L'ordine «sostituto» e' fatto apposta per cadere dentro la sosta
+      // dell'infortunio: per il motore vale da meta' del gioco fermo, cioe' prima dell'azione in cui entra il cambio,
+      // mentre la regia si ripianifica dalla fine della sosta. I pezzi da li' in poi nessun telefono li ha ancora:
+      // il server li trattiene finche' la scelta non e' chiusa (nonPrima, vedi taglia).
+      let tFisso = null, tDopo = null;
+      for (const s of regia.segmenti) if ((s.tipo === 'espulsione' || s.tipo === 'infortunio') && s.r0 <= r && r < s.r1) {
+        if (s.tipo === 'infortunio' && o.ordine.tipo === 'sostituto' && s.lato === o.lato) { tFisso = (s.t0 + s.t1) / 2; tDopo = s.t1; }
+        r = s.r1;
+      }
       // Un ordine dato all'intervallo (o negli ultimi secondi del primo tempo) vale DALL'INTERVALLO: i cambi entrano
       // li', senza aspettare la prima palla ferma della ripresa. Si usa l'istante vero in cui il motore arriva
       // all'intervallo (fineVero): quello scritto nel registro e' arrotondato al decimo, e un attimo prima o dopo l'ordine
       // cadrebbe nell'ultima azione del primo tempo o nella prima del secondo.
-      const t = o.k <= 0 ? (tm >= 1 ? reg.fineVero?.[tm - 1] ?? reg.tempi[tm].da : reg.tempi[tm].da) : tempoMotore(regia, r);
+      const t = tFisso ?? (o.k <= 0 ? (tm >= 1 ? reg.fineVero?.[tm - 1] ?? reg.tempi[tm].da : reg.tempi[tm].da) : tempoMotore(regia, r));
       fatti.push({ t, lato: o.lato, ordine: o.ordine, tm, k: o.k });
       rigioca(tm);
       // la regia gia' andata in onda resta; si ripianifica dal punto dell'ordine
       const prima = [];
       for (const s of regia.segmenti) {
         if (s.r1 <= r) prima.push(s);
-        else if (s.r0 < r) prima.push({ ...s, t1: t, r1: r });
+        else if (s.r0 < r) prima.push({ ...s, t1: tDopo ?? t, r1: r });
       }
       // L'allenatore cacciato dall'arbitro (ordine di sistema con espulso: true): il gioco si ferma qualche secondo
       // per tutti, la pagina mostra il cartellino (segmento 'espulsione', con il lato), poi si riparte da dove si era.
       const sosta = o.ordine.espulso ? Math.min(REGIA.SEC_ESPULSIONE, sec - r - 2) : 0;
       if (sosta >= 1) { prima.push({ tipo: 'espulsione', lato: o.lato, t0: t, t1: t, r0: r, r1: r + sosta }); r += sosta; }
-      const dopo = creaRegia(reg, tm, { SEC_TEMPO: sec, daT: t, daR: r });
+      // un ordine che vale dalla fine del tempo (una sosta che arriva fino al fischio) non ha niente da ripianificare
+      // qui: si vedra' nel tempo dopo
+      if (sec - r < 0.05) continue;
+      const dopo = creaRegia(reg, tm, { SEC_TEMPO: sec, daT: tDopo ?? t, daR: r });
       regia = { ...dopo, da: reg.tempi[tm].da, segmenti: [...prima, ...dopo.segmenti], i: 0 };
     }
     regie.push(regia);
@@ -174,7 +185,7 @@ export function taglia({ reg, regie }, da = null) {
   const pezzi = [];
   const noti = new Map();   // le formazioni in campo gia' mandate in un pezzo precedente: non si ripetono
   for (let tm = 0; tm < regie.length; tm++) {
-    const regia = regie[tm], tempo = reg.tempi[tm];
+    const regia = regie[tm], tempo = reg.tempi[tm], inizioTempo = orarioDi(regie)[tm].da;
     // la durata vera del tempo: fissa per i regolamentari e i supplementari, quella della regia per i rigori
     const durata = regia.rigori ? regia.durata : secondiDelTempo(tm), n = pezziPerTempo(tm, durata);
     const daT = tm === 0 ? -Infinity : reg.tempi[tm - 1].a, aT = tm === regie.length - 1 ? Infinity : tempo.a;
@@ -202,12 +213,17 @@ export function taglia({ reg, regie }, da = null) {
       // e non cambia se un ordine riscrive il seguito
       const seg = regia.segmenti.filter((s) => s.r0 < r1 && s.r1 > r0).map((s) => {
         const a = Math.max(s.r0, r0), b = Math.min(s.r1, r1), su = (r) => s.t0 + (s.t1 - s.t0) * ((r - s.r0) / Math.max(1e-9, s.r1 - s.r0));
-        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}), ...(s.lato != null ? { lato: s.lato } : {}) };
+        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}), ...(s.lato != null ? { lato: s.lato } : {}), ...(s.g != null ? { g: s.g } : {}), ...(s.cons ? { cons: s.cons } : {}), ...(s.scelta ? { scelta: 1, scade: s.scade } : {}) };
       });
+      // Il cancello: dopo un infortunio con la scelta dell'allenatore, i pezzi in cui entra il cambio non si
+      // consegnano prima che la scelta sia chiusa (secondi veri dal calcio d'inizio; lo applica partita_live_guarda)
+      let nonPrima = null;
+      for (const s of regia.segmenti) if (s.tipo === 'infortunio' && s.scelta && k >= Math.floor(s.r1 / FLUSSO.PEZZO) && r0 < s.r1 + FLUSSO.ORIZZONTE + FLUSSO.PEZZO) nonPrima = Math.max(nonPrima ?? 0, inizioTempo + s.scade + 0.3);
+
       // dai supplementari in poi il pezzo dice anche quanto dura il suo tempo e se e' la serie dei rigori: il telefono
       // non puo' saperlo prima (dipende da com'e' finita)
       const extra = tm >= 2 ? { dur: durata, ...(regia.rigori ? { rigori: 1 } : {}) } : {};
-      pezzi.push(copia({ tm, k, r0, r1, a: k === n - 1 ? tempo.a : null, ...extra, seg, ist, quadri, eventi: c.eventi, palla: c.palla, gesti: c.gesti, effetti: c.effetti }));
+      pezzi.push(copia({ tm, k, r0, r1, a: k === n - 1 ? tempo.a : null, ...extra, ...(nonPrima != null ? { nonPrima } : {}), seg, ist, quadri, eventi: c.eventi, palla: c.palla, gesti: c.gesti, effetti: c.effetti }));
     }
   }
   return pezzi;
