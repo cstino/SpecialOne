@@ -16,7 +16,9 @@ export const REGIA = {
   SEC_RIGORE: 5.4,       // secondi veri per ogni rigore della serie: il tempo della sua scena
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera
   VEL_MEZZA: 4,          // i tiri fuori o murati
-  SEC_FESTA: 3.2,        // secondi veri dopo un gol, prima che si riparta
+  SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
+                         // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
+  SEC_ESPULSIONE: 4.5,   // secondi veri a gioco fermo quando l'arbitro caccia un allenatore (campo-live/flusso.js)
   PESO_MORTO: 0.2,       // un secondo a palla ferma dura un quinto di uno giocato
   PRIMA: 13,             // di quanti secondi di partita al massimo si torna indietro prima del tiro
   EVENTI_PRIMA: 5,       // ... e di quanti tocchi
@@ -97,25 +99,28 @@ export function creaRegia(reg, iTempo, opt = {}) {
   }
 
   // quanto dura davvero ogni pezzo
-  let fisso = 0, mobile = 0;
+  // Le feste dei gol durano sempre quanto devono (la canzone non si taglia): se il tempo stringe si accorcia il
+  // resto. Solo se i gol sono cosi' tanti che le feste da sole non ci stanno si accorciano anche loro.
+  let fisso = 0, mobile = 0, feste = 0;
   for (const s of segmenti) {
     const d = s.t1 - s.t0;
     if (s.tipo === 'azione') s.sec = d / C.VEL_AZIONE;
     else if (s.tipo === 'mezza') s.sec = d / C.VEL_MEZZA;
-    else if (s.tipo === 'festa') s.sec = Math.min(C.SEC_FESTA, d);
+    else if (s.tipo === 'festa') { s.sec = Math.min(C.SEC_FESTA, d); feste += s.sec; continue; }
     else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
     else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);
     else if (s.tipo === 'piazzato') s.sec = d / C.VEL_PIAZZATO;
     else { s.peso = d * (s.tipo === 'morto' ? C.PESO_MORTO : 1); mobile += s.peso; continue; }
     fisso += s.sec;
   }
-  const tetto = budget * C.QUOTA_MAX;
+  const strettaFeste = feste > budget * C.QUOTA_MAX ? (budget * C.QUOTA_MAX) / feste : 1;
+  const tetto = Math.max(budget * 0.25, budget * C.QUOTA_MAX - feste * strettaFeste);
   const stretta = fisso > tetto ? tetto / fisso : 1;
-  const lambda = mobile > 0 ? (budget - fisso * stretta) / mobile : 0;
+  const lambda = mobile > 0 ? Math.max(0, budget - feste * strettaFeste - fisso * stretta) / mobile : 0;
   let r = daR;
   for (const s of segmenti) {
     s.r0 = r;
-    r += s.peso != null ? s.peso * lambda : s.sec * stretta;
+    r += s.peso != null ? s.peso * lambda : s.sec * (s.tipo === 'festa' ? strettaFeste : stretta);
     s.r1 = r;
   }
 

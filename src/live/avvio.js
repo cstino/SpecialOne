@@ -44,11 +44,15 @@ async function avvia() {
 
   const { data: fx, error: e1 } = await supabase.from('fixtures').select('id, home_team_id, away_team_id, league_id, season_id, giornata, campo_neutro, bracket_tie_id').eq('id', fixtureId).maybeSingle();
   if (e1 || !fx) return messaggio('Partita non trovata', e1?.message ?? '');
-  const { data: squadreDb, error: e2 } = await supabase.from('teams').select('id, nome, sigla, stemma_url, nome_stadio').in('id', [fx.home_team_id, fx.away_team_id]);
+  const { data: squadreDb, error: e2 } = await supabase.from('teams').select('id, nome, sigla, stemma_url, nome_stadio, user_id, controllata_da_pc').in('id', [fx.home_team_id, fx.away_team_id]);
   if (e2 || !squadreDb || squadreDb.length < 2) return messaggio('Partita non trovata', e2?.message ?? '');
   const due = [fx.home_team_id, fx.away_team_id].map((id) => squadreDb.find((t) => t.id === id));
   const squadre = due.map((t) => ({ nome: t.nome, sigla: siglaDi(t) }));
   const stemmi = due.map((t) => stemmaDi(t.stemma_url));
+  // i nomi dei due allenatori (null per le squadre guidate dal computer): servono al fumetto delle frasi e alla scena dell'espulsione
+  const utenti = due.filter((t) => t.user_id && !t.controllata_da_pc).map((t) => t.user_id);
+  const { data: profili } = utenti.length ? await supabase.from('profiles').select('user_id, nome_allenatore').in('user_id', utenti) : { data: [] };
+  const allenatori = due.map((t) => (t.user_id && !t.controllata_da_pc ? (profili ?? []).find((p) => p.user_id === t.user_id)?.nome_allenatore ?? null : null));
 
   // I dati dell'intro (campo-live/intro.js): giornata, stadio di casa e classifica. Le formazioni le manda il server
   // 45 secondi prima del via. Se la classifica non si legge l'intro va avanti lo stesso, senza quella scena.
@@ -167,7 +171,7 @@ async function avvia() {
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', ...(inno ? { golCasa: inno } : {}) };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];
-  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
+  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { allenatori, ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
 }
 
 avvia().catch((e) => messaggio('La diretta non parte', String(e?.message ?? e)));

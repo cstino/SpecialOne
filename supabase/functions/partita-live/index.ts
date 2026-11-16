@@ -121,7 +121,7 @@ async function frase(db: any, userId: string, fixtureId: number, indice: unknown
   }
   const { error } = await db.rpc('partita_live_scrivi_arbitro', { p_fixture_id: fixtureId, p_lato: lato, p_arbitro: { ...stato, carattere }, p_frase: detta })
   if (error) throw error
-  if (stato.espulso && !eraEspulso && ora.dove !== 'fine') await daiOrdine(db, userId, fixtureId, { tipo: 'pilota', attivo: true }, true)
+  if (stato.espulso && !eraEspulso && ora.dove !== 'fine') await daiOrdine(db, userId, fixtureId, { tipo: 'pilota', attivo: true, espulso: true }, true)
   if (indice != null && fuori) return json(409, { errore: 'Sei stato espulso: non puoi più parlare.', arbitro: { ...stato, carattere }, ora: new Date(ms).toISOString() })
   return json(200, { ok: true, arbitro: { ...stato, carattere }, frase: detta, giallo, espulso: stato.espulso, ora: new Date(ms).toISOString(), regole: ARBITRO })
 }
@@ -151,7 +151,7 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
-  else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo }
+  else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
   if (!ordine) return json(400, { errore: 'Ordine non valido.' })
 
   for (let giro = 0; giro < 3; giro++) {

@@ -110,7 +110,9 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
     const sec = secondiDelTempo(tm);
     let regia = creaRegia(reg, tm, { SEC_TEMPO: sec });
     for (const o of coda.filter((x) => x.tm === tm)) {
-      const r = Math.min(sec, o.k * FLUSSO.PEZZO);
+      let r = Math.min(sec, o.k * FLUSSO.PEZZO);
+      // un ordine che cade dentro una sosta per espulsione vale dalla fine della sosta: quella gia' annunciata non si accorcia
+      for (const s of regia.segmenti) if (s.tipo === 'espulsione' && s.r0 <= r && r < s.r1) r = s.r1;
       // Un ordine dato all'intervallo (o negli ultimi secondi del primo tempo) vale DALL'INTERVALLO: i cambi entrano
       // li', senza aspettare la prima palla ferma della ripresa. Si usa l'istante vero in cui il motore arriva
       // all'intervallo (fineVero): quello scritto nel registro e' arrotondato al decimo, e un attimo prima o dopo l'ordine
@@ -124,6 +126,10 @@ export function giocaConOrdini(squadre, seme, ordini = [], opt = {}) {
         if (s.r1 <= r) prima.push(s);
         else if (s.r0 < r) prima.push({ ...s, t1: t, r1: r });
       }
+      // L'allenatore cacciato dall'arbitro (ordine di sistema con espulso: true): il gioco si ferma qualche secondo
+      // per tutti, la pagina mostra il cartellino (segmento 'espulsione', con il lato), poi si riparte da dove si era.
+      const sosta = o.ordine.espulso ? Math.min(REGIA.SEC_ESPULSIONE, sec - r - 2) : 0;
+      if (sosta >= 1) { prima.push({ tipo: 'espulsione', lato: o.lato, t0: t, t1: t, r0: r, r1: r + sosta }); r += sosta; }
       const dopo = creaRegia(reg, tm, { SEC_TEMPO: sec, daT: t, daR: r });
       regia = { ...dopo, da: reg.tempi[tm].da, segmenti: [...prima, ...dopo.segmenti], i: 0 };
     }
@@ -196,7 +202,7 @@ export function taglia({ reg, regie }, da = null) {
       // e non cambia se un ordine riscrive il seguito
       const seg = regia.segmenti.filter((s) => s.r0 < r1 && s.r1 > r0).map((s) => {
         const a = Math.max(s.r0, r0), b = Math.min(s.r1, r1), su = (r) => s.t0 + (s.t1 - s.t0) * ((r - s.r0) / Math.max(1e-9, s.r1 - s.r0));
-        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}) };
+        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}), ...(s.lato != null ? { lato: s.lato } : {}) };
       });
       // dai supplementari in poi il pezzo dice anche quanto dura il suo tempo e se e' la serie dei rigori: il telefono
       // non puo' saperlo prima (dipende da com'e' finita)

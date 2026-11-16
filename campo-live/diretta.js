@@ -8,7 +8,7 @@
 
 import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
 import { creaRegistro, registraAzione } from './registro.js';
-import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita } from './regia.js';
+import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita, REGIA } from './regia.js';
 import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './divise.js';
@@ -129,7 +129,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     campo.azzera();
     iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; storia.length = 0; iF = 0; iE = 0;
     iniziaTempo();
-    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); el('#avviso').classList.remove('su');
+    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); nelDoc('#cacciato')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
     cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); viaAlTifo(); fischia(); provaVarPartita();
   }
@@ -312,6 +312,20 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let provaVarFatta = !opzioni.provaVar;
   const provaVarPartita = () => { if (provaVarFatta) return; provaVarFatta = true; setTimeout(() => { fischia('lungo'); scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'); }, 10000); };
 
+  // L'allenatore cacciato: il cartellino a tutto schermo, per tutti quelli che guardano, mentre la regia tiene fermo
+  // il gioco (segmento 'espulsione' del flusso). secondi = quanto resta della sosta.
+  function scenaEspulsione(lato, secondi = REGIA.SEC_ESPULSIONE) {
+    const C = typeof document !== 'undefined' ? document.querySelector('#cacciato') : null; if (!C) return;
+    const q = (s) => document.querySelector(s);
+    q('#caNome').textContent = opzioni.allenatori?.[lato] ?? `L\u2019allenatore di ${squadre[lato].nome}`;
+    q('#caRiga').textContent = opzioni.allenatori?.[lato] ? `Allenatore di ${squadre[lato].nome}` : 'Guida il secondo fino alla fine';
+    { const e = q('#caStemma'); e.hidden = !stemmi[lato]; if (stemmi[lato]) e.src = stemmi[lato]; }
+    C.style.setProperty('--durata', `${Math.max(1.5, secondi).toFixed(2)}s`);
+    C.classList.remove('su'); void C.offsetWidth; C.classList.add('su');
+    fischia('lungo');
+    if (!(com && lato === IO)) cronaca(`Espulso l\u2019allenatore di ${squadre[lato].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso', null, lato);
+  }
+
   function avviso(testo, tono) {
     const a = el('#avviso');
     a.textContent = testo; a.className = `avviso ${tono}`;
@@ -355,7 +369,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let contoRigori = null, rigoriFinali = null;   // il conto della serie dei rigori mentre si tira, e quello finale
   let festaFinoA = 0;   // fino a quando dura la festa di un gol che il VAR sta per annullare
   const CARD = {
-    gol: { titolo: 'GOOOL!', durata: 3 },
+    gol: { titolo: 'GOOOL!', durata: 4.9 },   // quanto la canzone di casa (4,85 s) e la sosta della regia (REGIA.SEC_FESTA)
     parata: { titolo: 'PARATA!', durata: 2 },
     palo: { titolo: 'PALO!', durata: 2 },
     fuori: { titolo: 'FUORI!', durata: 1.7 },
@@ -563,6 +577,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (fase === 'gioco') passa(t, salto);
     const sc = scenaA(reg, t);
     const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
+    if (fase === 'gioco' && seg.tipo === 'espulsione' && scenaEspulsione.vista !== `${iTempo}:${seg.r0}`) { scenaEspulsione.vista = `${iTempo}:${seg.r0}`; if (!salto) scenaEspulsione(seg.lato ?? 0, (seg.r1 - r) / vel); }
     campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel, fermo: fase !== 'gioco' });
     salto = false;
 
@@ -691,11 +706,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // il fumetto della frase, sopra il campo: resta quanto basta per leggerlo
     function fumetto(f, lato = IO) {
       const casa = radice.querySelector('#fumetti'); if (!casa) return;
-      const d = document.createElement('div'); d.className = 'fumetto'; d.style.setProperty('--col', RARITA[f.rarita] ?? '#b78bff');
-      const a = document.createElement('small'); a.textContent = `${squadre[lato].sigla} \u00b7 ${(VERSO[f.verso] ?? '').toLowerCase()}`;
+      const d = document.createElement('div'); d.className = `fumetto ${lato === 1 ? 'ospite' : ''}`; d.style.setProperty('--col', RARITA[f.rarita] ?? '#b78bff');
+      const s = document.createElement(stemmi[lato] ? 'img' : 'i'); if (stemmi[lato]) { s.src = stemmi[lato]; s.alt = ''; } else s.textContent = squadre[lato].sigla.slice(0, 1);
+      const a = document.createElement('small'); a.textContent = `${opzioni.allenatori?.[lato] ?? squadre[lato].nome} \u00b7 ${(VERSO[f.verso] ?? '').toLowerCase()}`;
       const b = document.createElement('b'); b.textContent = f.nome;
-      d.append(a, b); casa.replaceChildren(d);
-      setTimeout(() => { if (d.isConnected) d.remove(); }, 2800);
+      d.append(s, a, b); casa.replaceChildren(d);
+      cronaca(`${squadre[lato].sigla}: \u00ab${f.nome}\u00bb`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', '', 'nota', lato);
+      setTimeout(() => { if (d.isConnected) d.remove(); }, 4000);
     }
     function espelli() {
       arb.espulso = true; arb.paz = 100;
