@@ -94,8 +94,8 @@ export function PaginaLootOne({ membership, onNavigate }: { membership: Membersh
   useEffect(() => () => { anteprima.current?.pause() }, [])
   useEffect(() => { suono.current = new Audio(media('/lootone/suono.mp4')); suono.current.preload = 'auto'; return () => { suono.current?.pause() } }, [])
 
-  // Il pallone in scena: quello della rarita' scelta dall'allenatore, se ne ha ancora; altrimenti il piu' raro.
-  const ordinati = stato?.palloni.length ? [...stato.palloni].sort((a, b) => NUMERO[b.rarita] - NUMERO[a.rarita] || a.id - b.id) : []
+  // Il pallone in scena: quello della rarita' scelta dall'allenatore, se ne ha ancora; altrimenti il meno raro (i piu' preziosi si tengono per ultimi).
+  const ordinati = stato?.palloni.length ? [...stato.palloni].sort((a, b) => NUMERO[a.rarita] - NUMERO[b.rarita] || a.id - b.id) : []
   const prossimo = ordinati.find((p) => p.rarita === scelta) ?? ordinati[0] ?? null
   const inScena = fase === 'attesa' ? prossimo?.rarita ?? null : aperto
 
