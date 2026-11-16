@@ -7744,6 +7744,8 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .col-galleria { display: grid; gap: 8px; }
 .col-galleria__grande { position: relative; width: 100%; height: min(38vh, 300px); border-radius: 16px; overflow: hidden; background: #0c0a16; }
 .col-galleria__grande > video, .col-galleria__grande > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.col-galleria__grande.is-intero > video { position: relative; object-fit: contain; }
+.col-galleria__grande > .col-galleria__fondo { position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); filter: blur(18px) brightness(.55); }
 .col-galleria__grande em { position: absolute; left: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(10,8,18,.6); color: #fff; font: 700 .7rem/1.4 "Bai Jamjuree", ui-sans-serif, sans-serif; font-style: normal; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
 .col-galleria__mini { display: flex; gap: 8px; }
 .col-galleria__mini button { appearance: none; -webkit-appearance: none; display: grid; gap: 4px; justify-items: center; width: 64px; margin: 0; padding: 0; border: 0; background: none; color: #b9b0cd; font: 600 .66rem/1.2 "Bai Jamjuree", ui-sans-serif, sans-serif; cursor: pointer; }

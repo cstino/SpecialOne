@@ -352,15 +352,19 @@ function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
   const v = voci[Math.min(quale, voci.length - 1)]
   useEffect(() => { const el = film.current; if (!el) return; el.muted = true; el.defaultMuted = true; void el.play().catch(() => {}) }, [v?.src])
   if (!v) return null
-  const fermo = str('img') ?? undefined
+  const fermo = str('img') ?? undefined, fuori = str('aerea') ?? fermo
+  // il filmato d'ingresso e' verticale: si vede intero, con dietro la veduta sfocata che riempie il riquadro
+  const intero = v.k === 'ingresso'
   return <div className="col-galleria">
-    <div className="col-galleria__grande">
-      {v.film ? <video key={v.src} ref={film} src={v.src} poster={fermo} autoPlay muted loop playsInline preload="auto" /> : <img key={v.src} src={v.src} alt="" />}
+    <div className={`col-galleria__grande${intero ? ' is-intero' : ''}`}>
+      {intero && <img className="col-galleria__fondo" src={fuori} alt="" aria-hidden="true" />}
+      {v.film ? <video key={v.src} ref={film} src={v.src} poster={v.k === 'video' ? fermo : fuori} autoPlay muted loop playsInline preload="auto" /> : <img key={v.src} src={v.src} alt="" />}
       {v.k === 'video' && <em>Stadio animato</em>}
+      {v.k === 'ingresso' && <em>Filmato d’ingresso</em>}
     </div>
     {voci.length > 1 && <div className="col-galleria__mini">{voci.map((x, k) =>
       <button key={x.k} type="button" aria-pressed={k === quale} onClick={() => setQuale(k)}>
-        <span>{x.film ? <><img src={x.k === 'video' ? fermo : str('aerea') ?? fermo} alt="" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.500Z" /></svg></> : <img src={x.src} alt="" />}</span>{x.nome}
+        <span>{x.film ? <><img src={x.k === 'video' ? fermo : fuori} alt="" /><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.500Z" /></svg></> : <img src={x.src} alt="" />}</span>{x.nome}
       </button>)}</div>}
   </div>
 }
