@@ -7,6 +7,7 @@
 // ============================================================
 
 import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
+import { ovrNelPosto } from '../motore-live/base.js';
 import { creaRegistro, registraAzione } from './registro.js';
 import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita, REGIA } from './regia.js';
 import { scenaA } from './scena.js';
@@ -413,6 +414,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // le carte della panchina, per l'allenatore che guida: compaiono appena il server dice chi c'e' in panchina
     const posso = aperta && mio && guidoIo() && !arb.espulso;
     if (posso && !inf.scelte && fotoServer?.sq?.[l]?.panchina) {
+      const sqS = fotoServer.sq[l], suoS = [...sqS.inCampo, ...sqS.usciti].find((g) => g.id === s.g);
+      const ruolo = suoS?.slot ?? reg.giocatori.get(s.g)?.slot ?? suoS?.posizioni?.[0] ?? null;
       const panca = fotoServer.sq[l].panchina, lista = (s.cons ?? []).map((id) => panca.find((g) => g.id === id)).filter(Boolean);
       if (lista.length) {
         inf.scelte = true;
@@ -423,14 +426,18 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
           if (opzioni.figura) { const t = document.createElement('canvas'); t.width = 300; t.height = 300; fig.append(t); opzioni.figura(t, { id: g.id, slot: g.posizioni?.[0], numero: reg.giocatori.get(g.id)?.numero }, l, foto[g.id] ?? null); }
           else if (foto[g.id]) { const f = document.createElement('img'); f.src = foto[g.id]; f.alt = ''; fig.append(f); }
           else { const f = document.createElement('i'); f.textContent = (g.nome ?? '?').charAt(0); fig.append(f); }
-          const o = document.createElement('u'); o.textContent = String(Math.round(g.ovr ?? 0));
+          // il numero e' quanto varrebbe nel posto dell'infortunato, come nella pagina Formazione; se e' meno del suo
+          // overall diventa giallo e sotto resta, barrato, quello nel suo ruolo
+          const nelPosto = Math.round(ovrNelPosto(g, ruolo ?? g.posizioni?.[0])), suo = Math.round(g.ovr ?? 0);
+          const o = document.createElement('u'); o.textContent = String(nelPosto);
+          if (nelPosto < suo) { o.className = 'ridotto'; const v = document.createElement('s'); v.textContent = String(suo); o.append(v); }
           const a = document.createElement('b'); a.textContent = cognome(g.nome ?? '');
           const r = document.createElement('small');
           for (const pos of (g.posizioni ?? []).slice(0, 2)) { const c = document.createElement('span'); c.className = `ruolo r-${REPARTO[pos] ?? 'MID'}`; c.textContent = SIGLA[pos] ?? pos; r.append(c); }
           b.append(fig, o, a, r);
           if (n === 0) { const st = document.createElement('i'); st.className = 'ifStella'; st.setAttribute('role', 'img'); st.setAttribute('aria-label', 'Il più adatto: entra lui se non scegli');
             st.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>'; b.append(st); }
-          b.setAttribute('aria-label', `${g.nome}, overall ${Math.round(g.ovr ?? 0)}${n === 0 ? ', il più adatto' : ''}`);
+          b.setAttribute('aria-label', `${g.nome}, overall ${nelPosto}${nelPosto !== suo ? ` in questo ruolo (${suo} nel suo)` : ''}${n === 0 ? ', il più adatto' : ''}`);
           return b; }));
         fila.scrollLeft = 0;
         q('#ifPiu').textContent = `Se non scegli entra ${cognome(lista[0].nome ?? '')}` + (lista.length > 3 ? ' \u00b7 scorri per vedere tutta la panchina' : '');

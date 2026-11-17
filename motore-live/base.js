@@ -15,6 +15,7 @@
 import { rnd, rndInf } from './rng.js';
 import { CAMPO, GEO, clamp, inSquadra, inCampo, posizione, forma, insegue } from './campo.js';
 import { bonusRuolo, energiaCompito } from './ruoli.js';
+import { REPARTO, penalitaRuolo } from '../engine/config.js';
 
 // ------------------------------------------------------------
 //  Costanti da tarare. Stanno tutte qui: sono l'unica cosa che si tocca
@@ -277,16 +278,29 @@ export function rischioInfortunio(g) {
   return CFG.INF_BASE * (0.4 + CFG.INF_FATICA * g.fatica) * (g.rep === 'GK' ? 0.5 : 1) * eta * (1 + (100 - (g.cond ?? 100)) / 50);
 }
 
-// Chi puo' sostituire un infortunato, dal piu' adatto: stesso reparto e posizione prima, poi il valore. Il portiere
-// si cambia solo con un portiere; se in panchina non ce n'e', va in porta un giocatore di movimento (il migliore).
+// L'overall che un giocatore avrebbe in quel posto: la stessa regola della pagina Formazione e di ovrEfficace() in
+// engine/engine.js (penalitaRuolo, e il portiere fuori dalla porta o il giocatore di movimento in porta), senza la
+// condizione. Serve a dire all'allenatore quanto vale ogni sostituto nel posto dell'infortunato (17/11).
+export function ovrNelPosto(r, slot) {
+  const repSlot = REPARTO[slot], repNat = REPARTO[r.posizioni?.[0]];
+  if (!repSlot || !repNat) return r.ovr;
+  if (repSlot === 'GK' && repNat !== 'GK') return Math.min(45, r.ovr * 0.45);
+  if (repSlot !== 'GK' && repNat === 'GK') return Math.min(48, r.ovr * 0.50);
+  if (repSlot === 'GK') return r.ovr;
+  return r.ovr * penalitaRuolo(r.posizioni, slot);
+}
+
+// Chi puo' sostituire un infortunato, dal piu' adatto: chi avrebbe l'overall piu' alto nel suo posto (a pari
+// overall nel posto, il piu' forte in assoluto). Il portiere si cambia solo con un portiere; se in panchina non ce
+// n'e', va in porta un giocatore di movimento (il migliore). Un portiere non entra mai al posto di uno di movimento.
 export function sostitutiPer(sq, g) {
   const lista = [];
   for (const r of sq.panchina) {
     if ((g.rep === 'GK') !== (r.repNaturale === 'GK')) continue;
-    lista.push([r.ovr + (r.repNaturale === g.rep ? 6 : 0) + (r.posizioni?.includes(g.slot) ? 3 : 0), r]);
+    lista.push([ovrNelPosto(r, g.slot), r]);
   }
   if (!lista.length && g.rep === 'GK') for (const r of sq.panchina) lista.push([r.ovr, r]);
-  return lista.sort((a, b) => b[0] - a[0] || a[1].id - b[1].id).map((x) => x[1]);
+  return lista.sort((a, b) => b[0] - a[0] || b[1].ovr - a[1].ovr || a[1].id - b[1].id).map((x) => x[1]);
 }
 
 // Un giocatore si e' fatto male: gioco fermo. Il cambio NON si fa qui ma all'inizio dell'azione dopo
