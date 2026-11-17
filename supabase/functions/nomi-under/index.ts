@@ -136,7 +136,9 @@ const SPIEGA_ORIGINI = `Cultural origin of a name, one of:
 
 const SISTEMA = `You invent names for fictional youth football players (15 years old) in a football manager game.
 For every country in the request, return realistic full names (first name + surname) of boys born in that country today.
-Reflect the real mix of communities of each country (for example France also has names of Maghrebi and West African origin; England also has names of South Asian, Caribbean and African origin), but keep the typical majority names most frequent.
+Keep the real proportions of each country's young population: names of the majority background are the large majority.
+Minority names only in the share they really have: around 25-35% in France, England, Belgium, the Netherlands, Germany, Sweden, Switzerland; around 10-15% in Italy, Spain, Portugal, Norway, Denmark, Austria, Ireland, Scotland; almost none in Eastern Europe, the Balkans, Latin America, Africa, Asia and the Middle East, where names follow the local majority.
+Pick minorities that really live in that country (France: Maghrebi and West African; England: South Asian, Caribbean, West African; Germany and Austria: Turkish, Balkan, Arab; Netherlands: Moroccan, Turkish, Surinamese).
 First name and surname of the same person must come from the same background (no "Léo Diallo": either "Léo Dubois" or "Mamadou Diallo").
 For every name also give its origin.
 ${SPIEGA_ORIGINI}
