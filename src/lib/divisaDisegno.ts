@@ -162,6 +162,20 @@ const FANTASIE = [
   { id:'broccato', nome:'Broccato', r:'special', tex:39, f:(g,a,b) => daTexture(g, 39, a, b) },
   { id:'coccodrillo', nome:'Coccodrillo', r:'special', tex:40, f:(g,a,b) => daTexture(g, 40, a, b) },
   { id:'corazza', nome:'Corazza futuristica', r:'special', tex:41, f:(g,a,b) => daTexture(g, 41, a, b) },
+  // ---- texture storiche T42-T54 (17/11/2026) ----
+  { id:'banana', nome:'Banana', r:'ultimate', tex:42, f:(g,a,b) => daTexture(g, 42, a, b) },
+  { id:'fiocchi', nome:'Fiocchi', r:'ultimate', tex:43, f:(g,a,b) => daTexture(g, 43, a, b) },
+  { id:'piume', nome:'Piume', r:'ultimate', tex:44, f:(g,a,b) => daTexture(g, 44, a, b) },
+  { id:'denim', nome:'Denim stellato', r:'ultimate', tex:45, f:(g,a,b) => daTexture(g, 45, a, b) },
+  { id:'geo90', nome:'Geometrica anni Novanta', r:'ultimate', tex:46, f:(g,a,b) => daTexture(g, 46, a, b) },
+  { id:'rombi-cascata', nome:'Rombi a cascata', r:'ultimate', tex:47, f:(g,a,b) => daTexture(g, 47, a, b) },
+  { id:'diamanti', nome:'Diamanti', r:'ultimate', tex:48, f:(g,a,b) => daTexture(g, 48, a, b) },
+  { id:'coriandoli', nome:'Coriandoli', r:'ultimate', tex:49, f:(g,a,b) => daTexture(g, 49, a, b) },
+  { id:'tartan', nome:'Tartan', r:'ultimate', tex:50, f:(g,a,b) => daTexture(g, 50, a, b) },
+  { id:'ombre', nome:'Ombre intrecciate', r:'ultimate', tex:51, f:(g,a,b) => daTexture(g, 51, a, b) },
+  { id:'pietra-sole', nome:'Pietra del sole', r:'special', tex:52, f:(g,a,b) => daTexture(g, 52, a, b) },
+  { id:'portiere90', nome:'Portiere anni Novanta', r:'special', tex:53, f:(g,a,b) => daTexture(g, 53, a, b) },
+  { id:'scacchi-sciolti', nome:'Scacchi che si sciolgono', r:'special', tex:54, f:(g,a,b) => daTexture(g, 54, a, b) },
 ];
 
 const ORDINE = ['libera', 'comune', 'rara', 'ultimate', 'special']; FANTASIE.sort((x, y) => ORDINE.indexOf(x.r) - ORDINE.indexOf(y.r));
