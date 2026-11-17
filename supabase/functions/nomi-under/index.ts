@@ -121,37 +121,82 @@ async function chiediAI<T>(system: string, messaggio: string, strumento: Strumen
 }
 
 type Richiesta = { nazionalita: string; quanti: number }
+type Volto = { foto_url: string; nome: string; nazionalita: string }
 type Admin = { rpc: (f: string, a?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }> }
+
+// Le origini con cui si abbinano nome e volto (richiesta del 17/11: un francese bianco difficilmente si chiama Diallo).
+// Sono famiglie di nomi, non etichette sulle persone: servono solo a dare a un giovane inventato un volto plausibile.
+const ORIGINI = ['europea', 'africana', 'mediorientale', 'asiatica', 'sudasiatica'] as const
+const SPIEGA_ORIGINI = `Cultural origin of a name, one of:
+- "europea": European names, including Spanish, Portuguese and Latin American names of Iberian origin;
+- "africana": Sub-Saharan African names (West, Central, East, Southern Africa) and names typical of African-Caribbean communities;
+- "mediorientale": Arabic, North African (Maghreb), Turkish, Persian, Kurdish names;
+- "asiatica": East and South-East Asian names (Japanese, Korean, Chinese, Vietnamese, Indonesian...);
+- "sudasiatica": South Asian names (Indian, Pakistani, Bangladeshi, Sri Lankan).`
 
 const SISTEMA = `You invent names for fictional youth football players (15 years old) in a football manager game.
 For every country in the request, return realistic full names (first name + surname) of boys born in that country today.
-Reflect the real mix of regions and communities of each country (for example France also has names of Maghrebi, West African and Caribbean origin; England also has names of South Asian, Caribbean and African origin), but keep the typical local names the majority.
+Reflect the real mix of communities of each country (for example France also has names of Maghrebi and West African origin; England also has names of South Asian, Caribbean and African origin), but keep the typical majority names most frequent.
+First name and surname of the same person must come from the same background (no "Léo Diallo": either "Léo Dubois" or "Mamadou Diallo").
+For every name also give its origin.
+${SPIEGA_ORIGINI}
 Rules:
 - always first name + surname, 2 or 3 words, at most 28 characters; never a single nickname;
 - Latin alphabet only (transliterate other scripts); local diacritics are fine;
 - never the name of a real footballer or of a famous person;
-- inside a country every first name and every surname is used once only: no repetitions;
-- avoid the most obvious textbook names when a country has plenty of alternatives: be varied and fresh;
+- avoid repeating the same surname inside a country; be varied and fresh;
 - no titles, no numbers, no quotes.
 Use exactly the country label you were given in the field "nazionalita".`
 
 const STRUMENTO: Strumento = {
-  name: 'nomi', description: 'I nomi inventati, paese per paese.',
+  name: 'nomi', description: 'I nomi inventati, paese per paese, ognuno con la sua origine.',
   input_schema: { type: 'object', required: ['paesi'], properties: { paesi: { type: 'array', items: {
-    type: 'object', required: ['nazionalita', 'nomi'], properties: { nazionalita: { type: 'string' }, nomi: { type: 'array', items: { type: 'string' } } } } } } },
+    type: 'object', required: ['nazionalita', 'nomi'], properties: { nazionalita: { type: 'string' }, nomi: { type: 'array', items: {
+      type: 'object', required: ['nome', 'origine'], properties: { nome: { type: 'string' }, origine: { type: 'string', enum: [...ORIGINI] } } } } } } } } },
+}
+
+const SISTEMA_VOLTI = `You receive a list of footballers, each with a number, a name and a nationality.
+For each one tell only the cultural origin of the NAME (first name and surname together), considering the nationality as context.
+${SPIEGA_ORIGINI}
+If unsure, choose the most likely one. Answer for every number.`
+
+const STRUMENTO_VOLTI: Strumento = {
+  name: 'origini', description: "L'origine del nome di ogni giocatore.",
+  input_schema: { type: 'object', required: ['voci'], properties: { voci: { type: 'array', items: {
+    type: 'object', required: ['n', 'origine'], properties: { n: { type: 'integer' }, origine: { type: 'string', enum: [...ORIGINI] } } } } } },
+}
+
+const valida = (o: unknown) => (ORIGINI as readonly string[]).includes(String(o)) ? String(o) : null
+
+// Prima i volti ancora senza origine (una volta sola: sono i ~390 giocatori che prestano la foto), poi i nomi.
+async function classificaVolti(admin: Admin): Promise<number> {
+  const { data, error } = await admin.rpc('volti_under_da_classificare')
+  if (error) throw new Error(error.message)
+  const volti = (data ?? []) as Volto[]
+  if (!volti.length) return 0
+  const messaggio = volti.map((v, k) => `${k + 1}. ${v.nome} (${v.nazionalita})`).join('\n')
+  const out = await chiediAI<{ voci?: { n?: number; origine?: string }[] }>(SISTEMA_VOLTI, messaggio, STRUMENTO_VOLTI)
+  const voci = (out.voci ?? []).map((v) => ({ foto_url: volti[Number(v.n) - 1]?.foto_url, origine: valida(v.origine) }))
+    .filter((v) => v.foto_url && v.origine)
+  const { data: messi, error: e2 } = await admin.rpc('volti_under_origine_salva', { p_voci: voci })
+  if (e2) throw new Error(e2.message)
+  return Number(messi ?? 0)
 }
 
 async function rifornisci(admin: Admin): Promise<Response> {
+  const volti = await classificaVolti(admin)
+  if (volti) return json(200, { volti, modello: ultimoModello })
   const { data, error } = await admin.rpc('nomi_under_richiesti')
   if (error) throw new Error(error.message)
   const richieste = (data ?? []) as Richiesta[]
   if (!richieste.length) return json(200, { richieste: 0, aggiunti: 0 })
   const messaggio = 'Countries and how many names each:\n' + richieste.map((r) => `- ${r.nazionalita}: ${r.quanti} names`).join('\n')
-  const out = await chiediAI<{ paesi?: { nazionalita?: string; nomi?: string[] }[] }>(SISTEMA, messaggio, STRUMENTO)
-  // Quello che torna dall'AI e' testo non fidato: il database tiene solo le nazionalita' chieste e i nomi puliti.
+  const out = await chiediAI<{ paesi?: { nazionalita?: string; nomi?: { nome?: string; origine?: string }[] }[] }>(SISTEMA, messaggio, STRUMENTO)
+  // Quello che torna dall'AI e' testo non fidato: il database tiene solo le nazionalita' chieste, i nomi puliti e le origini note.
   const chieste = new Set(richieste.map((r) => r.nazionalita))
   const puliti = (out.paesi ?? []).filter((p) => p && chieste.has(String(p.nazionalita)))
-    .map((p) => ({ nazionalita: String(p.nazionalita), nomi: (Array.isArray(p.nomi) ? p.nomi : []).map((n) => String(n).replace(/\s+/g, ' ').trim()).slice(0, 40) }))
+    .map((p) => ({ nazionalita: String(p.nazionalita), nomi: (Array.isArray(p.nomi) ? p.nomi : []).slice(0, 40)
+      .map((n) => ({ nome: String(n?.nome ?? '').replace(/\s+/g, ' ').trim(), origine: valida(n?.origine) })).filter((n) => n.nome && n.origine) }))
   const { data: aggiunti, error: e2 } = await admin.rpc('nomi_under_aggiungi', { p_nomi: puliti })
   if (e2) throw new Error(e2.message)
   return json(200, { richieste: richieste.length, aggiunti, modello: ultimoModello })
