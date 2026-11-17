@@ -142,7 +142,7 @@ const FANTASIE = [
       [tono(b, -0.45), b, tono(b, 0.45)].forEach((col, k) => { const x = 118 + k * 42; g.fillStyle = col; g.beginPath(); g.moveTo(x, 20); g.lineTo(x + 43, 20); g.lineTo(x + 393, 700); g.lineTo(x + 350, 700); g.fill(); }); } },
   // ---- dai riferimenti del committente (17/11/2026) ----
   { id:'filetti-interrotti', nome:'Filetti interrotti', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; for (const x of [-172, -62, 56, 166]) { g.fillRect(CX + x, 118, 6, 146); g.fillRect(CX + x, 376, 6, S); } } },
-  { id:'righe-diagonali', nome:'Righe e diagonali', r:'rara', tex:58, f:(g,a,b) => daTexture(g, 58, a, b) },
+  { id:'righe-sabbiate', nome:'Righe sabbiate', r:'rara', tex:'58b', f:(g,a,b) => daTexture(g, '58b', a, b) },
   { id:'saette-verticali', nome:'Saette verticali', r:'rara', f:(g,a,b) => { piena(g, a); grana(g, tono(a, 0.45), 9000, 5, 0.5); grana(g, tono(a, -0.4), 7000, 9, 0.45); g.lineJoin = 'miter'; g.miterLimit = 8;
       const saetta = (xc) => { g.beginPath(); for (let y = -120; y < S + 140; y += 104) { g.lineTo(xc + 34, y); g.lineTo(xc - 34, y + 128); } };
       for (let xc = CX - 124 * 4; xc < S + 60; xc += 124) { saetta(xc); g.strokeStyle = b; g.lineWidth = 30; g.stroke(); saetta(xc); g.strokeStyle = tono(a, -0.62); g.lineWidth = 21; g.stroke(); } } },
