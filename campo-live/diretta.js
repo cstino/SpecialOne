@@ -21,6 +21,10 @@ const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], [
 
 // opzioni.ricevitore: la diretta vera. Niente motore nel telefono: la partita arriva dal server a pezzi
 // (ricevitore.js) e l'orologio e' quello del server, uguale per tutti. Senza, e' la pagina di prova di sempre.
+// le sigle dei ruoli come nel resto dell'app (src/lib/ruoli.ts) e il reparto, che da' il colore all'etichetta
+const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
+const REPARTO = { GK: 'GK', CB: 'DEF', RB: 'DEF', LB: 'DEF', LWB: 'DEF', RWB: 'DEF', CDM: 'MID', CM: 'MID', RM: 'MID', LM: 'MID', CAM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT', CF: 'ATT' };
+
 export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [], suoni = {}, loghi = [], casiDivise = [], frasi = [], opzioni = {}) {
   const ric = opzioni.ricevitore ?? null;
   // opzioni.comandi (solo nella diretta vera): { lato, stato(): Promise<fotografia>, ordina(ordine): Promise<{ ok, errore }> }.
@@ -371,9 +375,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const provaVarPartita = () => { if (provaVarFatta) return; provaVarFatta = true; setTimeout(() => { fischia('lungo'); scenaVar('A seguito di revisione, il numero 9 era in posizione di fuorigioco al momento del passaggio. Decisione finale: gol annullato.'); }, 10000); };
 
   // L'infortunio (16/11): la regia tiene fermo il gioco (segmento 'infortunio': lato, g = chi si e' fatto male,
-  // cons = i sostituti consigliati, scelta/scade se guida l'allenatore) e questa scena lo racconta a tutti. Se la
-  // squadra la guida l'allenatore c'e' il conto alla rovescia: lui tocca chi far entrare (ordine «sostituto»), gli
-  // altri aspettano; allo scadere, senza scelta, entra il primo consigliato. Poi si vede chi entra.
+  // cons = i sostituti possibili dal piu' adatto, scelta/scade se guida l'allenatore) e questa scena lo racconta a
+  // tutti. Se la squadra la guida l'allenatore c'e' il conto alla rovescia: lui scorre le carte della panchina (17/11,
+  // idea del committente: tutte, dalla piu' consigliata, tre e mezza a schermo) e tocca chi far entrare (ordine
+  // «sostituto»); la prima ha la stella: allo scadere, senza scelta, entra lei. Gli altri aspettano. Poi si vede chi entra.
   const inf = { chiave: null, scelto: null, chiesto: false, scelte: false, testo: new Map() };
   function scenaInfortunio(s) {
     const q = (x) => (typeof document !== 'undefined' ? document.querySelector(x) : null), I = q('#infortunio'); if (!I) return;
@@ -385,8 +390,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const chi = reg.giocatori.get(s.g)?.nome ?? nome(s.g);
       q('#ifNome').textContent = chi; q('#ifRiga').textContent = squadre[l].nome;
       { const e = q('#ifStemma'); e.hidden = !stemmi[l]; if (stemmi[l]) e.src = stemmi[l]; }
-      { const e = q('#ifFoto'), i = q('#ifIniziale'); e.hidden = !foto[s.g]; i.hidden = !!foto[s.g]; i.textContent = chi.charAt(0); if (foto[s.g]) e.src = foto[s.g]; }
-      q('#ifScelte').replaceChildren(); q('#ifScelte').className = 'ifScelte';
+      // il ruolo che aveva in campo: chi era entrato dalla panchina lo sa solo il server
+      const sqS = fotoServer?.sq?.[l], suo = sqS && [...sqS.inCampo, ...sqS.usciti].find((g) => g.id === s.g);
+      const ruolo = suo?.slot ?? reg.giocatori.get(s.g)?.slot ?? suo?.posizioni?.[0] ?? null;
+      { const e = q('#ifRuolo'); e.hidden = !ruolo; e.className = `ruolo r-${REPARTO[ruolo] ?? 'MID'}`; e.textContent = SIGLA[ruolo] ?? ruolo ?? ''; }
+      { const t = q('#ifBusto'), e = q('#ifFoto'), i = q('#ifIniziale'), busto = !!(opzioni.figura && t);
+        if (t) t.hidden = !busto; e.hidden = busto || !foto[s.g]; i.hidden = busto || !!foto[s.g]; i.textContent = chi.charAt(0);
+        if (busto) opzioni.figura(t, { id: s.g, slot: ruolo, numero: reg.giocatori.get(s.g)?.numero }, l, foto[s.g] ?? null); else if (foto[s.g]) e.src = foto[s.g]; }
+      q('#ifCarte').replaceChildren(); q('#ifScelte').className = 'ifScelte';
       I.classList.add('su');
       if (mio) aggiornaFoto();
     }
@@ -399,16 +410,30 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       q('#ifBarra').style.transform = `scaleX(${Math.max(0, Math.min(1, resta / REGIA.SEC_SCELTA)).toFixed(3)})`;
       q('#ifConto').classList.toggle('poco', resta <= 2);
     }
-    // i consigliati, per l'allenatore che guida: compaiono appena il server dice chi c'e' in panchina
+    // le carte della panchina, per l'allenatore che guida: compaiono appena il server dice chi c'e' in panchina
     const posso = aperta && mio && guidoIo() && !arb.espulso;
     if (posso && !inf.scelte && fotoServer?.sq?.[l]?.panchina) {
       const panca = fotoServer.sq[l].panchina, lista = (s.cons ?? []).map((id) => panca.find((g) => g.id === id)).filter(Boolean);
       if (lista.length) {
         inf.scelte = true;
-        q('#ifScelte').replaceChildren(...lista.map((g, n) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.entra = String(g.id);
-          const f = document.createElement(foto[g.id] ? 'img' : 'span'); if (foto[g.id]) { f.src = foto[g.id]; f.alt = ''; } else { f.className = 'ifIn'; f.textContent = (g.nome ?? '?').charAt(0); }
-          const t = document.createElement('span'), a = document.createElement('b'), c = document.createElement('small'), o = document.createElement('em');
-          a.textContent = g.nome; c.textContent = `${n === 0 ? 'Il più adatto \u00b7 ' : ''}${(g.posizioni ?? []).slice(0, 3).join(' \u00b7 ')}`; o.textContent = String(Math.round(g.ovr)); t.append(a, c); b.append(f, t, o); return b; }));
+        const fila = q('#ifCarte');
+        fila.replaceChildren(...lista.map((g, n) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = n === 0 ? 'ifCarta primo' : 'ifCarta'; b.dataset.entra = String(g.id);
+          const fig = document.createElement('span'); fig.className = 'ifFig';
+          if (opzioni.figura) { const t = document.createElement('canvas'); t.width = 300; t.height = 300; fig.append(t); opzioni.figura(t, { id: g.id, slot: g.posizioni?.[0], numero: reg.giocatori.get(g.id)?.numero }, l, foto[g.id] ?? null); }
+          else if (foto[g.id]) { const f = document.createElement('img'); f.src = foto[g.id]; f.alt = ''; fig.append(f); }
+          else { const f = document.createElement('i'); f.textContent = (g.nome ?? '?').charAt(0); fig.append(f); }
+          const o = document.createElement('u'); o.textContent = String(Math.round(g.ovr ?? 0));
+          const a = document.createElement('b'); a.textContent = cognome(g.nome ?? '');
+          const r = document.createElement('small');
+          for (const pos of (g.posizioni ?? []).slice(0, 2)) { const c = document.createElement('span'); c.className = `ruolo r-${REPARTO[pos] ?? 'MID'}`; c.textContent = SIGLA[pos] ?? pos; r.append(c); }
+          b.append(fig, o, a, r);
+          if (n === 0) { const st = document.createElement('i'); st.className = 'ifStella'; st.setAttribute('role', 'img'); st.setAttribute('aria-label', 'Il più adatto: entra lui se non scegli');
+            st.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.4l-5.8 3.1 1.1-6.5L2.6 9.4l6.5-.9z"/></svg>'; b.append(st); }
+          b.setAttribute('aria-label', `${g.nome}, overall ${Math.round(g.ovr ?? 0)}${n === 0 ? ', il più adatto' : ''}`);
+          return b; }));
+        fila.scrollLeft = 0;
+        q('#ifPiu').textContent = `Se non scegli entra ${cognome(lista[0].nome ?? '')}` + (lista.length > 3 ? ' \u00b7 scorri per vedere tutta la panchina' : '');
       }
     }
     mostra('#ifScelte', !!(mio && inf.scelte && (aperta || inf.scelto != null)));
@@ -423,7 +448,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
   function chiudiInfortunio() { inf.chiave = null; inf.testo.clear(); document.querySelector('#infortunio')?.classList.remove('su'); }
   if (typeof document !== 'undefined') document.querySelector('#ifScelte')?.addEventListener('click', (ev) => {
-    const b = ev.target.closest?.('button[data-entra]'); if (!b || inf.scelto != null || !com?.ordina) return;
+    const b = ev.target.closest?.('button[data-entra]'); if (!b || inf.scelto != null || !com?.ordina || document.querySelector('#ifScelte')?.classList.contains('fatto')) return;
     const id = Number(b.dataset.entra), casa = document.querySelector('#ifScelte');
     inf.scelto = id; b.classList.add('scelto'); casa.classList.add('fatto');
     com.ordina({ tipo: 'sostituto', entra: id }).then((x) => {
@@ -779,9 +804,6 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       ['pressing', 'Pressing', [[-1, 'Basso'], [0, 'Medio'], [1, 'Alto']]],
       ['linea', 'Linea difensiva', [[-1, 'Bassa'], [0, 'Media'], [1, 'Alta']]],
     ];
-    // le sigle dei ruoli come nel resto dell'app (src/lib/ruoli.ts) e il reparto, che da' il colore all'etichetta
-    const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
-    const REPARTO = { GK: 'GK', CB: 'DEF', RB: 'DEF', LB: 'DEF', LWB: 'DEF', RWB: 'DEF', CDM: 'MID', CM: 'MID', RM: 'MID', LM: 'MID', CAM: 'MID', RW: 'ATT', LW: 'ATT', ST: 'ATT', CF: 'ATT' };
     const COLORE = coloriSquadre;   // i colori delle due squadre in questa partita (vedi usaDivise)
     const etichetta = (pos) => (pos ? `<span class="ruolo r-${REPARTO[pos] ?? 'MID'}">${SIGLA[pos] ?? pos}</span>` : '');
     // i segni accanto al nome: niente parole, solo icone (ognuna col suo nome per chi usa il lettore di schermo)

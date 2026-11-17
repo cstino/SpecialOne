@@ -291,14 +291,15 @@ export function sostitutiPer(sq, g) {
 
 // Un giocatore si e' fatto male: gioco fermo. Il cambio NON si fa qui ma all'inizio dell'azione dopo
 // (sostituzioniInfortunio): nel mezzo c'e' la sosta, e se la squadra la guida l'allenatore e' li' che sceglie chi
-// entra (ordine «sostituto»). L'evento porta i consigliati (cons) e dice se c'e' una scelta da fare (scelta).
+// entra (ordine «sostituto»). L'evento porta i consigliati (cons: tutta la panchina utile, dal piu' adatto, come la
+// mostra la finestra dell'infortunio) e dice se c'e' una scelta da fare (scelta).
 // Senza cambi o senza riserve la squadra resta con un uomo in meno. Non conta come finestra.
 export function infortunio(p) {
   const { lato, id, contatto } = p.infAttesa; p.infAttesa = null;
   const sq = p.sq[lato], g = sq.inCampo.find((x) => x.id === id);
   if (!g) return null;
   g.infortunato = true;
-  const cons = sq.cambi < MAX_CAMBI + (sq.cambiExtra ?? 0) ? sostitutiPer(sq, g).slice(0, 3).map((r) => r.id) : [];
+  const cons = sq.cambi < MAX_CAMBI + (sq.cambiExtra ?? 0) ? sostitutiPer(sq, g).map((r) => r.id) : [];
   ev(p, 'infortunio', lato, g, { ...(contatto ? { contatto: 1 } : {}), ...(cons.length ? { cons, ...(sq.pilota ? {} : { scelta: 1 }) } : {}) });
   tempo(p, CFG.INF_SOSTA, true);
   sq.infSost = g.id;

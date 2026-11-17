@@ -19,7 +19,8 @@ export const REGIA = {
   SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
                          // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
   SEC_INFORTUNIO: 4.5,   // secondi veri a gioco fermo per un infortunio quando il cambio lo fa il secondo
-  SEC_SCELTA: 6,         // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia)
+  SEC_SCELTA: 10,        // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia,
+                         // con tutta la panchina da scorrere: 17/11, prima 6)
   SEC_DOPO_SCELTA: 3,    // ... e quelli che seguono, in cui si vede chi entra e i telefoni ricevono il seguito
   SEC_ESPULSIONE: 4.5,   // secondi veri a gioco fermo quando l'arbitro caccia un allenatore (campo-live/flusso.js)
   PESO_MORTO: 0.2,       // un secondo a palla ferma dura un quinto di uno giocato
