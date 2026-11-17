@@ -24,6 +24,8 @@ const hex = (c) => [parseInt(c.slice(1,3),16), parseInt(c.slice(3,5),16), parseI
 const mix = (a, b, t) => { const x = hex(a), y = hex(b); return `rgb(${x.map((v,i) => Math.round(v + (y[i]-v)*t)).join(',')})`; };
 const piena = (g, c) => { g.fillStyle = c; g.fillRect(0, 0, S, S); };
 function casuale(seme) { let s = seme; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; }
+// grana a puntini (maglie «sabbiate»): n puntini di un colore, sempre uguali a parita' di seme
+const grana = (g, col, n, seme, alfa = 0.5) => { const r = casuale(seme); g.fillStyle = col; g.globalAlpha = alfa; for (let i = 0; i < n; i++) { const d = 1 + r() * 2.4; g.fillRect(r() * S, r() * S, d, d); } g.globalAlpha = 1; };
 // toni dello stesso colore (k<0 piu' scuro, k>0 piu' chiaro): le fantasie dalle Rare in su lavorano tono su tono, come le maglie vere
 const tono = (c, k) => mix(c, k < 0 ? '#000000' : '#ffffff', Math.abs(k));
 // trama fine del tessuto, quasi invisibile: toglie l'aria di disegno piatto
@@ -138,6 +140,32 @@ const FANTASIE = [
       for (let k = 0; k < 5; k++) for (const v of [0, 1]) { g.strokeStyle = k % 2 ? tono(b, -0.35) : b; g.beginPath(); [[14, 96], [100, 150], [186, 96]].forEach(([x, y]) => g.lineTo(v ? S - x : x, y + k * 40)); g.stroke(); } } },
   { id:'tripla-sbarra', nome:'Fascia a tre toni', r:'rara', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, S, S); s.addColorStop(0, tono(a, 0.08)); s.addColorStop(1, tono(a, -0.2)); piena(g, s);
       [tono(b, -0.45), b, tono(b, 0.45)].forEach((col, k) => { const x = 118 + k * 42; g.fillStyle = col; g.beginPath(); g.moveTo(x, 20); g.lineTo(x + 43, 20); g.lineTo(x + 393, 700); g.lineTo(x + 350, 700); g.fill(); }); } },
+  // ---- dai riferimenti del committente (17/11/2026) ----
+  { id:'filetti-interrotti', nome:'Filetti interrotti', r:'comune', f:(g,a,b) => { piena(g,a); g.fillStyle = b; for (const x of [-172, -62, 56, 166]) { g.fillRect(CX + x, 118, 6, 146); g.fillRect(CX + x, 376, 6, S); } } },
+  { id:'righe-diagonali', nome:'Righe e diagonali', r:'rara', f:(g,a,b) => { const q = 80; for (let i = -1; i < 10; i++) { const x = CX - q / 2 + (i - 4) * q, chiara = i % 2 === 0; g.fillStyle = tono(a, chiara ? 0.16 : -0.24); g.fillRect(x, 0, q, S); g.save(); g.beginPath(); g.rect(x, 0, q, S); g.clip(); grana(g, tono(a, chiara ? -0.3 : 0.4), 1300, 31 + i, 0.5);
+      g.strokeStyle = b; g.lineWidth = 7; g.beginPath(); for (let y = -200 + (chiara ? 0 : 74); y < S + 60; y += 150) { g.moveTo(x - 4, y); g.lineTo(x + q + 4, y + 150); } g.stroke(); g.restore(); } } },
+  { id:'saette-verticali', nome:'Saette verticali', r:'rara', f:(g,a,b) => { piena(g, a); grana(g, tono(a, 0.45), 9000, 5, 0.5); grana(g, tono(a, -0.4), 7000, 9, 0.45); g.lineJoin = 'miter'; g.miterLimit = 8;
+      const saetta = (xc) => { g.beginPath(); for (let y = -120; y < S + 140; y += 104) { g.lineTo(xc + 34, y); g.lineTo(xc - 34, y + 128); } };
+      for (let xc = CX - 124 * 4; xc < S + 60; xc += 124) { saetta(xc); g.strokeStyle = b; g.lineWidth = 30; g.stroke(); saetta(xc); g.strokeStyle = tono(a, -0.62); g.lineWidth = 21; g.stroke(); } } },
+  { id:'spicchi', nome:'Trame a spicchi', r:'rara', f:(g,a,b) => { piena(g, a); const r = casuale(44), q = 240, scuro = tono(a, -0.2), chiaro = tono(a, 0.14);
+      for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { const x = i * q, y = j * q, X = x + q, Y = y + q;
+        const tri = (i + j) % 2 ? [[[x, y], [X, y], [X, Y]], [[x, y], [X, Y], [x, Y]]] : [[[x, y], [X, y], [x, Y]], [[X, y], [X, Y], [x, Y]]];
+        for (const p of tri) { g.save(); g.beginPath(); p.forEach(([px, py]) => g.lineTo(px, py)); g.closePath(); g.clip(); g.fillStyle = r() > 0.5 ? scuro : chiaro; g.globalAlpha = 0.35; g.fillRect(x, y, q, q); g.globalAlpha = 1;
+          g.translate(x + q / 2, y + q / 2); g.rotate([0, Math.PI / 2, Math.PI / 4, -Math.PI / 4, Math.PI / 3, -Math.PI / 6][Math.floor(r() * 6)]);
+          const passo = 14 + Math.floor(r() * 3) * 7; g.fillStyle = r() > 0.4 ? scuro : chiaro; for (let t = -q; t < q; t += passo) g.fillRect(-q, t, q * 2, passo * 0.45); g.restore(); } } } },
+  { id:'acquerello', nome:'Acquerello', r:'ultimate', f:(g,a,b) => { piena(g, tono(a, 0.08)); const r = casuale(73), col = [b, tono(a, -0.2), b, '#ffffff', b, tono(a, -0.3), b, tono(b, -0.25), b, '#ffffff', b];
+      col.forEach((c, k) => { const x = 60 + r() * 600, y = 40 + r() * 640, rg = 70 + r() * 70; g.save(); g.translate(x, y); g.rotate(-0.55 + (r() - 0.5) * 0.3); g.scale(1, 3.2 + r() * 1.6); const s = g.createRadialGradient(0, 0, 0, 0, 0, rg); const [R, G, B] = c.startsWith('#') ? hex(c) : c.match(/\d+/g).map(Number);
+        s.addColorStop(0, `rgba(${R},${G},${B},${c === '#ffffff' ? 0.6 : 0.85})`); s.addColorStop(0.55, `rgba(${R},${G},${B},${c === '#ffffff' ? 0.4 : 0.62})`); s.addColorStop(1, `rgba(${R},${G},${B},0)`); g.fillStyle = s; g.fillRect(-rg, -rg, rg * 2, rg * 2); g.restore(); }); } },
+  { id:'fiamme-vive', nome:'Fiamme vive', r:'ultimate', f:(g,a,b) => { const s = g.createLinearGradient(0, 0, 0, S); s.addColorStop(0, tono(a, 0.06)); s.addColorStop(1, tono(a, -0.16)); piena(g, s); g.lineJoin = 'round'; g.lineWidth = 6; g.strokeStyle = tono(b, 0.5); g.fillStyle = b;
+      const fila = (base, v, seme, lmin, lmax) => { const r = casuale(seme), q = 112; g.beginPath(); g.moveTo(-60, v > 0 ? -10 : S + 10); g.lineTo(-60, base); for (let x = -60; x < S + 60; x += q) { const l = (lmin + r() * (lmax - lmin)) * v, o = (r() - 0.5) * 44, tx = x + q * 0.62 + o;
+        g.bezierCurveTo(x + q * 0.3, base + l * 0.3, x - q * 0.06, base + l * 0.72, tx, base + l); g.bezierCurveTo(tx - q * 0.12, base + l * 0.62, x + q * 0.92, base + l * 0.5, x + q * 0.74, base + l * 0.12); g.quadraticCurveTo(x + q * 0.8, base - l * 0.04, x + q, base); } g.lineTo(S + 60, v > 0 ? -10 : S + 10); g.closePath(); g.fill(); g.stroke(); };
+      fila(112, 1, 12, 110, 250); fila(640, -1, 29, 90, 240); } },
+  { id:'greca', nome:'Greca', r:'ultimate', f:(g,a,b) => { piena(g, a); const larg = 92, passo = 150; g.lineJoin = 'miter'; g.lineCap = 'butt';
+      for (let k = -2; k <= 2; k++) { const x0 = CX - larg / 2 + k * passo; g.fillStyle = tono(b, -0.72); g.fillRect(x0, 0, larg, S); g.fillStyle = b; g.fillRect(x0, 0, 6, S); g.fillRect(x0 + larg - 6, 0, 6, S); g.strokeStyle = b; g.fillStyle = b;
+        if (k % 2 === 0) { g.lineWidth = 7; for (let y = -10, n = 0; y < S; y += 76, n++) { const m = n % 2 ? -1 : 1, cx = x0 + larg / 2, p = [[-30, 62], [-30, 0], [30, 0], [30, 50], [-17, 50], [-17, 13], [17, 13], [17, 37], [-3, 37]]; g.beginPath(); p.forEach(([px, py]) => g.lineTo(cx + px * m, y + py)); g.stroke(); } }
+        else { for (let y = 34; y < S + 40; y += 110) { const cx = x0 + larg / 2; g.lineWidth = 6; g.beginPath(); g.arc(cx, y, 27, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, y, 14, 0, 7); g.stroke(); g.beginPath(); g.arc(cx, y, 5, 0, 7); g.fill();
+          for (let t = 0; t < 5; t++) { const an = -Math.PI / 2 + (t - 2) * 0.42; for (const v of [1, -1]) { g.beginPath(); g.ellipse(cx + Math.cos(an) * 16 * 1, y + v * (55 + Math.sin(an) * 14 + 14), 4.5, 15, v * (t - 2) * 0.36, 0, 7); g.fill(); } } } } }
+      grana(g, a, 2600, 61, 0.55); } },
   { id:'pitone', nome:'Pitone', r:'ultimate', tex:18, f:(g,a,b) => daTexture(g, 18, a, b) },
   { id:'leopardata', nome:'Leopardata', r:'ultimate', tex:19, f:(g,a,b) => daTexture(g, 19, a, b) },
   { id:'zebrata', nome:'Zebrata', r:'ultimate', tex:20, f:(g,a,b) => daTexture(g, 20, a, b) },
