@@ -332,6 +332,24 @@
   @media (prefers-reduced-motion: reduce) { .ifCarta { transition: none; } }
   .ifEsito { margin-top: 20px; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; } .ifEsito small { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 600; color: #ffc45c; }
   @media (prefers-reduced-motion: reduce) { .infortunio, .infortunio.su { transition: none; } }
+  /* chi guarda: il mezzo busto grande al centro, sfumato in basso, e sotto nome e squadra */
+  .infortunio.pieno .ifCentro { grid-template-columns: 1fr auto auto 1fr; column-gap: 10px; }
+  .infortunio.pieno .ifCroce { grid-column: 2; width: 34px; height: 34px; }
+  .infortunio.pieno .ifScritta { grid-column: 3; }
+  .infortunio.pieno .ifScritta { margin-top: 0; align-self: center; font-size: 30px; }
+  .infortunio.pieno .ifCentro > :not(.ifCroce):not(.ifScritta) { grid-column: 1 / -1; }
+  .infortunio.pieno .ifChi { margin-top: 2px; flex-direction: column; gap: 0; text-align: center; }
+  .infortunio.pieno .ifFoto { position: relative; width: min(74vw, 290px); height: auto; aspect-ratio: 1; border-radius: 0; overflow: visible; background: radial-gradient(closest-side, rgba(255, 176, 46, .38), transparent); box-shadow: none; }
+  .infortunio.pieno .ifFoto canvas, .infortunio.pieno .ifFoto img { -webkit-mask-image: linear-gradient(#000 74%, transparent 98%); mask-image: linear-gradient(#000 74%, transparent 98%); }
+  .infortunio.pieno .ifFoto img { border-radius: 50% 50% 0 0; }
+  .infortunio.pieno .ifFoto i { font-size: 96px; color: rgba(255, 255, 255, .85); }
+  .infortunio.pieno .ifChi strong { margin-top: -18px; font-size: 34px; text-shadow: 0 3px 14px rgba(0, 0, 0, .7); }
+  .infortunio.pieno .ifSquadra { justify-content: center; margin-top: 6px; font-size: 15px; }
+  .infortunio.pieno .ifConto, .infortunio.pieno .ifEsito { width: min(100%, 300px); }
+  .infortunio.pieno.su .ifFoto { animation: ifSale .55s cubic-bezier(.2, .8, .2, 1) both; }
+  .infortunio.pieno.su .ifChi > div { animation: ifSale .55s .12s cubic-bezier(.2, .8, .2, 1) both; }
+  @keyframes ifSale { from { opacity: 0; transform: translateY(26px) scale(.96); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .infortunio.pieno.su .ifFoto, .infortunio.pieno.su .ifChi > div { animation: none; } }
   /* Il rigore tolto dal VAR (18/11): le scritte grandi, in diagonale, a tutto schermo. data-tono: rigore (oro) o var (blu) */
   .richiamo { --tono: #ffd23a; --scuro: #2e2203; position: fixed; inset: 0; z-index: 27; overflow: hidden; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
   .richiamo[data-tono="var"] { --tono: #5fc8ff; --scuro: #04223a; }

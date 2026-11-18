@@ -405,8 +405,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const sqS = fotoServer?.sq?.[l], suo = sqS && [...sqS.inCampo, ...sqS.usciti].find((g) => g.id === s.g);
       const ruolo = suo?.slot ?? reg.giocatori.get(s.g)?.slot ?? suo?.posizioni?.[0] ?? null;
       { const e = q('#ifRuolo'); e.hidden = !ruolo; e.className = `ruolo r-${REPARTO[ruolo] ?? 'MID'}`; e.textContent = SIGLA[ruolo] ?? ruolo ?? ''; }
+      // chi guarda (18/11, idea del committente) vede il mezzo busto grande al centro; chi sceglie il cambio lo tiene
+      // piccolo accanto al nome, perche' sotto servono le carte della panchina
+      const pieno = !(mio && s.scelta && guidoIo());
+      I.classList.toggle('pieno', pieno);
       { const t = q('#ifBusto'), e = q('#ifFoto'), i = q('#ifIniziale'), busto = !!(opzioni.figura && t);
-        if (t) t.hidden = !busto; e.hidden = busto || !foto[s.g]; i.hidden = busto || !!foto[s.g]; i.textContent = chi.charAt(0);
+        if (t) { const lato = pieno ? 600 : 300; if (t.width !== lato) { t.width = lato; t.height = lato; } t.hidden = !busto; } e.hidden = busto || !foto[s.g]; i.hidden = busto || !!foto[s.g]; i.textContent = chi.charAt(0);
         if (busto) opzioni.figura(t, { id: s.g, slot: ruolo, numero: reg.giocatori.get(s.g)?.numero }, l, foto[s.g] ?? null); else if (foto[s.g]) e.src = foto[s.g]; }
       q('#ifCarte').replaceChildren(); q('#ifScelte').className = 'ifScelte';
       I.classList.add('su');
