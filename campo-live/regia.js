@@ -21,6 +21,11 @@ export const REGIA = {
   VEL_MEZZA: 4,          // i tiri fuori o murati
   SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
                          // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
+  // le card degli esiti (19/11): parata, palo e tiro fuori restano a schermo quanto la loro card (CARD in diretta.js),
+  // la scena del rigore quanto la sua animazione (RIG.fine, o RIG.fineGol prima della festa). Il gioco si ferma
+  // sotto: prima la ribattuta andava avanti e il gol arrivava a card ancora aperta, senza vederlo.
+  SEC_CARD: { parata: 2, palo: 2, fuori: 1.7, rigore: 4.8, rigoreGol: 3.5 },
+  CARD_LARGA: 0.15,      // ... i secondi di partita che scorrono intanto (quasi fermo: il pallone si posa)
   SEC_ROSSO: 3.6,        // l'annuncio del cartellino rosso (18/11): fischio e scritta a tutto schermo, gioco fermo
   SEC_INFORTUNIO: 4.5,   // secondi veri a gioco fermo per un infortunio quando il cambio lo fa il secondo
   SEC_SCELTA: 10,        // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia,
@@ -48,7 +53,7 @@ function REGIA_VAR() {
 }
 
 
-const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6, rosso: 6.5, var: 7 };
+const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, card: 5.5, infortunio: 6, rosso: 6.5, var: 7 };
 // la pausa del rigore tolto dal VAR, per intero (secondi veri), e dove finiscono i suoi momenti
 export const SEC_VAR = REGIA_VAR();
 const NOME_PIAZZATO = { angolo: 'CALCIO D\u2019ANGOLO', punizione_cross: 'PUNIZIONE', tiro: 'PUNIZIONE', rigore: 'RIGORE' };
@@ -103,6 +108,16 @@ export function creaRegia(reg, iTempo, opt = {}) {
     const vw = Math.max(0.5, ((q ? q.t : e.t + 6) - e.t) * 0.55);
     if (e.t + vw <= da) continue;
     finestre.push({ tipo: 'rosso', t0: Math.max(da, e.t), t1: Math.min(a, e.t + vw), extra: { lato: e.l, g: e.g, ...(e.doppio ? { doppio: 1 } : {}), vt: e.t, vw } });
+  }
+
+  // le card degli esiti: dal momento in cui il pallone arriva, il gioco resta quasi fermo finche' la card e' a schermo
+  for (const f of reg.effetti ?? []) {
+    if (f.tipo !== 'esito' || f.t0 < tempo.da || f.t0 > a) continue;
+    const sec = f.rigore ? (f.esito === 'gol' ? C.SEC_CARD.rigoreGol : C.SEC_CARD.rigore) : C.SEC_CARD[f.esito];
+    if (!sec) continue;
+    const vw = C.CARD_LARGA;
+    if (f.t0 + vw <= da) continue;
+    finestre.push({ tipo: 'card', t0: Math.max(da, f.t0), t1: Math.min(a, f.t0 + vw), extra: { vt: f.t0, vw, cs: sec } });
   }
 
   // calci piazzati: prima le squadre si dispongono (campo-live/piazzati.js), poi la battuta si guarda. Senza queste
@@ -161,6 +176,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     else if (s.tipo === 'festa') { s.sec = Math.min(C.SEC_FESTA, d); feste += s.sec; continue; }
     else if (s.tipo === 'var') { s.sec = SEC_VAR.tot * (s.t1 - s.t0) / VAR_SOSTA; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'rosso') { s.sec = C.SEC_ROSSO * (s.t1 - s.t0) / s.vw; s.intera = 1; feste += s.sec; continue; }
+    else if (s.tipo === 'card') { s.sec = s.cs * (s.t1 - s.t0) / s.vw; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'infortunio') { s.sec = s.scelta ? C.SEC_SCELTA + C.SEC_DOPO_SCELTA : C.SEC_INFORTUNIO; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
     else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);

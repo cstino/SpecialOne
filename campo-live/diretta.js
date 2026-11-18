@@ -863,7 +863,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const seg = segmentoA(regia, Math.min(r, regia.durata - 1e-6));
     if (fase === 'gioco') passa(t, salto);
     const sc = scenaA(reg, t);
-    const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
+    const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa' || seg.tipo === 'card');
     if (fase === 'gioco' && seg.tipo === 'infortunio') scenaInfortunio(seg); else if (inf.chiave) chiudiInfortunio();
     if (fase === 'gioco' && seg.tipo === 'var') scenaRichiamo(seg); else if (fase === 'gioco' && seg.tipo === 'rosso') scenaRosso(seg); else if (ric0.chiave != null) chiudiRichiamo();
     if (fase === 'gioco' && seg.tipo === 'espulsione' && scenaEspulsione.vista !== `${iTempo}:${seg.r0}`) { scenaEspulsione.vista = `${iTempo}:${seg.r0}`; if (!salto) scenaEspulsione(seg.lato ?? 0, (seg.r1 - r) / vel); }
