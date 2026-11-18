@@ -11,7 +11,7 @@ import { urlFotoGiocatore } from '../lib/fotoGiocatore';
 import { avviaDiretta } from '../../campo-live/diretta.js';
 import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaFigure } from './figure.js';
-import { SFONDO_FASE_VERTICALE, LOGO_FASE } from '../lib/faseSquadra';
+import { SFONDO_FASE_VERTICALE, LOGO_FASE, MUSICA_FASE } from '../lib/faseSquadra';
 import { stadioDi } from './stadi.js';
 import { media } from '../lib/media';
 import { LOGO_CONFERENZA_EMBLEMA, NOME_CONFERENZA } from '../lib/conferenze';
@@ -179,8 +179,8 @@ async function avvia() {
     : { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }),
     frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice }) }) };
 
-  // il tifo in sottofondo e il boato a ogni gol; la canzone del gol di casa arrivera' col Prepartita di LootOne
-  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', ...(inno ? { golCasa: inno } : {}) };
+  // il tifo in sottofondo, il boato a ogni gol, l'inno ai gol di casa e la sigla della competizione durante l'intro
+  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', sigla: MUSICA_FASE[fase], ...(inno ? { golCasa: inno } : {}) };
   // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];
   avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { allenatori, figura: (tela, g, l, urlFoto) => figure.figura(tela, g, l, urlFoto), ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });

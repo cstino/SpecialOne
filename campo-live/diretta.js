@@ -15,7 +15,7 @@ import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './divise.js';
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
 import { avanza as avanzaArbitro } from './arbitro.js';
-import { creaIntro, lineeDi } from './intro.js';
+import { creaIntro, lineeDi, DURATA_INTRO } from './intro.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -49,6 +49,31 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const esultanza = (() => { if (!suoni.golCasa || typeof Audio !== 'function') return null;
     try { const a = window.parent !== window ? window.parent.__s1Suoni?.inno : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.src = suoni.golCasa; a.load?.(); return a; } } catch { /* altra origine */ }
     return new Audio(suoni.golCasa); })();
+  // La sigla della competizione (suoni.sigla: Regular Season, Title Playoff o Draft Playoff) accompagna l'intro, in
+  // giro continuo come nella vecchia intro dell'app (MatchIntro.tsx), e si spegne al calcio d'inizio. Chi entra a
+  // intro gia' cominciata la sente dal punto giusto. Il lettore lo prepara l'app nel tocco che apre la partita
+  // (chiave «sigla», come l'inno): qui gli si da' il file della fase.
+  const sigla = (() => { if (!suoni.sigla || typeof Audio !== 'function') return null;
+    try { const a = window.parent !== window ? window.parent.__s1Suoni?.sigla : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.volume = 1; a.loop = true; a.src = suoni.sigla; a.load?.(); return a; } } catch { /* altra origine */ }
+    return Object.assign(new Audio(suoni.sigla), { loop: true, preload: 'auto' }); })();
+  let siglaSfuma = null;
+  function fermaSigla(piano) {
+    if (!sigla || sigla.paused || siglaSfuma) return;
+    if (!piano) { sigla.pause(); return; }
+    // al via si abbassa in un secondo (sull'iPhone il volume non si cambia: li' si ferma dopo quel secondo)
+    const v0 = sigla.volume; let passo = 0;
+    siglaSfuma = setInterval(() => { passo++; try { sigla.volume = Math.max(0, v0 * (1 - passo / 10)); } catch { /* niente */ }
+      if (passo >= 10) { clearInterval(siglaSfuma); siglaSfuma = null; sigla.pause(); try { sigla.volume = 1; } catch { /* niente */ } } }, 100);
+  }
+  function suonaSigla(mancano) {
+    if (!sigla) return;
+    const dentro = mancano != null && mancano > 0 && mancano <= DURATA_INTRO;
+    if (!dentro || !audio) { fermaSigla(dentro ? false : true); return; }
+    if (!sigla.paused || siglaSfuma) return;
+    const d = sigla.duration, pos = DURATA_INTRO - mancano;
+    try { sigla.currentTime = Number.isFinite(d) && d > 0 ? pos % d : pos; } catch { /* non ancora caricato: parte dall'inizio */ }
+    sigla.__sblocco = false; sigla.muted = false; sigla.play().catch(() => {});
+  }
   // il boato del pubblico a ogni gol (suoni.boato): pieno per la squadra di casa, piu' lontano per gli ospiti
   const boato = lettore('boato', suoni.boato);
   // opzioni.audioAcceso: l'audio parte da solo. Se il telefono non lo lascia suonare prima di un tocco, parte al
@@ -113,7 +138,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // frattempo il lettore e' stato fatto partire davvero (vero = true) lo sblocco non lo ferma: prima poteva
     // zittire il tifo o un boato partiti nello stesso istante.
     if (dallApp) return;
-    for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.__sblocco = true;
+    for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, sigla, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.__sblocco = true;
       a.play().then(() => { if (a.__sblocco) { a.pause(); a.currentTime = 0; } a.__sblocco = false; a.muted = false; }).catch(() => { a.__sblocco = false; a.muted = false; }); }
   }
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
@@ -136,7 +161,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
     audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio);
-    if (!audio) { esultanza?.pause(); boato?.pause(); }
+    if (!audio) { esultanza?.pause(); boato?.pause(); fermaSigla(false); }
   });
   segnaAudio();
   if (typeof document !== 'undefined') {
@@ -836,6 +861,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function dalServer() {
     const s = ric.stato();
     if (intro) { if (s.fase === 'attesa') intro.aggiorna(s.mancano, s.presentazione); else intro.chiudi(); }
+    suonaSigla(s.fase === 'attesa' ? s.mancano : null);
     // all'intervallo il sipario conta i secondi che mancano alla ripresa
     scrivi('#sipConto', s.fase === 'intervallo' && s.mancano != null ? `Si riprende fra ${mmss(s.mancano)}` : s.fase === 'fine' ? '' : '');
     if (s.fase === 'assente') { scrivi('#minuto', ''); scriviStato('NON DISPONIBILE'); return false; }

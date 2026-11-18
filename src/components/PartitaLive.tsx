@@ -23,6 +23,8 @@ const SUONI_LIVE: Record<string, string> = {
   boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a',
   // l'inno di casa: qui parte muto con un file qualunque solo per sbloccare il lettore; la pagina della live gli da' poi il file vero
   inno: '/suoni-effetti/fischio.m4a',
+  // la sigla della competizione durante l'intro: stesso trucco dell'inno, il file della fase lo mette la pagina
+  sigla: '/suoni-effetti/fischio.m4a',
 }
 function preparaSuoni() {
   const w = window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }
