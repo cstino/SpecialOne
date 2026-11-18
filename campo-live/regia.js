@@ -21,6 +21,7 @@ export const REGIA = {
   VEL_MEZZA: 4,          // i tiri fuori o murati
   SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
                          // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
+  SEC_ROSSO: 3.6,        // l'annuncio del cartellino rosso (18/11): fischio e scritta a tutto schermo, gioco fermo
   SEC_INFORTUNIO: 4.5,   // secondi veri a gioco fermo per un infortunio quando il cambio lo fa il secondo
   SEC_SCELTA: 10,        // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia,
                          // con tutta la panchina da scorrere: 17/11, prima 6)
@@ -47,7 +48,7 @@ function REGIA_VAR() {
 }
 
 
-const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6, var: 7 };
+const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6, rosso: 6.5, var: 7 };
 // la pausa del rigore tolto dal VAR, per intero (secondi veri), e dove finiscono i suoi momenti
 export const SEC_VAR = REGIA_VAR();
 const NOME_PIAZZATO = { angolo: 'CALCIO D\u2019ANGOLO', punizione_cross: 'PUNIZIONE', tiro: 'PUNIZIONE', rigore: 'RIGORE' };
@@ -88,6 +89,20 @@ export function creaRegia(reg, iTempo, opt = {}) {
   for (const e of reg.eventi) {
     if (e.tipo !== 'var' || e.cosa !== 'rigore_revocato' || e.tm !== iTempo + 1 || e.t < tempo.da || e.t + VAR_SOSTA <= da || e.t > a) continue;
     finestre.push({ tipo: 'var', t0: Math.max(da, e.t), t1: Math.min(a, e.t + VAR_SOSTA), extra: { lato: e.l, g: e.g, cosa: e.cosa, motivo: e.motivo, vt: e.t } });
+  }
+
+  // Il cartellino rosso (18/11, richiesta del committente): la prima parte del gioco fermo dopo il fallo diventa una
+  // pausa fissa con l'annuncio a tutto schermo («L'arbitro estrae il cartellino rosso!», o la seconda ammonizione).
+  // Il resto della sosta resta alle squadre che si dispongono per la punizione. Il rosso arrivato dopo la revisione
+  // non si annuncia di nuovo: la decisione l'ha gia' data la scena del VAR. vt/vw: dove comincia e quanto e' lunga la
+  // finestra intera, cosi' una ripianificazione a meta' riprende dallo stesso punto (come il VAR).
+  for (const e of reg.eventi) {
+    if (e.tipo !== 'rosso' || e.tm !== iTempo + 1 || e.t < tempo.da || e.t > a) continue;
+    if (reg.eventi.some((x) => x.tipo === 'var' && x.cosa === 'rosso' && x.g === e.g && x.t <= e.t && e.t - x.t <= VAR_SOSTA + 1)) continue;
+    const q = reg.quadri.find((x) => x.t > e.t + 0.05);
+    const vw = Math.max(0.5, ((q ? q.t : e.t + 6) - e.t) * 0.55);
+    if (e.t + vw <= da) continue;
+    finestre.push({ tipo: 'rosso', t0: Math.max(da, e.t), t1: Math.min(a, e.t + vw), extra: { lato: e.l, g: e.g, ...(e.doppio ? { doppio: 1 } : {}), vt: e.t, vw } });
   }
 
   // calci piazzati: prima le squadre si dispongono (campo-live/piazzati.js), poi la battuta si guarda. Senza queste
@@ -145,6 +160,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     else if (s.tipo === 'mezza') s.sec = d / C.VEL_MEZZA;
     else if (s.tipo === 'festa') { s.sec = Math.min(C.SEC_FESTA, d); feste += s.sec; continue; }
     else if (s.tipo === 'var') { s.sec = SEC_VAR.tot * (s.t1 - s.t0) / VAR_SOSTA; s.intera = 1; feste += s.sec; continue; }
+    else if (s.tipo === 'rosso') { s.sec = C.SEC_ROSSO * (s.t1 - s.t0) / s.vw; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'infortunio') { s.sec = s.scelta ? C.SEC_SCELTA + C.SEC_DOPO_SCELTA : C.SEC_INFORTUNIO; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
     else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);
@@ -161,6 +177,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     s.r0 = r;
     r += s.peso != null ? s.peso * lambda : s.sec * (s.tipo === 'festa' ? strettaFeste : s.intera ? 1 : stretta);
     if (s.tipo === 'infortunio' && s.scelta) s.scade = s.r0 + C.SEC_SCELTA;
+    if (s.tipo === 'rosso') s.v0 = s.r0 - C.SEC_ROSSO * (s.t0 - s.vt) / s.vw;
     if (s.tipo === 'var') s.v0 = s.r0 - SEC_VAR.tot * (s.t0 - s.vt) / VAR_SOSTA;   // l'inizio vero della pausa: i momenti si contano da qui   // fino a quando l'allenatore puo' scegliere
     s.r1 = r;
   }

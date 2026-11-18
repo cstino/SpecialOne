@@ -487,6 +487,19 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     else { B?.classList.remove('su'); const e = { tipo: 'var', cosa: s.cosa, motivo: s.motivo, g: s.g, l: s.lato }, t = testoVar(e); cronaca(t, minutoA(oraDiGioco()), 'forte', 'fischio', s.lato); scenaVar(t, e); }
     ric0.momento = momento;
   }
+  // Il cartellino rosso (18/11, richiesta del committente): come il rigore, fischio e scritta a tutto schermo per tutta
+  // la pausa 'rosso' della regia (lato, g = l'espulso, doppio = seconda ammonizione, v0 = inizio della pausa), con il
+  // cartellino che entra di taglio e sotto chi e' stato espulso. Chi arriva a pausa cominciata non sente il fischio.
+  function scenaRosso(s) {
+    if (typeof document === 'undefined') return;
+    const v0 = s.v0 ?? s.r0, chiave = `R${iTempo}:${v0.toFixed(2)}`;
+    if (ric0.chiave === chiave) return;
+    ric0.chiave = chiave; ric0.momento = 0;
+    const B = document.querySelector('#richiamo'); if (!B) return;
+    const chi = B.querySelector('#rcChi'); if (chi) chi.textContent = `${nome(s.g)} \u00b7 ${squadre[s.lato]?.sigla ?? ''}`;
+    mostraRichiamo(B, 'rosso', s.doppio ? 'Seconda ammonizione: \u00e8 cartellino' : 'L\u2019arbitro estrae il cartellino', 'Rosso!');
+    if (r - v0 < 0.6) fischia();
+  }
   // le due righe sono larghe uguali (textLength): sopra la frase, sotto la parola grande
   function mostraRichiamo(B, tono, sopra, sotto) {
     if (!B) return;
@@ -712,7 +725,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (e.tipo === 'rigori_fine') { rigoriFinali = [e.rig[0], e.rig[1]]; cronaca(`${squadre[l].nome} vince ai calci di rigore, ${e.rig[0]}–${e.rig[1]}`, 'Rigori', 'forte', 'gol', l); return; }
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
-    else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
+    else if (e.tipo === 'rosso') {
+      cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l);
+      // l'annuncio lo fa la pausa 'rosso' della regia (scenaRosso); se non c'e' (partita calcolata prima del 18/11, o
+      // rosso dopo il VAR, gia' raccontato dalla sua scena) resta l'avviso piccolo di prima
+      if (!muto && typeof document !== 'undefined') setTimeout(() => { if (!String(ric0.chiave ?? '').startsWith('R')) avviso('ROSSO', 'rosso'); }, 1200);
+    }
     else if (e.tipo === 'var' && e.cosa === 'rigore_revocato' && !muto) {
       cronaca(`Calcio di rigore per ${squadre[1 - l]?.sigla ?? ''}`, m, 'forte', 'rigore', 1 - l);   // la decisione la scrive scenaRichiamo, col responso
       // ripiego: se la regia non ha la pausa del richiamo (partita calcolata prima del 18/11) la sequenza non parte;
@@ -789,7 +807,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const sc = scenaA(reg, t);
     const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
     if (fase === 'gioco' && seg.tipo === 'infortunio') scenaInfortunio(seg); else if (inf.chiave) chiudiInfortunio();
-    if (fase === 'gioco' && seg.tipo === 'var') scenaRichiamo(seg); else if (ric0.chiave != null) chiudiRichiamo();
+    if (fase === 'gioco' && seg.tipo === 'var') scenaRichiamo(seg); else if (fase === 'gioco' && seg.tipo === 'rosso') scenaRosso(seg); else if (ric0.chiave != null) chiudiRichiamo();
     if (fase === 'gioco' && seg.tipo === 'espulsione' && scenaEspulsione.vista !== `${iTempo}:${seg.r0}`) { scenaEspulsione.vista = `${iTempo}:${seg.r0}`; if (!salto) scenaEspulsione(seg.lato ?? 0, (seg.r1 - r) / vel); }
     campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel, fermo: fase !== 'gioco' });
     salto = false;

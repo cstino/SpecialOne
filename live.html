@@ -353,6 +353,18 @@
   /* Il rigore tolto dal VAR (18/11): le scritte grandi, in diagonale, a tutto schermo. data-tono: rigore (oro) o var (blu) */
   .richiamo { --tono: #ffd23a; --scuro: #2e2203; position: fixed; inset: 0; z-index: 27; overflow: hidden; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
   .richiamo[data-tono="var"] { --tono: #5fc8ff; --scuro: #04223a; }
+  .richiamo[data-tono="rosso"] { --tono: #ff3347; --scuro: #3a050c; }
+  /* il rosso: il cartellino entra di taglio sopra la scritta, sotto chi e' stato espulso */
+  .rcCarta, .rcChi { position: relative; display: none; }
+  .richiamo[data-tono="rosso"] .rcCarta, .richiamo[data-tono="rosso"] .rcChi { display: block; }
+  .richiamo { grid-auto-rows: max-content; align-content: center; }
+  .rcCarta { width: 62px; height: 88px; margin-bottom: -6px; border-radius: 8px; background: linear-gradient(150deg, #ff5a68, #e0102a 55%, #a80018); box-shadow: 0 0 0 3px rgba(255, 255, 255, .9), 0 14px 30px rgba(0, 0, 0, .5), 0 0 46px rgba(255, 51, 71, .7); transform: rotate(12deg); }
+  .rcChi { margin-top: 2px; transform: rotate(-9deg); font-family: var(--carattere-card); font-size: 20px; font-weight: 700; line-height: 1.2; color: #fff; text-align: center; text-shadow: 0 2px 10px rgba(0, 0, 0, .8); max-width: 90vw; overflow-wrap: anywhere; }
+  .richiamo.su .rcCarta { animation: rcCarta .5s cubic-bezier(.2, 1.3, .4, 1) both; }
+  .richiamo.su .rcChi { animation: rcChi .4s .3s ease-out both; }
+  @keyframes rcChi { from { opacity: 0; transform: translateY(12px) rotate(-9deg); } to { opacity: 1; transform: rotate(-9deg); } }
+  @keyframes rcCarta { from { opacity: 0; transform: translateY(-60px) rotate(-40deg) scale(1.6); } to { opacity: 1; transform: rotate(12deg); } }
+  @media (prefers-reduced-motion: reduce) { .richiamo.su .rcCarta, .richiamo.su .rcChi { animation: none; } }
   .richiamo.su { opacity: 1; visibility: visible; transition: opacity .12s ease; }
   .rcFondo { position: absolute; inset: 0; background: radial-gradient(70% 40% at 50% 50%, color-mix(in srgb, var(--tono) 30%, transparent), transparent 72%), rgba(6, 4, 12, .72); }
   .rcLama { position: absolute; left: -20%; right: -20%; top: 50%; height: 34%; transform: translateY(-50%) rotate(-9deg); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--scuro) 85%, transparent) 18%, color-mix(in srgb, var(--scuro) 85%, transparent) 82%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tono) 45%, transparent); }
@@ -781,10 +793,12 @@
 <div id="richiamo" class="richiamo" aria-live="assertive">
   <div class="rcFondo"></div>
   <div class="rcLama"></div>
+  <div class="rcCarta" aria-hidden="true"></div>
   <svg class="rcScritta" viewBox="0 0 420 200" role="img" aria-label="">
     <text id="rcSopra" class="rcSopra" x="210" y="60" textLength="380" lengthAdjust="spacingAndGlyphs" text-anchor="middle"></text>
     <text id="rcSotto" class="rcSotto" x="210" y="160" textLength="380" lengthAdjust="spacingAndGlyphs" text-anchor="middle"></text>
   </svg>
+  <div id="rcChi" class="rcChi"></div>
 </div>
 <div id="cacciato" class="cacciato" aria-hidden="true">
   <div class="caFondo"></div>
