@@ -125,14 +125,18 @@
 
   /* ---------- sotto il campo ---------- */
   .fondo { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); border-top: 1px solid var(--bordo); background: var(--pannello); display: grid; gap: 8px; }
-  .cronaca { height: 42px; overflow: hidden; display: grid; grid-auto-rows: 21px; }
-  .cronaca li { display: flex; gap: 8px; align-items: baseline; font-size: 15px; font-weight: 500; color: var(--tenue); white-space: nowrap; overflow: hidden; }
-  .cronaca li span:last-child { overflow: hidden; text-overflow: ellipsis; }
-  .cronaca li:first-child { color: var(--testo); font-weight: 600; }
+  .cronaca { height: 42px; overflow: hidden; display: grid; grid-auto-rows: 42px; align-items: center; }
+  .cronaca li { display: flex; gap: 9px; align-items: center; min-width: 0; color: var(--testo); overflow: hidden; }
   .cronaca .min { flex: none; width: 38px; font-size: 13px; font-weight: 700; color: var(--tenue); font-variant-numeric: tabular-nums; }
-  .cronaca .rete { font-weight: 800; }
-  .cronaca .rete.lato0 span:last-child { color: var(--casa); } .cronaca .rete.lato1 span:last-child { color: var(--ospite); }
-  .cronaca .giallo span:last-child { color: #ffd23a; } .cronaca .rosso span:last-child { color: #ff5a6c; } .cronaca .forte span:last-child { color: #fff; }
+  /* l'icona dell'evento, poi sopra in piccolo cos'e' e per chi, sotto in grande il fatto */
+  .crIc { flex: none; display: grid; place-items: center; width: 26px; height: 26px; }
+  .crIc .ic.seg, .crIc .ic.gol1 { width: 24px; height: 24px; } .crIc .ic.gia, .crIc .ic.ros { width: 15px; height: 21px; border-radius: 3px; } .crIc .ic.inf { width: 20px; height: 20px; border-radius: 5px; background-size: 11px 4px, 4px 11px, auto; }
+  .crTesti { flex: 1; min-width: 0; display: grid; gap: 1px; }
+  .crTesti small { font-size: 11px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crTesti b { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cronaca li:not(.due) .crTesti b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .cronaca .giallo small { color: #ffd23a; } .cronaca .rosso small { color: #ff5a6c; }
+  .cronaca .rete b { font-weight: 800; } .cronaca .rete.lato0 small { color: var(--casa); } .cronaca .rete.lato1 small { color: var(--ospite); }
   .cronaca li.nuova { animation: entra .35s ease-out both; }
   /* il pannello degli ordini: carattere dell'app, niente maiuscole */
   .ordini { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
@@ -644,11 +648,13 @@
   .fondo::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--casa) 22%, var(--accento) 50%, var(--ospite) 78%, transparent); box-shadow: 0 0 16px var(--accento); }
   /* un messaggio per volta, grande (18/11): va a capo su due righe invece di tagliarsi */
   .cronaca { height: 52px; grid-auto-rows: 52px; align-items: center; padding: 0 2px; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
-  .cronaca li { align-items: center; gap: 10px; font-size: 17px; font-weight: 600; line-height: 1.2; color: #fff; white-space: normal; }
-  .cronaca li span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: clip; text-wrap: balance; }
-  .cronaca li:first-child { color: #fff; font-weight: 600; font-size: 17px; }
-  .cronaca .min { width: auto; min-width: 44px; padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .78); font: italic 800 16px/1.3 var(--carattere); text-align: center; } .cronaca .min:empty { display: none; }
-  .cronaca li:first-child .min { background: var(--accento); color: #150a2a; }
+  .cronaca li { gap: 10px; line-height: 1.2; color: #fff; }
+  .cronaca .min { width: auto; min-width: 44px; padding: 3px 8px; border-radius: 8px; background: var(--accento); color: #150a2a; font: italic 800 16px/1.3 var(--carattere); text-align: center; } .cronaca .min:empty { display: none; }
+  .crIc { width: 28px; height: 28px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .45)); }
+  .crTesti small { font: 700 11.5px/1.25 var(--carattere-card); color: rgba(255, 255, 255, .62); }
+  .crTesti b { font: 600 17px/1.2 var(--carattere-card); color: #fff; }
+  .cronaca li:not(.due) .crTesti b { text-wrap: balance; }
+  .cronaca .rete b { font-weight: 800; }
   .ordini { gap: 7px; }
   .ordini button { --t: var(--accento); min-height: 66px; padding: 9px 2px 9px; border-radius: 4px 16px 4px 16px; background: linear-gradient(165deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03) 55%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 2px 0 color-mix(in srgb, var(--t) 85%, transparent), 0 8px 18px rgba(0, 0, 0, .4); font: 700 13px/1.1 var(--carattere-card); overflow: hidden; transition: transform .12s ease, background .15s ease; }
   .ordini button::before { content: ""; position: absolute; inset: 0; background: radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--t) 34%, transparent), transparent 75%); pointer-events: none; }
