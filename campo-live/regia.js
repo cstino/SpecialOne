@@ -9,6 +9,9 @@
 //  t = secondi di partita (motore), r = secondi veri dall'inizio del tempo.
 // ============================================================
 
+import { CFG } from '../motore-live/base.js';
+const VAR_SOSTA = CFG.VAR_SOSTA;
+
 export const REGIA = {
   SEC_TEMPO: 150,        // secondi veri per ogni tempo
   SEC_SUPPL: 50,         // ... e per ogni tempo supplementare (15 minuti invece di 45)
@@ -22,6 +25,10 @@ export const REGIA = {
   SEC_SCELTA: 10,        // ... quando guida l'allenatore: i secondi che ha per scegliere chi entra (conto alla rovescia,
                          // con tutta la panchina da scorrere: 17/11, prima 6)
   SEC_DOPO_SCELTA: 3,    // ... e quelli che seguono, in cui si vede chi entra e i telefoni ricevono il seguito
+  SEC_VAR_RIGORE: 2.6,   // il rigore poi tolto dal VAR (18/11): la scritta «E' calcio di rigore» dopo il fischio
+  SEC_VAR_POSA: 3.2,     // ... le squadre che si dispongono per il rigore
+  SEC_VAR_RICHIAMO: 2.8, // ... il secondo fischio e «L'arbitro viene richiamato al VAR!»
+  SEC_VAR_ESITO: 8.6,    // ... la scena del VAR col responso (dura 8,2 secondi col filmato)
   SEC_ESPULSIONE: 4.5,   // secondi veri a gioco fermo quando l'arbitro caccia un allenatore (campo-live/flusso.js)
   PESO_MORTO: 0.2,       // un secondo a palla ferma dura un quinto di uno giocato
   PRIMA: 13,             // di quanti secondi di partita al massimo si torna indietro prima del tiro
@@ -34,8 +41,15 @@ export const REGIA = {
   PUNIZIONE_ENTRO: 38,   // le punizioni messe in mezzo si guardano solo se battute entro questi metri dalla porta
   PIAZZATI: true,        // spento: i calci piazzati scorrono come il resto (serve alle prove)
 };
+function REGIA_VAR() {
+  const R = REGIA, a = R.SEC_VAR_RIGORE, b = a + R.SEC_VAR_POSA, c = b + R.SEC_VAR_RICHIAMO;
+  return { rigore: a, posa: b, richiamo: c, tot: c + R.SEC_VAR_ESITO };
+}
 
-const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6 };
+
+const PRIO = { flusso: 0, morto: 1, posa: 2, posaLunga: 2, festa: 3, piazzato: 3, mezza: 4, azione: 5, infortunio: 6, var: 7 };
+// la pausa del rigore tolto dal VAR, per intero (secondi veri), e dove finiscono i suoi momenti
+export const SEC_VAR = REGIA_VAR();
 const NOME_PIAZZATO = { angolo: 'CALCIO D\u2019ANGOLO', punizione_cross: 'PUNIZIONE', tiro: 'PUNIZIONE', rigore: 'RIGORE' };
 const TOCCHI = new Set(['passaggio', 'filtrante', 'lancio', 'conduzione', 'dribbling', 'cross', 'angolo', 'punizione', 'punizione_cross', 'rimessa', 'rinvio']);
 
@@ -64,6 +78,16 @@ export function creaRegia(reg, iTempo, opt = {}) {
     const q = reg.quadri.find((x) => x.t > e.t + 0.05);
     if (!q || q.t <= da) continue;
     finestre.push({ tipo: 'infortunio', t0: Math.max(da, e.t), t1: Math.min(a, q.t), extra: { lato: e.l, g: e.g, ...(e.cons ? { cons: e.cons } : {}), ...(e.scelta ? { scelta: 1 } : {}) } });
+  }
+
+  // Il rigore fischiato e poi tolto dal VAR (18/11, richiesta del committente): tutta la revisione diventa una pausa a
+  // schermo di durata fissa, uguale per tutti, con i suoi quattro momenti (scritta del rigore, squadre che si
+  // dispongono, richiamo al VAR, responso). La disegna diretta.js (scenaRichiamo), le posizioni le mette registro.js.
+  // Se si ripianifica a pausa gia' cominciata (un ordine dato durante la revisione) la pausa riprende da dove era: si
+  // cerca anche fra gli eventi prima di «da», e la sua durata e il suo inizio (v0) si contano dal fischio (vt).
+  for (const e of reg.eventi) {
+    if (e.tipo !== 'var' || e.cosa !== 'rigore_revocato' || e.tm !== iTempo + 1 || e.t < tempo.da || e.t + VAR_SOSTA <= da || e.t > a) continue;
+    finestre.push({ tipo: 'var', t0: Math.max(da, e.t), t1: Math.min(a, e.t + VAR_SOSTA), extra: { lato: e.l, g: e.g, cosa: e.cosa, motivo: e.motivo, vt: e.t } });
   }
 
   // calci piazzati: prima le squadre si dispongono (campo-live/piazzati.js), poi la battuta si guarda. Senza queste
@@ -120,6 +144,7 @@ export function creaRegia(reg, iTempo, opt = {}) {
     if (s.tipo === 'azione') s.sec = d / C.VEL_AZIONE;
     else if (s.tipo === 'mezza') s.sec = d / C.VEL_MEZZA;
     else if (s.tipo === 'festa') { s.sec = Math.min(C.SEC_FESTA, d); feste += s.sec; continue; }
+    else if (s.tipo === 'var') { s.sec = SEC_VAR.tot * (s.t1 - s.t0) / VAR_SOSTA; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'infortunio') { s.sec = s.scelta ? C.SEC_SCELTA + C.SEC_DOPO_SCELTA : C.SEC_INFORTUNIO; s.intera = 1; feste += s.sec; continue; }
     else if (s.tipo === 'posa') s.sec = Math.min(C.SEC_POSA, d);
     else if (s.tipo === 'posaLunga') s.sec = Math.min(C.SEC_POSA_RIGORE, d);
@@ -135,7 +160,8 @@ export function creaRegia(reg, iTempo, opt = {}) {
   for (const s of segmenti) {
     s.r0 = r;
     r += s.peso != null ? s.peso * lambda : s.sec * (s.tipo === 'festa' ? strettaFeste : s.intera ? 1 : stretta);
-    if (s.tipo === 'infortunio' && s.scelta) s.scade = s.r0 + C.SEC_SCELTA;   // fino a quando l'allenatore puo' scegliere
+    if (s.tipo === 'infortunio' && s.scelta) s.scade = s.r0 + C.SEC_SCELTA;
+    if (s.tipo === 'var') s.v0 = s.r0 - SEC_VAR.tot * (s.t0 - s.vt) / VAR_SOSTA;   // l'inizio vero della pausa: i momenti si contano da qui   // fino a quando l'allenatore puo' scegliere
     s.r1 = r;
   }
 

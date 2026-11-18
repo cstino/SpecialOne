@@ -12,6 +12,9 @@
 import { unaAzione } from '../motore-live/motore.js';
 import { CAMPO, inCampo } from '../motore-live/campo.js';
 import { disposizione } from './piazzati.js';
+import { SEC_VAR } from './regia.js';
+import { CFG } from '../motore-live/base.js';
+const VAR_SOSTA = CFG.VAR_SOSTA;
 
 const VOLO = new Set(['passaggio', 'filtrante', 'lancio', 'rinvio', 'rimessa', 'cross', 'angolo', 'punizione_cross']);
 const PER_ARIA = new Set(['cross', 'angolo', 'punizione_cross']);
@@ -43,6 +46,8 @@ export function creaRegistro(p) {
   const q0 = quadro(p, null, vivo);
   const reg = { p, giocatori, quadri: [q0], eventi: [...p.eventi], palla: [], gesti: [], effetti: [], tempi: [{ tm: 1, da: 0, a: null }] };
   punto(reg, 0, CAMPO.L / 2, CAMPO.W / 2, q0.chi, 0);
+  const via = p.eventi.find((e) => e.tipo === 'calcio_inizio');
+  if (via) dispostiAlVia(reg.gesti, q0.sq, via, via.t - 120);   // prima del fischio d'inizio, gia' schierati
   return reg;
 }
 
@@ -55,6 +60,28 @@ function punto(reg, t, x, y, chi = null, alto = 0, ferma = false) {
 }
 
 const ultimo = (reg) => reg.palla[reg.palla.length - 1];
+
+// Al calcio d'inizio (inizio dei tempi e dopo ogni gol) ognuno sta nella sua meta' campo, come da regolamento
+// (18/11, segnalato dal committente: prima restavano sparsi per tutto il campo). Il modulo si schiaccia fino a
+// meta' campo; chi non batte resta fuori dal cerchio; chi batte e' sulla palla e un compagno gli sta accanto.
+// Ci si mette durante il tempo morto prima della ripresa (da t0) e si parte quando la palla si muove. Solo scena.
+function dispostiAlVia(G, squadre, e, t0) {
+  const t1 = e.t + 0.45;
+  G.push({ t0, t1: e.t + 0.05, id: e.g, x: 52.5 + (e.l === 0 ? -0.6 : 0.6), y: 34 });   // chi batte, sulla palla
+  for (let l = 0; l < 2; l++) {
+    const sq = squadre[l].inCampo, batte = l === e.l;
+    let vicino = null;
+    if (batte) { let dMin = Infinity; for (const g of sq) { if (g.id === e.g || g.rep === 'GK' || !g.base) continue; const d = Math.hypot(g.base[0] - 72, g.base[1] - 34); if (d < dMin) { dMin = d; vicino = g; } } }
+    for (const g of sq) {
+      if (g.id === e.g || !g.base) continue;
+      let u = g.rep === 'GK' ? g.base[0] : Math.min(49.5, 4 + g.base[0] * 0.62), v = g.base[1];
+      if (vicino && g.id === vicino.id) { u = 51.8; v = 34 + (v < 34 ? -2.4 : 2.4); }
+      else if (!batte) { const dv = Math.abs(v - 34); if (dv < 10.2) u = Math.min(u, 52.5 - Math.sqrt(10.2 * 10.2 - dv * dv)); }
+      const [x, y] = inCampo(l, u, v);
+      G.push({ t0, t1, id: g.id, x, y });
+    }
+  }
+}
 
 function traccia(reg, q1, evs) {
   const G = reg.gesti, F = reg.effetti, prec = reg.quadri[reg.quadri.length - 1];
@@ -85,7 +112,14 @@ function traccia(reg, q1, evs) {
   }
   for (const e of evs) {
     const da = e.da, a = e.a;
-    if (e.tipo === 'calcio_inizio') { punto(reg, e.t, 52.5, 34, e.g); continue; }
+    if (e.tipo === 'calcio_inizio') {
+      punto(reg, e.t, 52.5, 34, e.g);
+      // all'inizio di un tempo ci si trova gia' schierati (il tempo prima e' finito con la palla in gioco); dopo un gol
+      // ci si va a mettere durante la festa
+      const nuovoTempo = evs.some((x) => x.tipo === 'intervallo' || x.tipo === 'inizio');
+      dispostiAlVia(G, q1.sq, e, nuovoTempo ? e.t - 0.01 : prec.morto > 2 ? prec.t - prec.morto * 0.4 : e.t - 2.5);
+      continue;
+    }
     if (VOLO.has(e.tipo)) {
       const d = Math.hypot(a[0] - da[0], a[1] - da[1]);
       const aria = PER_ARIA.has(e.tipo) || e.lungo || d > 30;
@@ -101,7 +135,7 @@ function traccia(reg, q1, evs) {
       // mettere: si muove da quando la scena si rimette in posizione per la ripresa, non da quando si batte
       const prima = prec.morto > 2 && e.t - prec.t < 0.1 ? prec.morto * 0.4 : 0;
       // su un calcio piazzato chi riceve e' coi compagni (piazzati.js) e parte quando la palla lascia il piede
-      const fermoCoiCompagni = disposti && e.t - prec.t < 0.2;
+      const fermoCoiCompagni = (disposti && e.t - prec.t < 0.2) || evs[evs.findIndex((x) => x.tipo === 'calcio_inizio') + 1] === e;
       G.push({ t0: fermoCoiCompagni ? parte : e.t - prima, t1: e.t + e.dur + 0.2, id: e.g2, x: a[0], y: a[1], inGioco: e.fg ? parte - 1 : parte, fg: e.fg ? 1 : 0 });
       // Sui palloni messi in mezzo chi marca salta insieme a chi riceve: va sul punto di caduta, un passo dalla parte
       // della sua porta. Senza, quando il cross non riusciva la palla scendeva su un attaccante solo e un istante dopo
@@ -150,6 +184,22 @@ function traccia(reg, q1, evs) {
       F.push({ tipo: 'recupero', t0: e.t, a, l: e.l, g: e.g });
       continue;
     }
+    if (e.tipo === 'var' && e.cosa === 'rigore_revocato') {
+      // Il rigore poi tolto dal VAR: durante la pausa (regia 'var', SEC_VAR) la palla va sul dischetto e le squadre si
+      // dispongono per il rigore, come se si dovesse battere; poi arriva il richiamo al VAR e il responso, e si riparte
+      // da dove dice il motore. Le frazioni della pausa sono quelle della regia, che la scorre a velocita' costante.
+      const D = VAR_SOSTA, att = 1 - e.l, sp = inCampo(att, 94, 34), av = att === 0 ? 1 : -1;
+      const fallo = [...evs].reverse().find((x) => x.tipo === 'fallo' && x.t <= e.t + 0.01);
+      const batte = fallo?.g2 ?? null, f = (sec) => e.t + D * (sec / SEC_VAR.tot);
+      const u0 = ultimo(reg);
+      punto(reg, f(SEC_VAR.rigore * 0.8), u0.x, u0.y, null, 0, true);
+      punto(reg, f(SEC_VAR.rigore), sp[0], sp[1], null, 0, true);
+      punto(reg, e.t + D * 0.985, sp[0], sp[1], null, 0, true);
+      const t0 = f(SEC_VAR.rigore * 0.6), t1 = e.t + D * 0.985;
+      for (const d of disposizione('rigore', att, sp, prec.sq, batte, null, null)) G.push({ t0, t1, id: d.id, x: d.x, y: d.y });
+      if (batte != null) G.push({ t0, t1, id: batte, x: sp[0] - av * 4.2, y: sp[1] + 1.1 });
+      continue;
+    }
     if (e.tipo === 'gol') {
       F.push({ tipo: 'gol', t0: e.t, l: e.l, g: e.g, assist: e.assist, ris: e.ris });
       // l'assist serve anche alla festa del gol, che parte dall'esito del tiro
@@ -158,6 +208,18 @@ function traccia(reg, q1, evs) {
     else if (e.tipo === 'fallo') F.push({ tipo: 'fallo', t0: e.t, a, l: e.l, g: e.g });
     else if (e.tipo === 'giallo' || e.tipo === 'rosso') F.push({ tipo: e.tipo, t0: e.t, l: e.l, g: e.g });
     else if (e.tipo === 'fuorigioco') F.push({ tipo: 'fuorigioco', t0: e.t, a, l: e.l, g: e.g });
+  }
+  // Il cross respinto in calcio d'angolo o in rimessa (18/11): il motore non scrive la respinta (decide solo che si
+  // riparte da li'), e la palla restava ferma sull'attaccante per tutto il tempo morto, poi ricompariva alla bandierina.
+  // Qui chi marca la colpisce e la manda oltre la linea, dalla parte della ripresa. Solo scena: niente dadi.
+  const ult = evs[evs.length - 1];
+  if (q1.morto > 2 && (q1.fermo === 'angolo' || q1.fermo === 'rimessa') && ult && PER_ARIA.has(ult.tipo) && ult.a && ult.m != null) {
+    const t0 = ult.t + ult.dur + 0.12, sx = q1.palla[0] > CAMPO.L / 2, alto = q1.palla[1] < CAMPO.W / 2, scarto = (ult.m % 7) * 0.9;
+    const fuori = q1.fermo === 'angolo' ? [sx ? CAMPO.L + 1.6 : -1.6, alto ? 5 + scarto : CAMPO.W - 5 - scarto]
+      : [q1.palla[0], alto ? -1.6 : CAMPO.W + 1.6];
+    punto(reg, t0, ult.a[0], ult.a[1], null, 0.55);
+    punto(reg, t0 + 0.8, fuori[0], fuori[1], null);
+    F.push({ tipo: 'recupero', t0, a: ult.a, l: 1 - ult.l, g: ult.m });
   }
   // fine dell'azione: la palla arriva dove il motore la lascia. Se c'e' stato gioco fermo, resta li' per un po'
   // e poi ricompare al punto della ripresa.

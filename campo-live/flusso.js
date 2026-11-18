@@ -213,7 +213,7 @@ export function taglia({ reg, regie }, da = null) {
       // e non cambia se un ordine riscrive il seguito
       const seg = regia.segmenti.filter((s) => s.r0 < r1 && s.r1 > r0).map((s) => {
         const a = Math.max(s.r0, r0), b = Math.min(s.r1, r1), su = (r) => s.t0 + (s.t1 - s.t0) * ((r - s.r0) / Math.max(1e-9, s.r1 - s.r0));
-        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}), ...(s.lato != null ? { lato: s.lato } : {}), ...(s.g != null ? { g: s.g } : {}), ...(s.cons ? { cons: s.cons } : {}), ...(s.scelta ? { scelta: 1, scade: s.scade } : {}) };
+        return { tipo: s.tipo, t0: su(a), t1: su(b), r0: a, r1: b, ...(s.nome ? { nome: s.nome } : {}), ...(s.lato != null ? { lato: s.lato } : {}), ...(s.g != null ? { g: s.g } : {}), ...(s.cons ? { cons: s.cons } : {}), ...(s.scelta ? { scelta: 1, scade: s.scade } : {}), ...(s.tipo === 'var' ? { cosa: s.cosa, motivo: s.motivo, v0: s.v0 } : {}) };
       });
       // Il cancello: dopo un infortunio con la scelta dell'allenatore, i pezzi in cui entra il cambio non si
       // consegnano prima che la scelta sia chiusa (secondi veri dal calcio d'inizio; lo applica partita_live_guarda)

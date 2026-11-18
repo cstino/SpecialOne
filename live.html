@@ -332,6 +332,21 @@
   @media (prefers-reduced-motion: reduce) { .ifCarta { transition: none; } }
   .ifEsito { margin-top: 20px; font-size: 20px; font-weight: 700; line-height: 1.25; text-wrap: balance; } .ifEsito small { display: block; margin-bottom: 3px; font-size: 13px; font-weight: 600; color: #ffc45c; }
   @media (prefers-reduced-motion: reduce) { .infortunio, .infortunio.su { transition: none; } }
+  /* Il rigore tolto dal VAR (18/11): le scritte grandi, in diagonale, a tutto schermo. data-tono: rigore (oro) o var (blu) */
+  .richiamo { --tono: #ffd23a; --scuro: #2e2203; position: fixed; inset: 0; z-index: 27; overflow: hidden; display: grid; place-items: center; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility 0s .2s; }
+  .richiamo[data-tono="var"] { --tono: #5fc8ff; --scuro: #04223a; }
+  .richiamo.su { opacity: 1; visibility: visible; transition: opacity .12s ease; }
+  .rcFondo { position: absolute; inset: 0; background: radial-gradient(70% 40% at 50% 50%, color-mix(in srgb, var(--tono) 30%, transparent), transparent 72%), rgba(6, 4, 12, .72); }
+  .rcLama { position: absolute; left: -20%; right: -20%; top: 50%; height: 34%; transform: translateY(-50%) rotate(-9deg); background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--scuro) 85%, transparent) 18%, color-mix(in srgb, var(--scuro) 85%, transparent) 82%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--tono) 45%, transparent); }
+  .rcScritta { position: relative; width: min(94vw, 620px); transform: rotate(-9deg); overflow: visible; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .45)); }
+  .rcScritta text { font-family: var(--carattere); font-style: italic; font-weight: 800; letter-spacing: 0; paint-order: stroke; stroke: var(--scuro); stroke-width: 6px; stroke-linejoin: round; }
+  .rcSopra { fill: #fff; } .rcSotto { fill: var(--tono); }
+  .richiamo.su .rcSopra { animation: rcBotta .42s cubic-bezier(.2, 1.4, .4, 1) both; transform-box: fill-box; transform-origin: 50% 50%; }
+  .richiamo.su .rcSotto { animation: rcBotta .5s .14s cubic-bezier(.2, 1.4, .4, 1) both; transform-box: fill-box; transform-origin: 50% 50%; }
+  .richiamo.su .rcLama { animation: rcLama .35s ease-out both; }
+  @keyframes rcBotta { from { opacity: 0; transform: scale(2.4) translateX(-8%); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+  @keyframes rcLama { from { transform: translateY(-50%) rotate(-9deg) scaleX(0); } to { transform: translateY(-50%) rotate(-9deg) scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .richiamo.su .rcSopra, .richiamo.su .rcSotto, .richiamo.su .rcLama { animation: none; } }
   /* L'allenatore cacciato dall'arbitro: a tutto schermo, mentre il gioco e' fermo (campo-live/flusso.js) */
   .cacciato { --durata: 4.5s; position: fixed; inset: 0; z-index: 25; overflow: hidden; display: grid; place-items: center; opacity: 0; pointer-events: none; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; color: #fff; }
   .cacciato.su { animation: feTutto var(--durata) linear both; }
@@ -597,10 +612,12 @@
   /* ---------- la plancia sotto il campo: cronaca, comandi, chi guida ---------- */
   .fondo { position: relative; padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); border-top: 0; background: linear-gradient(180deg, #17102c, #0a0812 78%); gap: 8px; }
   .fondo::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--casa) 22%, var(--accento) 50%, var(--ospite) 78%, transparent); box-shadow: 0 0 16px var(--accento); }
-  .cronaca { height: 46px; grid-auto-rows: 23px; padding: 0 2px; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
-  .cronaca li { align-items: center; font-size: 13.5px; font-weight: 500; color: rgba(255, 255, 255, .5); }
-  .cronaca li:first-child { color: #fff; font-weight: 600; font-size: 14.5px; }
-  .cronaca .min { width: auto; min-width: 34px; padding: 1px 6px; border-radius: 6px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .78); font: italic 800 13px/1.35 var(--carattere); text-align: center; } .cronaca .min:empty { visibility: hidden; }
+  /* un messaggio per volta, grande (18/11): va a capo su due righe invece di tagliarsi */
+  .cronaca { height: 52px; grid-auto-rows: 52px; align-items: center; padding: 0 2px; font-family: var(--carattere-card); letter-spacing: 0; text-transform: none; }
+  .cronaca li { align-items: center; gap: 10px; font-size: 17px; font-weight: 600; line-height: 1.2; color: #fff; white-space: normal; }
+  .cronaca li span:last-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-overflow: clip; text-wrap: balance; }
+  .cronaca li:first-child { color: #fff; font-weight: 600; font-size: 17px; }
+  .cronaca .min { width: auto; min-width: 44px; padding: 3px 8px; border-radius: 8px; background: rgba(255, 255, 255, .08); color: rgba(255, 255, 255, .78); font: italic 800 16px/1.3 var(--carattere); text-align: center; } .cronaca .min:empty { display: none; }
   .cronaca li:first-child .min { background: var(--accento); color: #150a2a; }
   .ordini { gap: 7px; }
   .ordini button { --t: var(--accento); min-height: 66px; padding: 9px 2px 9px; border-radius: 4px 16px 4px 16px; background: linear-gradient(165deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .03) 55%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14), inset 0 2px 0 color-mix(in srgb, var(--t) 85%, transparent), 0 8px 18px rgba(0, 0, 0, .4); font: 700 13px/1.1 var(--carattere-card); overflow: hidden; transition: transform .12s ease, background .15s ease; }
@@ -643,7 +660,6 @@
     .tabellone { grid-column: 1 / -1; padding: 12px max(24px, env(safe-area-inset-right, 0px)) 10px max(24px, env(safe-area-inset-left, 0px)); }
     .squadra img { width: 52px; height: 52px; } .squadra b { font-size: 30px; } .squadra small { font-size: 14px; max-width: none; }
     .fondo { border-top: 0; border-left: 1px solid var(--bordo); align-content: start; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 16px 16px; gap: 14px; }
-    .cronaca { height: 84px; }
     .numeri { grid-template-columns: repeat(3, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -743,6 +759,14 @@
     <div id="ifScelte" class="ifScelte" hidden><div id="ifCarte" class="ifCarte" role="group" aria-label="Chi entra"></div><p id="ifPiu" class="ifPiu"></p></div>
     <div id="ifEsito" class="ifEsito" hidden></div>
   </div>
+</div>
+<div id="richiamo" class="richiamo" aria-live="assertive">
+  <div class="rcFondo"></div>
+  <div class="rcLama"></div>
+  <svg class="rcScritta" viewBox="0 0 420 200" role="img" aria-label="">
+    <text id="rcSopra" class="rcSopra" x="210" y="60" textLength="380" lengthAdjust="spacingAndGlyphs" text-anchor="middle"></text>
+    <text id="rcSotto" class="rcSotto" x="210" y="160" textLength="380" lengthAdjust="spacingAndGlyphs" text-anchor="middle"></text>
+  </svg>
 </div>
 <div id="cacciato" class="cacciato" aria-hidden="true">
   <div class="caFondo"></div>

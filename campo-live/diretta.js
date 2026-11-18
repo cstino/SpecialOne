@@ -9,7 +9,7 @@
 import { creaPartita, ordina, unaAzione } from '../motore-live/motore.js';
 import { ovrNelPosto } from '../motore-live/base.js';
 import { creaRegistro, registraAzione } from './registro.js';
-import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita, REGIA } from './regia.js';
+import { creaRegia, tempoMotore, segmentoA, prossimaAzione, velocita, REGIA, SEC_VAR } from './regia.js';
 import { scenaA } from './scena.js';
 import { creaCampo, cognome } from './campo2d.js';
 import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './divise.js';
@@ -173,7 +173,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     campo.azzera();
     iTempo = 0; gol = [0, 0]; num = vuoti(); righe = []; marcatori = [[], []]; storia.length = 0; iF = 0; iE = 0;
     iniziaTempo();
-    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); nelDoc('#cacciato')?.classList.remove('su'); nelDoc('#infortunio')?.classList.remove('su'); el('#avviso').classList.remove('su');
+    el('#sipario').hidden = true; el('#gol').classList.remove('su'); nelDoc('#festa')?.classList.remove('su'); nelDoc('#cacciato')?.classList.remove('su'); nelDoc('#infortunio')?.classList.remove('su'); nelDoc('#richiamo')?.classList.remove('su'); el('#avviso').classList.remove('su');
     scrivi('#seme', `partita n. ${seme}`);
     cronaca("Calcio d'inizio", "1'", 'forte', 'fischio'); viaAlTifo(); fischia(); provaVarPartita();
   }
@@ -302,8 +302,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const storia = [];
   function cronaca(testo, minuto, tono = '', segno = null, lato = null) {
     storia.unshift({ testo, minuto, tono, segno: segno ?? (tono.startsWith('rete') ? 'gol' : tono === 'giallo' || tono === 'rosso' ? tono : 'nota'), lato });
+    // Sotto il campo un messaggio per volta, grande (18/11, richiesta del committente), e solo quello che conta:
+    // gol, rigori, cartellini, VAR, infortuni, cambi, fischi dell'arbitro e gli avvisi in rosso. Parate, pali, tattiche
+    // e frasi degli allenatori restano nella cronaca completa, che si apre toccando la riga.
+    const s0 = storia[0].segno;
+    if (!['fischio', 'giallo', 'rosso', 'cambio', 'infortunio', 'gol', 'rigore'].includes(s0) && tono !== 'rosso') return;
     righe.unshift({ testo, minuto, tono });
-    righe.length = Math.min(righe.length, 4);
+    righe.length = 1;
     el('#cronaca').replaceChildren(...righe.map((x, i) => {
       const li = document.createElement('li');
       li.className = `${x.tono} ${i === 0 ? 'nuova' : ''}`.trim();
@@ -341,7 +346,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const sq = squadre[e.l]?.sigla ?? '', n = reg.giocatori.get(e.g)?.numero;
     const chi = (n ? `il numero ${n}` : nome(e.g)) + (sq ? ` di ${sq}` : '') + (n ? ` (${nome(e.g)})` : '');
     const v = partiVar(e), frase = v.frase.startsWith('§') ? v.frase.replace('§', chi) : v.frase.charAt(0).toLowerCase() + v.frase.slice(1).replace('§', chi);
-    return `A seguito di revisione, ${frase}${v.parole ? ` Decisione finale: ${v.parole}.` : ''}`;
+    return `A seguito di revisione, ${frase}${v.parole ? ` Decisione finale: ${v.parole}.` : ''}`.replace(/\bdi il /g, 'del ');
   }
   // La scena: prima la chiamata (lo schermo disegnato in aria e la scritta VAR), poi le parole dell'arbitro.
   // Quando arriva il filmato fatto apposta (opzioni.filmatoVar) prende il posto del disegno.
@@ -362,6 +367,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const chi = n ? `il numero ${n} di <b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b> (<b style="color:${c}">${pulito(nome(e.g))}</b>)` : `<b style="color:${c}">${pulito(nome(e.g))}</b> (<b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b>)`;
       const chiCorto = `<b style="color:${c}">${pulito(nome(e.g))}</b> (<b style="color:${c}">${pulito(squadre[e.l]?.sigla ?? '')}</b>)`;
       corpoHtml = v.frase.startsWith('§') ? pulito(v.frase).replace('§', chi.charAt(0).toUpperCase() + chi.slice(1)) : pulito(v.frase).replace('§', chiCorto);
+      corpoHtml = corpoHtml.replace(/\bdi il /g, 'del ');
     } else { const [corpo, dec = ''] = testo.split(' Decisione finale: '); const cosa = corpo.replace(/^A seguito di revisione,\s*/, ''); corpoHtml = pulito(cosa.charAt(0).toUpperCase() + cosa.slice(1)); v = { esito: dec.replace(/\.$/, ''), sotto: '', aChi: '', latoChi: 0, tono: 'rosso' }; }
     s.innerHTML = `${filmato}<div class="varTesto"><p class="varRiga" style="--n:0">A seguito di revisione</p><p class="varRiga corpo" style="--n:1">${corpoHtml}</p>`
       + (v.esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${v.tono}">${pulito(v.esito)}</p>${v.sotto || v.aChi ? `<p class="varPerChi">${pulito(v.sotto)} <b style="color:${colore(v.latoChi)}">${pulito(v.aChi)}</b></p>` : ''}` : '') + '</div>';
@@ -457,6 +463,40 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     }
     mostra('#ifEsito', !aperta);
   }
+  // Il rigore tolto dal VAR (18/11, idea del committente): la regia tiene fermo il gioco per SEC_VAR.tot secondi
+  // (segmento 'var': lato, g = chi ha commesso il fallo, cosa, motivo, v0 = inizio della pausa) e qui si racconta in
+  // quattro momenti, contati da v0 cosi' chi entra a meta' vede lo stesso punto: fischio e «E' calcio di rigore» a tutto
+  // schermo; le squadre si dispongono per il rigore (registro.js); secondo fischio e «L'arbitro viene richiamato al
+  // VAR!»; infine la scena del VAR col responso (scenaVar). Chi arriva a momento gia' cominciato non sente il fischio.
+  const ric0 = { chiave: null, momento: -1 };
+  function scenaRichiamo(s) {
+    if (typeof document === 'undefined') return;
+    const v0 = s.v0 ?? s.r0, dentro = r - v0, chiave = `${iTempo}:${v0.toFixed(2)}`;
+    const momento = dentro < SEC_VAR.rigore ? 0 : dentro < SEC_VAR.posa ? 1 : dentro < SEC_VAR.richiamo ? 2 : 3;
+    if (ric0.chiave !== chiave) { ric0.chiave = chiave; ric0.momento = -1; }
+    if (momento === ric0.momento) return;
+    const appena = (fino) => dentro < fino + 0.6;   // entrati in questo momento adesso, non a meta'
+    const B = document.querySelector('#richiamo');
+    if (momento === 0) { mostraRichiamo(B, 'rigore', 'È calcio di', 'Rigore'); if (appena(0)) fischia(); }
+    else if (momento === 1) B?.classList.remove('su');
+    else if (momento === 2) { mostraRichiamo(B, 'var', 'L\u2019arbitro viene richiamato', 'Al VAR!'); if (appena(SEC_VAR.posa)) fischia('lungo'); }
+    else { B?.classList.remove('su'); const e = { tipo: 'var', cosa: s.cosa, motivo: s.motivo, g: s.g, l: s.lato }, t = testoVar(e); cronaca(t, minutoA(oraDiGioco()), 'forte', 'fischio', s.lato); scenaVar(t, e); }
+    ric0.momento = momento;
+  }
+  // le due righe sono larghe uguali (textLength): sopra la frase, sotto la parola grande
+  function mostraRichiamo(B, tono, sopra, sotto) {
+    if (!B) return;
+    B.dataset.tono = tono;
+    // le due righe larghe uguali: la grandezza dei caratteri segue la lunghezza, textLength pareggia il resto
+    const S1 = B.querySelector('#rcSopra'), S2 = B.querySelector('#rcSotto'), a = sopra.toUpperCase(), b = sotto.toUpperCase();
+    const f1 = Math.min(52, 380 / (a.length * 0.47)), f2 = Math.min(130, 380 / (b.length * 0.5));
+    S1.textContent = a; S2.textContent = b;
+    S1.setAttribute('font-size', f1.toFixed(1)); S2.setAttribute('font-size', f2.toFixed(1));
+    S1.setAttribute('y', (20 + f1 * 0.82).toFixed(1)); S2.setAttribute('y', (20 + f1 * 0.82 + 10 + f2 * 0.8).toFixed(1));
+    B.querySelector('.rcScritta').setAttribute('viewBox', `0 0 420 ${Math.round(20 + f1 * 0.82 + 10 + f2 * 0.8 + 22)}`);
+    B.classList.remove('su'); void B.offsetWidth; B.classList.add('su');
+  }
+  function chiudiRichiamo() { ric0.chiave = null; ric0.momento = -1; document.querySelector('#richiamo')?.classList.remove('su'); }
   function chiudiInfortunio() { inf.chiave = null; inf.testo.clear(); document.querySelector('#infortunio')?.classList.remove('su'); }
   if (typeof document !== 'undefined') document.querySelector('#ifScelte')?.addEventListener('click', (ev) => {
     const b = ev.target.closest?.('button[data-entra]'); if (!b || inf.scelto != null || !com?.ordina || document.querySelector('#ifScelte')?.classList.contains('fatto')) return;
@@ -669,10 +709,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (e.tipo === 'rigore') { cronaca(`Rigore per ${sq}: tira ${nome(e.g)}`, m, 'forte', 'rigore', l); if (!muto) avviso('RIGORE', 'chiaro'); }
     else if (e.tipo === 'giallo') cronaca(`Giallo a ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l);
     else if (e.tipo === 'rosso') { cronaca(`Rosso a ${nome(e.g)} (${sq})`, m, 'rosso', 'rosso', l); if (!muto) avviso('ROSSO', 'rosso'); }
+    else if (e.tipo === 'var' && e.cosa === 'rigore_revocato' && !muto) cronaca(`Calcio di rigore per ${squadre[1 - l]?.sigla ?? ''}`, m, 'forte', 'rigore', 1 - l);   // la decisione la scrive scenaRichiamo, col responso
     else if (e.tipo === 'var') {
       const t = testoVar(e); cronaca(t, m, 'forte', 'fischio', l);
       // dopo un gol il VAR aspetta che la festa finisca: prima si esulta, poi arriva la doccia fredda
-      if (!muto) { const tra = e.cosa === 'gol_annullato' ? Math.max(0, festaFinoA - Date.now()) : 0;
+      if (!muto && e.cosa !== 'rigore_revocato') { const tra = e.cosa === 'gol_annullato' ? Math.max(0, festaFinoA - Date.now()) : 0;
         scenaVar.finoA = Date.now() + tra + 8400;   // chi viene dopo (il rigore) sa gia' fino a quando aspettare
         setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t, e); }, tra); }
     }
@@ -739,6 +780,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const sc = scenaA(reg, t);
     const azione = fase === 'gioco' && (seg.tipo === 'azione' || seg.tipo === 'festa');
     if (fase === 'gioco' && seg.tipo === 'infortunio') scenaInfortunio(seg); else if (inf.chiave) chiudiInfortunio();
+    if (fase === 'gioco' && seg.tipo === 'var') scenaRichiamo(seg); else if (ric0.chiave != null) chiudiRichiamo();
     if (fase === 'gioco' && seg.tipo === 'espulsione' && scenaEspulsione.vista !== `${iTempo}:${seg.r0}`) { scenaEspulsione.vista = `${iTempo}:${seg.r0}`; if (!salto) scenaEspulsione(seg.lato ?? 0, (seg.r1 - r) / vel); }
     campo.disegna(sc, pausa ? 0 : dt, { azione, salto, vel: velocita(seg) * vel, fermo: fase !== 'gioco' });
     salto = false;
@@ -921,7 +963,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       fraseInVolo = true; arb.ultima = performance.now(); fumetto(f); chiudi();
       com.frase(frasi.indexOf(f)).then((x) => {
         if (x?.ok) { if (x.frase) viste.add(chiaveFrase(x.frase)); ric.usaArbitro(x.arbitro); sincronizza(); }
-        else { radice.querySelector('#fumetti')?.replaceChildren(); cronaca(x?.errore ?? 'La frase non è partita.', '', 'forte'); }
+        else { radice.querySelector('#fumetti')?.replaceChildren(); cronaca(x?.errore ?? 'La frase non è partita.', '', 'rosso'); }
       }).catch(() => {}).finally(() => { fraseInVolo = false; });
     }
     function diFrase(f) {
