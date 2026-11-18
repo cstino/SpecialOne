@@ -366,6 +366,8 @@ const LIMITI = { mentalita: [-1, 2], pressing: [-1, 1], linea: [-1, 1] };
 
 export function ordina(p, lato, ordine) {
   if (p.finita) return false;
+  // piu' cambi confermati insieme (18/11): diventano cambi singoli, che entrano tutti alla stessa palla ferma
+  if (ordine.tipo === 'cambi') { for (const x of ordine.lista ?? []) p.sq[lato].ordini.push({ tipo: 'cambio', esce: x.esce, entra: x.entra }); return true; }
   p.sq[lato].ordini.push({ ...ordine });
   return true;
 }

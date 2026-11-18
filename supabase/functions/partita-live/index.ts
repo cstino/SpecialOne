@@ -154,6 +154,12 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
+  else if (grezzo?.tipo === 'cambi' && Array.isArray(grezzo.lista) && grezzo.lista.length >= 1 && grezzo.lista.length <= 5
+    && (grezzo.lista as Riga[]).every((x) => Number.isInteger(x?.esce) && Number.isInteger(x?.entra))) {
+    // piu' cambi confermati insieme dalla live (18/11): entrano tutti alla stessa palla ferma
+    const lista = (grezzo.lista as Riga[]).map((x) => ({ esce: x.esce as number, entra: x.entra as number }))
+    if (new Set(lista.map((x) => x.esce)).size === lista.length && new Set(lista.map((x) => x.entra)).size === lista.length) ordine = { tipo: 'cambi', lista }
+  }
   else if (grezzo?.tipo === 'sostituto' && Number.isInteger(grezzo.entra)) ordine = { tipo: 'sostituto', entra: grezzo.entra }   // chi entra al posto dell'infortunato
   else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(grezzo.auto === true ? { auto: true } : {}), ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
   if (!ordine) return json(400, { errore: 'Ordine non valido.' })
@@ -181,14 +187,18 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
       const ultima = fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'tattica').reduce((m, o) => Math.max(m, o.quando ?? 0), 0)
       const manca = Math.ceil(SEC_FRA_TATTICHE - (Date.now() - ultima) / 1000)
       if (manca > 0) return json(429, { errore: `Aspetta ${manca} secondi prima di un altro ordine tattico.` })
-    } else if (ordine.tipo === 'cambio') {
+    } else if (ordine.tipo === 'cambio' || ordine.tipo === 'cambi') {
       // gli ordini di cambio non ancora entrati contano: quelli gia' in coda nel motore e quelli dati negli ultimi
-      // secondi, che valgono da un pezzo che deve ancora andare in onda
-      const inAttesa = [...sq.ordini, ...fatti.filter((o) => o.lato === lato && o.ordine.tipo === 'cambio' && (o.tm > ora.tm || (o.tm === ora.tm && o.k * PEZZO > ora.r))).map((o) => o.ordine)]
-      if (sq.cambi + inAttesa.length >= 5) return json(409, { errore: 'Hai finito i cambi.' })
-      if (inAttesa.some((o: Riga) => o.esce === ordine!.esce || o.entra === ordine!.entra)) return json(409, { errore: 'Per uno di questi due giocatori c’è già un cambio in attesa.' })
-      if (!sq.inCampo.some((g: Riga) => g.id === ordine!.esce)) return json(409, { errore: 'Chi deve uscire non è in campo.' })
-      if (!sq.panchina.some((g: Riga) => g.id === ordine!.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
+      // secondi, che valgono da un pezzo che deve ancora andare in onda (un ordine «cambi» vale per ognuno dei suoi)
+      const singoli = (o: Riga): Riga[] => (o.tipo === 'cambi' ? (o.lista as Riga[]) : o.tipo === 'cambio' ? [o] : [])
+      const inAttesa = [...sq.ordini.filter((o: Riga) => o.tipo === 'cambio'), ...fatti.filter((o) => o.lato === lato && (o.tm > ora.tm || (o.tm === ora.tm && o.k * PEZZO > ora.r))).flatMap((o) => singoli(o.ordine))]
+      const nuoviCambi = singoli(ordine)
+      if (sq.cambi + inAttesa.length + nuoviCambi.length > 5) return json(409, { errore: sq.cambi + inAttesa.length >= 5 ? 'Hai finito i cambi.' : 'Non ti restano abbastanza cambi.' })
+      for (const c of nuoviCambi) {
+        if (inAttesa.some((o: Riga) => o.esce === c.esce || o.entra === c.entra)) return json(409, { errore: 'Per uno di questi giocatori c’è già un cambio in attesa.' })
+        if (!sq.inCampo.some((g: Riga) => g.id === c.esce)) return json(409, { errore: 'Chi deve uscire non è in campo.' })
+        if (!sq.panchina.some((g: Riga) => g.id === c.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
+      }
     }
     // Il sostituto di un infortunato: vale solo durante la sosta dell'infortunio della propria squadra, finche' il
     // conto alla rovescia e' aperto. L'ordine si mette DENTRO la sosta (il motore lo legge prima dell'azione in cui
