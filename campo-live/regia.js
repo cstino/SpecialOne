@@ -13,8 +13,8 @@ import { CFG } from '../motore-live/base.js';
 const VAR_SOSTA = CFG.VAR_SOSTA;
 
 export const REGIA = {
-  SEC_TEMPO: 150,        // secondi veri per ogni tempo
-  SEC_SUPPL: 50,         // ... e per ogni tempo supplementare (15 minuti invece di 45)
+  SEC_TEMPO: 180,        // secondi veri per ogni tempo (150 fino al 19/11: nei tratti vuoti il gioco correva troppo)
+  SEC_SUPPL: 60,         // ... e per ogni tempo supplementare (15 minuti invece di 45: un terzo)
   SEC_RIGORI_PRIMA: 4,   // secondi veri prima del primo rigore della serie
   SEC_RIGORE: 5.4,       // secondi veri per ogni rigore della serie: il tempo della sua scena
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera

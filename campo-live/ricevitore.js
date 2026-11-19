@@ -56,7 +56,7 @@ export function creaRicevitore(chiedi, orologio = () => Date.now()) {
 
   // i tempi conosciuti finora: [{ da, dur }]
   const tabella = () => orario ?? (tempi ? [{ da: 0, dur: tempi.tempo }, { da: tempi.tempo + tempi.intervallo, dur: tempi.tempo }] : []);
-  const durata = (iTempo) => tabella()[iTempo]?.dur ?? tempi?.tempo ?? 150;
+  const durata = (iTempo) => tabella()[iTempo]?.dur ?? tempi?.tempo ?? 180;
 
   // Dove siamo adesso, secondo l'orologio del server
   function quando() {
