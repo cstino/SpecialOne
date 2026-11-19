@@ -12,7 +12,7 @@ import { avviaDiretta } from '../../campo-live/diretta.js';
 import { FRASI_PROVA } from '../../campo-live/arbitro.js';
 import { creaFigure } from './figure.js';
 import { SFONDO_FASE_VERTICALE, LOGO_FASE, MUSICA_FASE } from '../lib/faseSquadra';
-import { stadioDi } from './stadi.js';
+import { stadioBase } from './stadi.js';
 import { media } from '../lib/media';
 import { LOGO_CONFERENZA_EMBLEMA, NOME_CONFERENZA } from '../lib/conferenze';
 import { creaRicevitore } from '../../campo-live/ricevitore.js';
@@ -70,8 +70,8 @@ async function avvia() {
   // Lo stadio di casa (per ora fisso per squadra, vedi stadi.js) e le divise: quelle create dalla squadra se ci sono,
   // altrimenti i colori dello stemma. Da qui vengono anche i colori che accendono l'intro e la festa del gol.
   // L'arena e l'inno li sceglie chi gioca in casa, in Gestione -> Stadio (tabella loot_equip, oggetti in loot_oggetti):
-  // l'arena e' il campo su cui si gioca, l'inno suona ai suoi gol. Chi non ha scelto un'arena gioca in quella
-  // provvisoria della squadra (stadi.js); chi non ha scelto un inno ha solo il boato. In campo neutro niente dei due.
+  // l'arena e' il campo su cui si gioca, l'inno suona ai suoi gol. Chi non ha scelto un'arena gioca nell'arena base,
+  // uguale per tutti (stadi.js); chi non ha scelto un inno ha solo il boato. In campo neutro niente dei due.
   let arena = null, inno = null;
   if (!fx.campo_neutro) {
     const { data: eq } = await supabase.from('loot_equip').select('stadio_id, canzone_id').eq('league_id', fx.league_id).eq('team_id', fx.home_team_id).maybeSingle();
@@ -84,7 +84,7 @@ async function avvia() {
       if (c?.dati?.file) inno = media(`/lootone/esultanze/${c.dati.file}.m4a`);
     }
   }
-  const stadio = fx.campo_neutro ? null : arena ?? stadioDi(fx.home_team_id);
+  const stadio = fx.campo_neutro ? null : arena ?? stadioBase();
   const { data: diviseDb } = await supabase.from('team_divise').select('team_id, divise').in('team_id', [fx.home_team_id, fx.away_team_id]);
   const figure = await creaFigure(due.map((t, i) => ({ stemma: stemmi[i], divise: (diviseDb ?? []).find((d) => d.team_id === t.id)?.divise ?? null })));
   // un colore troppo scuro su fondo scuro non si vede: lo si schiarisce quel tanto che basta

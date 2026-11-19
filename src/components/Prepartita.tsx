@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
 import { supabase } from '../lib/supabase'
-import { immagineStadio } from '../lib/stadio'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
 import { LoadingLogo } from './LoadingLogo'
@@ -28,6 +27,8 @@ const NOME_F: Record<Rarita, string> = { comune: 'Comune', rara: 'Rara', ultimat
 const NOME_M: Record<Rarita, string> = { comune: 'Comune', rara: 'Raro', ultimate: 'Ultimate', special: 'Special' }
 const COLORE: Record<Rarita, string> = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' }
 const GRIGIO = '#8f86a8'
+// l'arena di chi non ne ha scelta una: uguale per tutti e per ogni livello (src/live/stadi.js, ARENA_BASE)
+const ARENA_BASE_IMG = '/lootone/stadi/n1.jpg'
 const VERSO: Record<Verso, string> = { avversario: 'All’avversario', arbitro: 'All’arbitro', giocatori: 'Ai tuoi giocatori', tutti: 'A tutti' }
 // quanto la frase muove la pazienza dell'arbitro, in parole
 const umore = (b: number): [string, number] => (b < 0 ? ['Calma l’arbitro', 0] : b <= 3 ? ['Non dà fastidio', 0] : b <= 9 ? ['Irrita l’arbitro', 1] : b <= 17 ? ['Lo fa arrabbiare', 2] : ['Rischi il cartellino', 3])
@@ -115,14 +116,12 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
 
       {scheda === 'stadio' && <section className="pre-sezione">
         <figure className="pre-stadio" style={{ '--col': stadio ? COLORE[stadio.rarita] : GRIGIO } as React.CSSProperties}>
-          <img src={stadio?.img ? media(stadio.img) : immagineStadio(stato.livello_stadio)} alt="" />
-          <figcaption><small>{stadio ? `Arena ${NOME_F[stadio.rarita]}` : `Arena del club · livello ${stato.livello_stadio}`}</small><b>{stadio ? stadio.nome : 'La tua arena'}</b></figcaption>
+          <img src={media(stadio?.img ?? ARENA_BASE_IMG)} alt="" />
+          <figcaption><small>{stadio ? `Arena ${NOME_F[stadio.rarita]}` : 'Nessuna arena scelta'}</small><b>{stadio ? stadio.nome : 'Arena base'}</b></figcaption>
         </figure>
-        <p className="loot-nota">È l’arena delle tue partite in casa: la vede anche chi viene a giocarci. {trovate('stadio', stato.stadi.length).replace('trovati', 'trovate')}.</p>
-        <div className="pre-stadi">
-          <button type="button" className="pre-scelta" aria-pressed={!stadio} disabled={occupato} style={{ '--col': GRIGIO } as React.CSSProperties} onClick={() => void usa('stadio', null)}>
-            <img src={immagineStadio(stato.livello_stadio)} alt="" /><b>La tua arena</b><small>Cresce col livello</small>
-          </button>
+        <p className="pre-livello"><b>Livello Stadio {stato.livello_stadio}</b><span>Decide quali arene puoi usare: le più rare chiedono un livello più alto. Si alza in Risorse.</span></p>
+        <p className="loot-nota">È l’arena delle tue partite in casa: la vede anche chi viene a giocarci. Senza un’arena scelta giochi nell’arena base, uguale per tutti. {trovate('stadio', stato.stadi.length).replace('trovati', 'trovate')}.</p>
+        {stato.stadi.length === 0 ? <p className="loot-nota">Non hai ancora arene: si trovano nei PallOni.</p> : <div className="pre-stadi">
           {stato.stadi.map((s) => {
             const chiuso = stato.livello_stadio < s.serve
             // chiusa dal lucchetto: resta toccabile, e toccandola dice cosa manca e dove si alza
@@ -135,8 +134,7 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
               <small>{chiuso ? `Livello Stadio ${s.serve}` : NOME_F[s.rarita]}</small>
             </button>
           })}
-        </div>
-        {stato.stadi.some((s) => stato.livello_stadio < s.serve) && <p className="loot-nota">Le arene più rare chiedono un livello più alto della voce Stadio, in Risorse.</p>}
+        </div>}
         {(() => {
           const a = aperta ? stato.stadi.find((s) => s.id === aperta) : null
           if (!a) return null
@@ -151,7 +149,7 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
               {chiuso && <p>Le risorse per lo stadio non sono sufficienti: alza la voce Stadio nel menu Risorse.</p>}
               <div className="col-azioni">
                 {chiuso ? <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>
-                  : inUso ? <button type="button" className="is-chiaro" disabled={occupato} onClick={() => { void usa('stadio', null); setAperta(null) }}>In uso · torna alla tua arena</button>
+                  : inUso ? <button type="button" className="is-chiaro" disabled={occupato} onClick={() => { void usa('stadio', null); setAperta(null) }}>In uso · torna all’arena base</button>
                   : <button type="button" disabled={occupato} onClick={() => { void usa('stadio', a.id); setAperta(null) }}>Gioca in questa arena</button>}
               </div>
             </div>

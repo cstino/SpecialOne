@@ -4,8 +4,8 @@
 // una (tools della grafica: misura-stadio.py da' il riquadro di partenza, angoli-stadio.py cerca gli angoli). Conta che
 // tornino gli angoli e le linee di fondo: li' si battono i calci d'angolo e li' sta il portiere.
 //
-// PROVVISORIO: finche' non c'e' LootOne (lo stadio si trova nei PallOni e si monta nel Prepartita) ogni squadra ha
-// uno stadio fisso scelto dal suo numero, cosi' in prova la partita si vede in uno stadio vero.
+// Chi non ha scelto un'arena dei PallOni (Gestione -> Stadio) gioca in casa nell'arena base, uguale per tutti e per
+// ogni livello (19/11, decisione del committente): il livello dello Stadio serve solo a montare le arene piu' rare.
 import { media } from '../lib/media';
 
 export const STADI = [
@@ -34,9 +34,8 @@ export const STADI = [
 // quelli che hanno gia' il filmato d'ingresso (<id>-ingresso.mp4: il drone che si avvicina, 5 secondi, verticale)
 const CON_FILMATO = new Set(['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n11', 'n12', 'n13', 'n14', 'n16', 'n17', 'n19', 'n20']);
 
-export function stadioDi(teamId) {
-  // in prova si pesca fra quelli col filmato, cosi' l'intro si vede completa
-  const scelta = STADI.filter((x) => CON_FILMATO.has(x.id)), lista = scelta.length ? scelta : STADI;
-  const s = lista[Math.abs(Number(teamId) * 7 + 3) % lista.length];
-  return { ...s, alto: media(`/lootone/stadi/${s.id}.jpg`), aerea: media(`/lootone/stadi/${s.id}-aerea.jpg`), filmato: CON_FILMATO.has(s.id) ? media(`/lootone/stadi/${s.id}-ingresso.mp4`) : null };
+export const ARENA_BASE = 'n1';
+export function stadioBase() {
+  const s = STADI.find((x) => x.id === ARENA_BASE);
+  return { ...s, nome: 'Arena base', alto: media(`/lootone/stadi/${s.id}.jpg`), aerea: media(`/lootone/stadi/${s.id}-aerea.jpg`), filmato: CON_FILMATO.has(s.id) ? media(`/lootone/stadi/${s.id}-ingresso.mp4`) : null };
 }
