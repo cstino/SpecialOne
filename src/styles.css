@@ -8107,3 +8107,20 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .pre-spunta { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #cfc8db; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.22); transition: background .15s, color .15s; }
 .pre-frase[aria-pressed="true"] .pre-spunta { background: #b78bff; color: #150a2a; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .pre-scelta, .pre-pallino, .pre-spunta { transition: none; } }
+
+/* Sviluppatore (19/11): voto da 1 a 10 e rarita' suggerita per arene e frasi */
+.svi-schede { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.svi-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.svi-barra p { margin: 0; color: #a59bbd; font-size: .9rem; } .svi-barra b { color: #f0ecfa; }
+.svi-barra button { appearance: none; margin: 0; padding: 8px 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.08); color: #d6cfe6; font: 700 .82rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; cursor: pointer; }
+.svi-barra button[aria-pressed="true"] { background: #b78bff; color: #150a2a; }
+.pre-scelta .svi-voto { position: absolute; top: 8px; right: 8px; z-index: 2; display: grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 999px; background: #b78bff; color: #150a2a; font: italic 800 1rem/1 "Barlow Condensed", ui-sans-serif, sans-serif; font-style: normal; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+.pre-scelta.svi-fatto { opacity: .78; }
+.svi-spunta { font: 800 .95rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; font-style: normal; }
+.svi-campo { display: grid; gap: 8px; } .svi-campo h4 { margin: 0; color: #b9b0cd; font-size: .8rem; font-weight: 700; }
+.svi-voti { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.svi-voti button, .svi-rarita button { appearance: none; margin: 0; padding: 11px 0; border: 0; border-radius: 11px; background: rgba(255,255,255,.08); color: #f3f0fb; font: 800 1rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, sans-serif; text-align: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.svi-voti button[aria-pressed="true"] { background: #b78bff; color: #150a2a; box-shadow: 0 0 14px rgba(183,139,255,.5); }
+.svi-rarita { display: flex; flex-wrap: wrap; gap: 6px; } .svi-rarita button { flex: 1 1 auto; padding: 10px 12px; font-size: .86rem; color: var(--col); }
+.svi-rarita button[aria-pressed="true"] { background: var(--col); color: #120d1f; }
+.svi-voti button:focus-visible, .svi-rarita button:focus-visible, .svi-barra button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

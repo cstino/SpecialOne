@@ -5,7 +5,7 @@ import { Icona as IconaTonda } from './Icona'
 import { supabase } from '../lib/supabase'
 import { EVENTO_MENU_MOBILE } from './VisitaGuidata'
 
-export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'lootone' | 'shopone' | 'divise' | 'prepartita' | 'quizzone' | 'sponsor' | 'live'
+export type GameView = 'overview' | 'offseason' | 'draft' | 'squad' | 'team' | 'mercato' | 'scambi' | 'scelte' | 'under' | 'matches' | 'table' | 'tabellone' | 'honors' | 'notifications' | 'admin' | 'help' | 'finanza' | 'risorse' | 'social' | 'rivalita' | 'salastampa' | 'spogliatoio' | 'pubblico' | 'betone' | 'casinone' | 'album' | 'lootone' | 'shopone' | 'divise' | 'prepartita' | 'quizzone' | 'sponsor' | 'live' | 'sviluppo'
 type GameNavProps = { league: League; active: GameView; onNavigate?: (view: GameView) => void }
 
 // Icone disegnate a mano: i glifi Unicode di prima (▦ ♜ ♙ ◆ ◉ ≡) venivano resi dal
@@ -234,9 +234,13 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     // dal 15/11 la live non sta piu' qui: si apre dalla dashboard e dai Risultati (ElencoLive)
     ...(lootAttivo ? [{ view: 'lootone' as GameView, label: 'LootOne' }] : []),
   ] }
-  const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
+  const itemsLega: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]
     : conAdmin
+  // Sviluppatore (19/11): solo per chi aiuta nello sviluppo (public.sviluppatori, la riga la vede solo lui), in ogni lega
+  const [sviluppatore, setSviluppatore] = useState(false)
+  useEffect(() => { void supabase.from('sviluppatori').select('user_id').maybeSingle().then(({ data, error }) => setSviluppatore(!error && !!data)) }, [])
+  const items: readonly NavEntry[] = sviluppatore ? [...itemsLega, { view: 'sviluppo', label: 'Sviluppatore' }] : itemsLega
   const [menuMobileAperto, setMenuMobileAperto] = useState(false)
   // Ogni argomento si apre da solo quando si e' su una delle sue pagine (link diretto, tab interno).
   const gruppoDi = (view: GameView) => items.find((v): v is NavGroup => eGruppo(v) && v.children.some((c) => c.view === view))?.group

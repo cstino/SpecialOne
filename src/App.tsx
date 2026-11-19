@@ -53,6 +53,7 @@ import { BetOne } from './components/BetOne'
 import { PaginaAlbum } from './components/PaginaAlbum'
 import { PaginaLootOne } from './components/LootOne'
 import { PaginaPrepartita } from './components/Prepartita'
+import { PaginaSviluppo } from './components/Sviluppo'
 import { PaginaDivise } from './components/CreatoreDivise'
 import { PaginaQuizzone } from './components/Quizzone'
 import { NovitaBenvenuto, useNovitaBenvenuto } from './components/NovitaBenvenuto'
@@ -580,6 +581,7 @@ export default function App() {
       : gameView === 'lootone' ? <PaginaLootOne membership={active} onNavigate={navigateGame} />
       : gameView === 'shopone' ? <PaginaLootOne key="shop" membership={active} onNavigate={navigateGame} schedaIniziale="shop" />
       : gameView === 'prepartita' ? <PaginaPrepartita membership={active} onNavigate={navigateGame} />
+      : gameView === 'sviluppo' ? <PaginaSviluppo membership={active} onNavigate={navigateGame} />
       : gameView === 'divise' ? <PaginaDivise membership={active} onNavigate={navigateGame} />
       : gameView === 'quizzone' ? <PaginaQuizzone membership={active} onNavigate={navigateGame} />
       : gameView === 'betone' ? <BetOne membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'betone' })} />
