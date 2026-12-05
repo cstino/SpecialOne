@@ -1,0 +1,17 @@
+[
+ {
+  "tipo": "video-con-bande",
+  "dove": "inStadio > video.inFilm.video",
+  "motivo": "Season 4, intro della live: sugli schermi larghi il filmato verticale si vede intero e ai lati c'è la veduta aerea sfocata dello stesso stadio (scelta del 5/12/2026)"
+ },
+ {
+  "tipo": "immagine-tagliato",
+  "dove": "img.inFaseSfondo",
+  "motivo": "Season 4, intro della live: sfondo decorativo semitrasparente e sfumato, ritagliarlo è voluto"
+ },
+ {
+  "tipo": "immagine-tagliato",
+  "dove": "img.inFilm.fermo",
+  "motivo": "Season 4, intro della live: veduta aerea dello stadio usata come attesa prima del filmato e poi come sfondo sfocato ai lati"
+ }
+]

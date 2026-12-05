@@ -120,14 +120,18 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
               <h2 className="dash-linguetta">Ultima partita</h2>
               <span className="dash-sotto">Giornata {data.lastFixture.giornata}</span>
             </header>
-            <button type="button" onClick={apriUltimaPartita} className="dash-card dash-partita">
+            {/* La carta intera apre la partita, i nomi delle squadre aprono la squadra. Un bottone non puo' contenerne
+                altri (HTML non valido, e sul telefono il tocco puo' finire al bottone sbagliato): il bottone della
+                partita copre la carta da sotto, quelli delle squadre stanno sopra. */}
+            <div className="dash-card dash-partita dash-card--cliccabile">
+              <button type="button" onClick={apriUltimaPartita} className="dash-card__apri" aria-label={ultimaVista ? 'Rapporto partita' : 'Guarda la partita'} />
               <div className="overview-fixture-teams dash-partita__squadre">
                 <TeamLabel team={data.teamById.get(data.lastFixture.home_team_id)} imageUrl={data.crestUrlByTeamId.get(data.lastFixture.home_team_id)} onClick={() => onOpenTeam(data.lastFixture!.home_team_id)} />
                 <FixtureScore fixture={data.lastFixture} match={ultimaPartita} reveal={!ultimaVista} />
                 <TeamLabel team={data.teamById.get(data.lastFixture.away_team_id)} imageUrl={data.crestUrlByTeamId.get(data.lastFixture.away_team_id)} reversed onClick={() => onOpenTeam(data.lastFixture!.away_team_id)} />
               </div>
-              <span className="dash-partita__azione">{ultimaVista ? 'Rapporto partita' : 'Guarda la partita'} ›</span>
-            </button>
+              <span className="dash-partita__azione" aria-hidden="true">{ultimaVista ? 'Rapporto partita' : 'Guarda la partita'} ›</span>
+            </div>
           </section>
         )}
 

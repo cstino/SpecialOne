@@ -236,3 +236,5 @@ Cose che sono già state analizzate. Non riaprirle senza un motivo nuovo.
 - Il committente non ha formazione formale in programmazione ma spedisce applicazioni in
   produzione da tempo. Spiega le decisioni tecniche, non darle per scontate, e non nascondere
   i compromessi.
+- Dopo ogni modifica all'interfaccia lancia il controllo della grafica (skill `controllo-grafica`,
+  `node tools/grafica/controlla.mjs`) sulle sezioni toccate, e correggi quello che trova prima di dire che è finito.

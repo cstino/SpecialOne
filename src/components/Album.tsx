@@ -90,9 +90,20 @@ function CartaClassica({ f, ana, dati, ultra, vuota, numero, piccola }: { f: Fig
 }
 
 // ---------- La bustina: 3D, si inclina col dito e si apre strappando la linea in alto ----------
+// Un solo contesto audio per tutta la pagina. Crearne uno nuovo a ogni pezzetto di strappo (uno ogni 70 ms) su
+// iPhone bloccava la pagina: ogni contesto accende la sessione audio del telefono.
+let audio: AudioContext | null = null
+function contestoAudio(): AudioContext | null {
+  try {
+    audio ??= new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    if (audio.state === 'suspended') void audio.resume().catch(() => undefined)
+    return audio
+  } catch { return null }
+}
 function suonoStrappo(forte: boolean) {
   try {
-    const ctx = new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
+    const ctx = contestoAudio()
+    if (!ctx || ctx.state !== 'running') return
     const durata = forte ? 0.35 : 0.06
     const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * durata), ctx.sampleRate)
     const d = buf.getChannelData(0)
@@ -100,7 +111,6 @@ function suonoStrappo(forte: boolean) {
     const src = ctx.createBufferSource(); src.buffer = buf
     const filtro = ctx.createBiquadFilter(); filtro.type = 'highpass'; filtro.frequency.value = forte ? 900 : 2400
     src.connect(filtro).connect(ctx.destination); src.start()
-    window.setTimeout(() => void ctx.close(), 600)
   } catch { /* audio non disponibile */ }
 }
 
@@ -140,20 +150,31 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   const trascina = useRef<{ attivo: boolean; ultimoSuono: number }>({ attivo: false, ultimoSuono: 0 })
   const dito = useRef(false)
   const promo = nuova && premiati.filter((p) => p.foto).length === 3
+  // La facciata (SVG con le foto dei premiati) non dipende dall'inclinazione: si costruisce una volta sola.
+  const facciata = useMemo(() => promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : null, [promo, premiati, stagione])
   // Sul telefono la bustina si inclina col giroscopio, come tenerla in mano: i riflessi della plastica scorrono.
   // La posizione di partenza e' quella in cui la si tiene quando compare; il dito ha la precedenza.
   useEffect(() => {
     if (!nuova || aperta || ridotto()) return
     let zero: { b: number; g: number } | null = null
+    // Il giroscopio manda decine di letture al secondo: se ne disegna al massimo una per fotogramma.
+    let ultima: { b: number; g: number } | null = null
+    let fotogramma = 0
+    const disegna = () => {
+      fotogramma = 0
+      if (!ultima || !zero || dito.current) return
+      const px = Math.min(1, Math.max(0, 0.5 + (ultima.g - zero.g) / 50))
+      const py = Math.min(1, Math.max(0, 0.3 + (ultima.b - zero.b) / 50))
+      setTilt({ x: (0.5 - py) * 18, y: (px - 0.5) * 24, lx: Math.round(px * 100), ly: Math.round(py * 100) })
+    }
     const gira = (e: DeviceOrientationEvent) => {
       if (dito.current || e.beta == null || e.gamma == null) return
       zero ??= { b: e.beta, g: e.gamma }
-      const px = Math.min(1, Math.max(0, 0.5 + (e.gamma - zero.g) / 50))
-      const py = Math.min(1, Math.max(0, 0.3 + (e.beta - zero.b) / 50))
-      setTilt({ x: (0.5 - py) * 18, y: (px - 0.5) * 24, lx: px * 100, ly: py * 100 })
+      ultima = { b: e.beta, g: e.gamma }
+      if (!fotogramma) fotogramma = requestAnimationFrame(disegna)
     }
     window.addEventListener('deviceorientation', gira)
-    return () => window.removeEventListener('deviceorientation', gira)
+    return () => { window.removeEventListener('deviceorientation', gira); if (fotogramma) cancelAnimationFrame(fotogramma) }
   }, [aperta, nuova])
 
   function posizione(e: React.PointerEvent) {
@@ -163,6 +184,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   function giu(e: React.PointerEvent) {
     if (aperta) return
     dito.current = true
+    contestoAudio() // iPhone accende l'audio solo dentro un tocco
     // Lo strappo puo' partire anche da fuori, a sinistra della bustina, all'altezza della saldatura in alto.
     const { px, py } = posizione(e)
     if (py > -0.12 && py < 0.3 && px < 0.6) { trascina.current.attivo = true; (e.currentTarget as Element).setPointerCapture?.(e.pointerId) }
@@ -199,7 +221,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
       </div>
       {/* Corpo: grafica ordinata in colonna, con curvatura e riflessi sopra */}
       <div className="pk__corpo">
-        {promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : <>
+        {promo ? facciata : <>
         <div className="pk__arte" aria-hidden="true" />
         <div className="pk__contenuto">
           <p className="pk__sopra">Figurine ufficiali</p>

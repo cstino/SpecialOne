@@ -1018,6 +1018,14 @@ input:disabled { opacity: 0.65; }
 .dash-card { position: relative; display: grid; gap: 14px; width: 100%; padding: 16px 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 10px; color: #fff; background: radial-gradient(ellipse 90% 70% at 50% 0%, color-mix(in srgb, var(--fz-2) 16%, transparent), transparent 70%), linear-gradient(180deg, rgba(14,12,24,.88), rgba(9,8,15,.9)); box-shadow: 0 10px 26px rgba(0,0,0,.4); text-align: left; font: inherit; }
 button.dash-card { cursor: pointer; }
 button.dash-card:hover { border-color: color-mix(in srgb, var(--fz-luce) 40%, transparent); }
+/* Carta cliccabile che contiene altri bottoni: il bottone che la apre la copre da sotto, il resto del contenuto lascia
+   passare il tocco e solo i bottoni interni lo prendono. Reset espliciti: niente preflight di Tailwind. */
+.dash-card--cliccabile { cursor: pointer; }
+.dash-card--cliccabile:hover { border-color: color-mix(in srgb, var(--fz-luce) 40%, transparent); }
+.dash-card__apri { position: absolute; inset: 0; z-index: 0; margin: 0; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; appearance: none; -webkit-appearance: none; }
+.dash-card__apri:focus-visible { outline: 2px solid var(--fz-luce); outline-offset: 2px; }
+.dash-card--cliccabile > :not(.dash-card__apri) { position: relative; z-index: 1; pointer-events: none; }
+.dash-card--cliccabile button:not(.dash-card__apri) { pointer-events: auto; }
 .dash-partita__squadre { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dashboard-broadcast .dash-partita__squadre .season-team strong { color: #fff; font: 600 .82rem/1.15 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .05em; text-transform: uppercase; }
 .dashboard-broadcast .dash-partita__squadre .crest--small { width: 52px; height: 52px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.55)); }
@@ -2025,7 +2033,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
    semicircolari sul bordo del taglio sono due cerchi dello stesso colore
    dello sfondo pagina, posizionati a cavallo del bordo: dal punto di vista
    dell'occhio "mordono" il ticket come una vera perforazione. */
-.scelta-ticket { position:relative; display:grid; grid-template-columns:84px 1fr; min-height:132px; border-radius:16px; overflow:hidden; background:#19151f; box-shadow:0 14px 34px rgba(0,0,0,.28); }
+.scelta-ticket { position:relative; display:grid; grid-template-columns:84px minmax(0,1fr); min-height:132px; border-radius:16px; overflow:hidden; background:#19151f; box-shadow:0 14px 34px rgba(0,0,0,.28); }
 .scelta-ticket--on { box-shadow:0 14px 34px rgba(120,70,220,.22); }
 .scelta-ticket--off { box-shadow:0 14px 34px rgba(230,150,50,.2); }
 
@@ -2039,7 +2047,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .scelta-ticket__origine { display:flex; align-items:center; gap:10px; }
 .scelta-ticket__origine img, .scelta-ticket__origine svg { width:32px; height:32px; flex:none; }
 .scelta-ticket__origine small { color:#8b8498; font-size:.68rem; font-weight:800; letter-spacing:.02em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.scelta-ticket__dettagli { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.scelta-ticket__dettagli { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 10px; }
 .scelta-ticket__dettagli strong { font-size:1rem; color:#fbf8ff; }
 .scelta-ticket__stato { padding:5px 11px; border-radius:999px; font-size:.66rem; font-weight:800; white-space:nowrap; }
 .scelta-ticket__stato--futura { color:#a99ab7; background:#241d2e; }
@@ -3039,7 +3047,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
    a 2.4rem e grigio: numero gigante e sbordato fuori dalla pastiglia. */
 .free-agent-card__portrait > span { align-self:center; color:#76717d; font-size:2.4rem; font-weight:950; }
 .free-agent-card__portrait b { position:absolute; left:7px; bottom:7px; min-width:34px; height:28px; display:grid; place-items:center; border-radius:9px; color:#150f1c; background:#c58cff; font-size:.8rem; font-weight:950; }
-.free-agent-card__body { position:relative; min-width:0; display:grid; align-content:start; gap:7px; }
+.free-agent-card__body { position:relative; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:7px; }
 .free-agent-card__body header { display:flex; align-items:center; gap:7px; }
 .free-agent-card__body strong { overflow:hidden; color:#fff; font-size:1rem; text-overflow:ellipsis; white-space:nowrap; }
 .free-agent-card__body p { margin:0; color:#9f95ab; font-size:.68rem; line-height:1.35; }
@@ -5222,7 +5230,7 @@ button.carta__num { cursor: pointer; text-decoration: underline; text-decoration
 .fatto-minutaggio dd small { display: block; color: rgba(255,255,255,.55); font-size: .66rem; }
 
 /* Cosa chiede un giocatore per firmare (mercato svincolati e a scelte). */
-.free-agent-card__chiede { justify-self: start; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font: 600 .64rem/1.2 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; }
+.free-agent-card__chiede { justify-self: start; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font: 600 .64rem/1.2 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; max-width: 100%; }
 .free-agent-card__chiede.is-titolare { color: #ffd84d; box-shadow: inset 0 0 0 1px rgba(255,216,77,.45); background: rgba(255,216,77,.08); }
 .free-agent-card__chiede.is-turnover { color: #9fd8ff; box-shadow: inset 0 0 0 1px rgba(159,216,255,.4); }
 .free-agent-card__chiede.is-promessa { color: #6dffc3; box-shadow: inset 0 0 0 1px rgba(109,255,195,.4); }
