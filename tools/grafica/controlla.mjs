@@ -476,7 +476,7 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
   const annota = (msg) => { if (!errori.has(msg)) errori.set(msg, new Set()); errori.get(msg).add(`${nomeSchermo}: ${scenarioCorrente}`) }
   page.on('pageerror', (e) => annota(`errore: ${e.message.split('\n')[0].slice(0, 200)}`))
   page.on('console', async (m) => {
-    if (m.type() !== 'error' || /Failed to load resource/.test(m.text())) return
+    if (m.type() !== 'error' || /Failed to load resource|\[vite\]|Vite server|ws:\/\/127\.0\.0\.1/.test(m.text())) return
     // React scrive i messaggi come modelli con %s: li riempio coi valori veri.
     const valori = await Promise.all(m.args().slice(1).map((a) => a.jsonValue().catch(() => '?')))
     let i = 0
@@ -558,14 +558,34 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
       if (await rivedi.count()) {
         await rivedi.first().click({ timeout: 3000 }).catch(() => {})
         await attendiPronta(page, rete, 6000)
-        await pausa(2500)
-        await misura(page, `${l.nome} › partita animata: intro`)
-        const salta = page.locator('.match-intro__salta:visible')
-        if (await salta.count()) {
-          await salta.first().click({ timeout: 3000 }).catch(() => {})
-          await pausa(5000)
-          await misura(page, `${l.nome} › partita animata: in corso`)
+        // L'intro passa per più scene (locandina, strada, formazioni delle due squadre...): un campione ogni 3 secondi
+        // finché dura. Sulle formazioni si controlla anche che ogni carta stia dentro il campo disegnato e nello schermo.
+        const scene = new Set()
+        for (let t = 0; t < 16; t++) {
+          await pausa(t ? 3000 : 2500)
+          const scena = await page.evaluate(() => {
+            const el = document.querySelector('.match-intro [class*="match-intro__"][class*="--"], .match-intro__undici, .match-intro__locandina, .match-intro__strada')
+            return el ? String(el.className).split(' ')[0].replace('match-intro__', '') : null
+          }).catch(() => null)
+          if (!scena) break
+          const campo = await page.evaluate(() => {
+            const c = document.querySelector('.match-intro__undici-campo')
+            if (!c) return null
+            const rc = c.getBoundingClientRect()
+            const fuori = [...c.querySelectorAll('.match-intro__card')].filter((k) => !k.getAnimations().some((an) => an.playState === 'running')).map((k) => ({ k, r: k.getBoundingClientRect() }))
+              .filter(({ r }) => r.bottom > Math.min(rc.bottom, innerHeight) + 4 || r.top < rc.top - 4)
+              .map(({ k, r }) => `${k.querySelector('.match-intro__card-ruolo')?.textContent ?? '?'} ${Math.round(r.bottom - Math.min(rc.bottom, innerHeight))}px`)
+            return fuori.length ? fuori.join(', ') : ''
+          }).catch(() => null)
+          if (campo) segnala(page, `${l.nome} › partita animata: intro ${scena}`, 'carta-fuori-dal-campo', 'grave', '.match-intro__undici-campo', `carte oltre il bordo del campo o dello schermo: ${campo}`)
+          if (scene.has(scena)) continue
+          scene.add(scena)
+          await misura(page, `${l.nome} › partita animata: intro ${scena}`)
         }
+        const salta = page.locator('.match-intro__salta:visible')
+        if (await salta.count()) await salta.first().click({ timeout: 3000 }).catch(() => {})
+        await pausa(5000)
+        await misura(page, `${l.nome} › partita animata: in corso`)
         await page.reload()
         await attendiPronta(page, rete, 20000)
       }

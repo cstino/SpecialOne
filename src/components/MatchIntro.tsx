@@ -400,7 +400,7 @@ export function MatchIntro({ membership, fixture, data, homeTeam, awayTeam, home
             <strong>{squadraInScena.nome}</strong>
             {lineupInScena && <small>{personalizzata(lineupInScena) ? nomeSchieramento(lineupInScena.disposizione!, MODULI) : lineupInScena.modulo}</small>}
           </header>
-          <div className="match-intro__undici-campo">
+          <div className="match-intro__undici-campo" style={{ '--n-righe': righe.length } as React.CSSProperties}>
             <div className="match-intro__gesso" aria-hidden="true">
               <span className="match-intro__gesso-area match-intro__gesso-area--alto" />
               <span className="match-intro__gesso-meta" />

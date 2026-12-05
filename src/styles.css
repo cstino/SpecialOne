@@ -4880,6 +4880,9 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .match-intro__undici-testa strong { max-width: 90vw; overflow: hidden; color: #fff; font: 700 clamp(1.3rem, 6vw, 1.7rem)/1.05 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .02em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
 .match-intro__undici-testa small { color: var(--und-acc); font: 600 .72rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .3em; margin-right: -.3em; }
 .match-intro__undici-campo { position: relative; display: flex; flex: 1; flex-direction: column; justify-content: space-evenly; width: 100%; max-width: 560px; min-height: 0; }
+/* Le carte si rimpiccioliscono anche in altezza (cqh = altezza del campo): sugli schermi bassi e larghi, come l'iPhone
+   Duo chiuso o girato, le righe degli attaccanti uscivano dal campo e dallo schermo (5/12/2026). */
+.match-intro__undici-campo { container-type: size; }
 .match-intro__gesso { position: absolute; inset: 0 2%; z-index: 0; border: 2px dotted color-mix(in srgb, var(--und-acc) 70%, transparent); border-radius: 3px; opacity: .75; pointer-events: none; }
 .match-intro__gesso > span { position: absolute; border: 2px dotted color-mix(in srgb, var(--und-acc) 70%, transparent); }
 .match-intro__gesso-area { left: 24%; right: 24%; height: 13%; }
@@ -4888,7 +4891,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .match-intro__gesso-meta { left: -2px; right: -2px; top: 50%; border-width: 2px 0 0 !important; }
 .match-intro__gesso-cerchio { top: 50%; left: 50%; width: 30%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
 .match-intro__undici-riga { position: relative; z-index: 1; display: flex; justify-content: space-evenly; padding: 0 2%; }
-.match-intro__card { --larghezza: min(86px, calc((100vw - 40px) / var(--n-riga, 4) - 8px)); display: grid; justify-items: center; width: var(--larghezza); opacity: 0; animation: und-card .5s cubic-bezier(.2,.8,.2,1) both; }
+.match-intro__card { --larghezza: min(86px, calc((100vw - 40px) / var(--n-riga, 4) - 8px), calc((100cqh / var(--n-righe, 5) - 38px) / .78)); display: grid; justify-items: center; width: var(--larghezza); opacity: 0; animation: und-card .5s cubic-bezier(.2,.8,.2,1) both; }
 .match-intro__card-foto { position: relative; display: grid; place-items: end center; width: 100%; height: calc(var(--larghezza) * .78); overflow: hidden; background: linear-gradient(to top, color-mix(in srgb, var(--und-acc) 85%, transparent) 0%, color-mix(in srgb, var(--und-acc) 35%, transparent) 45%, transparent 100%); -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
 .match-intro__card-foto img { width: 82%; height: 100%; object-fit: cover; object-position: top center; }
 .match-intro__card-foto span { align-self: center; color: rgba(255,255,255,.75); font: 700 1.6rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
