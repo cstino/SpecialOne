@@ -69,8 +69,20 @@ Esce con codice 1 se ci sono difetti gravi.
   inserimenti diretti nelle tabelle, funzioni edge e caricamenti vengono fermati. Elenco in fondo al rapporto.
 - La presentazione dell'ultima partita non vista si apre da sola: il controllo la chiude (la partita risulta vista
   solo nella memoria della pagina, non nel database).
-- Le misure dell'iPhone Duo in `schermi.mjs` vanno confermate dal telefono (5 tocchi su «S1 · BETA»). Il browser
-  automatico non simula i margini di sicurezza laterali del display esterno: quelli si guardano sul telefono.
+- **Margini di sicurezza**: il browser automatico dà sempre 0 per `env(safe-area-inset-*)`, quindi il controllo li
+  riscrive nei file serviti coi numeri di `schermi.mjs` (campo `margini`). Il controllo **zona-di-stato** segnala i
+  bottoni nella striscia laterale dove il Duo tiene ora e batteria: a destra per 80 punti col telefono chiuso, a
+  sinistra per 119 punti aperto in orizzontale. Regola per la grafica: ogni schermata a tutto schermo e ogni bottone
+  in un angolo aggiungono `env(safe-area-inset-left/right)` **a tutte le larghezze**, non solo sotto i 900px: il Duo
+  aperto in orizzontale è largo 951 e usa la disposizione da PC.
+- Misure del Duo (5/12/2026, dalla sessione Rift Vault, ricavate dalle foto del committente): chiuso 466×678, chiuso
+  girato 678×466, aperto 669×951, aperto girato 951×669.
+- **Blocchi solo su iPhone** (Safari che si pianta): nessun browser automatico li riproduce, nemmeno `--motore=webkit`
+  (WebKit per Mac), che serve solo a far emergere i difetti di WebKit. Regole imparate sul telefono vero:
+  niente `backdrop-filter` su elementi fissi o sopra pagine pesanti; mai la pagina intera disegnata dietro a un
+  effetto 3D a tutto schermo (nasconderla con `visibility: hidden`); niente animazioni infinite su elementi
+  sfocati; un solo contesto audio riusato, creato dentro un tocco (crearne uno per suono bloccava la bustina).
+  Per isolare la causa sul telefono si usano interruttori di prova nell'indirizzo (es. `?anteprima=bustina&prova=muto`).
 - La partita live della Season 4 sta nella worktree `SpecialOne-s4`: per controllarla si usa `--cartella`.
 - Se cambi `misure.js` per aggiungere un controllo, provalo prima su una sezione con `--schermi=iphone
   --sezioni=overview` e guarda che non dia falsi allarmi.

@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
+import { chromium, webkit } from 'playwright'
 import { misuraPagina } from './misure.js'
 import { GRUPPI, SCHERMI, SOGLIE } from './schermi.mjs'
 
@@ -180,6 +180,13 @@ async function accendiServer() {
 }
 
 // Il browser: quello di Playwright se c'è, altrimenti l'ultimo già scaricato sul Mac (evita un download).
+function percorsoWebkit() {
+  if (existsSync(webkit.executablePath())) return undefined
+  const cache = join(homedir(), 'Library/Caches/ms-playwright')
+  const wk = existsSync(cache) ? readdirSync(cache).filter((d) => d.startsWith('webkit-')).sort().pop() : null
+  return wk ? join(cache, wk, 'pw_run.sh') : undefined
+}
+
 function percorsoBrowser() {
   if (existsSync(chromium.executablePath())) return undefined
   const cache = join(homedir(), 'Library/Caches/ms-playwright')
@@ -326,7 +333,7 @@ async function misura(page, scenario, ripetuta = false) {
   for (const y of posizioni) {
     await page.evaluate((y) => window.scrollTo(0, y), y)
     await pausa(y ? 300 : 50)
-    const r = await page.evaluate(misuraPagina, { soglie: SOGLIE, scorrimento: y }).catch((e) => ({ problemi: [{ tipo: 'misura-fallita', gravita: 'medio', dove: 'pagina', testo: '', dettaglio: e.message.slice(0, 160) }], misure: null }))
+    const r = await page.evaluate(misuraPagina, { soglie: SOGLIE, scorrimento: y, margini: SCHERMI[page.__schermo]?.margini ?? {} }).catch((e) => ({ problemi: [{ tipo: 'misura-fallita', gravita: 'medio', dove: 'pagina', testo: '', dettaglio: e.message.slice(0, 160) }], misure: null }))
     misure ??= r.misure
     tutti.push(...r.problemi)
     // Dentro gli iframe grandi (la partita live gira in un iframe): stesse misure, nel loro schermo.
@@ -334,7 +341,7 @@ async function misura(page, scenario, ripetuta = false) {
       if (frame === page.mainFrame()) continue
       const grande = await frame.frameElement().then((el) => el.evaluate((f) => { const q = f.getBoundingClientRect(); return q.width * q.height > innerWidth * innerHeight * 0.3 })).catch(() => false)
       if (!grande) continue
-      const ri = await frame.evaluate(misuraPagina, { soglie: SOGLIE, scorrimento: 0 }).catch(() => null)
+      const ri = await frame.evaluate(misuraPagina, { soglie: SOGLIE, scorrimento: 0, margini: SCHERMI[page.__schermo]?.margini ?? {} }).catch(() => null)
       if (ri) tutti.push(...ri.problemi.map((p) => ({ ...p, dove: `iframe › ${p.dove}` })))
     }
   }
@@ -364,7 +371,7 @@ function segnala(page, scenario, tipo, gravita, dove, dettaglio) {
 
 // Trascina un dito da (x1,y) a (x2,y): sul telefono con eventi touch veri, sul PC col mouse.
 async function trascinaDito(page, x1, x2, y, passi = 24) {
-  if (SCHERMI[page.__schermo]?.telefono) {
+  if (SCHERMI[page.__schermo]?.telefono && arg.motore !== 'webkit') {
     const cdp = await page.context().newCDPSession(page)
     const punto = (x) => [{ x: Math.round(x), y: Math.round(y) }]
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punto(x1) })
@@ -450,6 +457,19 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
   const chiave = `sb-${new URL(URL_DB).hostname.split('.')[0]}-auth-token`
   await contesto.addInitScript(([k, v]) => { try { localStorage.setItem(k, v) } catch { /* niente */ } }, [chiave, JSON.stringify(sessione)])
   await contesto.route(/\/(rest|storage|functions|auth)\/v1\//, guardia)
+  // Margini di sicurezza finti: Chromium e WebKit da Mac danno sempre 0 per env(safe-area-inset-*), quindi nei file
+  // serviti dall'app (codice, stili, pagine come la live) li si sostituisce coi numeri dello schermo.
+  const margini = s.margini ?? {}
+  if (Object.keys(margini).length) {
+    await contesto.route((u) => u.origin === new URL(indirizzo).origin && !/\.(png|jpe?g|webp|gif|svg|mp4|webm|woff2?|mp3|ogg|json)(\?|$)/.test(u.pathname), async (route) => {
+      const risposta = await route.fetch().catch(() => null)
+      if (!risposta) return route.continue()
+      const tipo = risposta.headers()['content-type'] ?? ''
+      if (!/javascript|css|html/.test(tipo)) return route.fulfill({ response: risposta })
+      const corpo = (await risposta.text()).replace(/env\(\s*safe-area-inset-(top|right|bottom|left)\s*(?:,[^()]*(?:\([^()]*\)[^()]*)*)?\)/g, (_, lato) => `${margini[lato] ?? 0}px`)
+      return route.fulfill({ response: risposta, body: corpo })
+    })
+  }
   const page = await contesto.newPage()
   page.__schermo = nomeSchermo
   const rete = contaRichieste(page)
@@ -627,7 +647,11 @@ console.log(`Controllo grafica: ${nomiSchermi.length} schermi, ${SEZIONI.length}
 console.log('✓ = a posto, · = difetti medi o lievi, ✗ = difetti gravi')
 const { indirizzo, spegni } = await accendiServer()
 const sessione = await creaSessione()
-const browser = await chromium.launch({ executablePath: percorsoBrowser(), args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
+// --motore=webkit prova col motore di Safari (quello dell'iPhone, nella versione per Mac): serve per i difetti che
+// compaiono solo su iPhone. Di base Chromium.
+const browser = arg.motore === 'webkit'
+  ? await webkit.launch({ executablePath: percorsoWebkit() })
+  : await chromium.launch({ executablePath: percorsoBrowser(), args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] })
 let esito
 try {
   for (const n of nomiSchermi) await giro(browser, indirizzo, sessione, n)

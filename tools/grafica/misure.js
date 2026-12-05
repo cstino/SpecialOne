@@ -8,7 +8,7 @@
 //   lieve  = da sistemare con calma (bersagli piccoli, testo minuscolo)
 
 export function misuraPagina(opzioni) {
-  const { soglie, scorrimento } = opzioni
+  const { soglie, scorrimento, margini = {} } = opzioni
   const vw = document.documentElement.clientWidth
   const vh = window.innerHeight
   const problemi = []
@@ -355,6 +355,29 @@ export function misuraPagina(opzioni) {
   }
   for (const { el, r } of piccoli.slice(0, 8)) aggiungi('bersaglio-piccolo', 'lieve', el, `${Math.round(r.width)}×${Math.round(r.height)}px (minimo ${soglie.bersaglioMinimo})`)
   if (piccoli.length > 8) problemi.push({ tipo: 'bersaglio-piccolo', gravita: 'lieve', dove: 'pagina', testo: '', dettaglio: `e altri ${piccoli.length - 8}` })
+
+  // --- N. Zona di stato -------------------------------------------------------------------------------------------
+  // Sul display esterno dell'iPhone Duo (e su un iPhone girato) ora, batteria e rete stanno in una striscia di lato,
+  // non in alto: un bottone lì sotto non si vede o non si tocca. Si controllano le strisce laterali con margine di
+  // sicurezza grande (dati dello schermo in schermi.mjs), nei primi 200px dall'alto dove stanno le icone.
+  for (const lato of ['right', 'left']) {
+    const m = margini[lato] ?? 0
+    if (m < 40) continue
+    const dentroStriscia = (r) => lato === 'right' ? r.right > vw - m + 2 : r.left < m - 2
+    for (const el of interattivi) {
+      if (el.closest('.game-drawer, .game-mobilebar')) continue
+      // Una fila che scorre di lato (carosello) passa sotto le icone apposta: il resto della fila resta toccabile.
+      let inCarosello = false
+      for (let q = el.parentElement; q && q !== document.body; q = q.parentElement) { const o = getComputedStyle(q).overflowX; if ((o === 'auto' || o === 'scroll') && q.scrollWidth > q.clientWidth + 1) { inCarosello = true; break } }
+      if (inCarosello) continue
+      const r = el.getBoundingClientRect()
+      if (r.top > 200 || r.bottom < 0 || !dentroStriscia(r)) continue
+      const x = lato === 'right' ? Math.min(r.right - 2, vw - 2) : Math.max(r.left + 2, 2)
+      const sopra = document.elementFromPoint(x, Math.max(1, Math.min(r.top + r.height / 2, vh - 1)))
+      if (sopra && !el.contains(sopra) && !sopra.contains(el)) continue
+      aggiungi('zona-di-stato', 'grave', el, `sotto ora e batteria: entra di ${Math.round(lato === 'right' ? r.right - (vw - m) : m - r.left)}px nella striscia di ${m}px a ${lato === 'right' ? 'destra' : 'sinistra'}`)
+    }
+  }
 
   // --- H. Bersagli coperti da altro --------------------------------------------------------------------------------
 

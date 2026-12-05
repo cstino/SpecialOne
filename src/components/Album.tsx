@@ -37,6 +37,9 @@ const totale = (p: Possesso | undefined) => !p ? 0 : p.normali + p.rare + p.ultr
 // Le voci degli scambi fatti prima delle rarita' hanno {ultra} al posto di {versione}.
 const voce = (x: VoceSalvata): Voce => ({ figurina_id: x.figurina_id, versione: x.versione ?? (x.ultra ? 'ultra' : 'common') })
 const speciale = (v: Versione | undefined) => v === 'ultra' || v === 'ultimate'
+// Interruttori di prova per la diagnosi su un telefono vero (5/12/2026, la bustina bloccava la pagina sull'iPhone Duo):
+// ?anteprima=bustina&prova=muto (senza suono), =fermo (senza giroscopio), =piatto (senza effetti 3D e animazioni).
+const PROVA = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("prova") ?? "" : ""
 const ridotto = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const fmt = (n: number) => new Intl.NumberFormat('it-IT').format(n)
 
@@ -101,6 +104,7 @@ function contestoAudio(): AudioContext | null {
   } catch { return null }
 }
 function suonoStrappo(forte: boolean) {
+  if (PROVA.includes('muto')) return
   try {
     const ctx = contestoAudio()
     if (!ctx || ctx.state !== 'running') return
@@ -116,6 +120,7 @@ function suonoStrappo(forte: boolean) {
 
 // iOS chiede il permesso per il giroscopio, e solo dentro un tocco: si chiede al tasto che compra la bustina.
 function chiediGiroscopio() {
+  if (PROVA.includes('fermo')) return
   try {
     const D = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined
     void D?.requestPermission?.().catch(() => undefined)
@@ -155,7 +160,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   // Sul telefono la bustina si inclina col giroscopio, come tenerla in mano: i riflessi della plastica scorrono.
   // La posizione di partenza e' quella in cui la si tiene quando compare; il dito ha la precedenza.
   useEffect(() => {
-    if (!nuova || aperta || ridotto()) return
+    if (!nuova || aperta || ridotto() || PROVA.includes('fermo')) return
     let zero: { b: number; g: number } | null = null
     // Il giroscopio manda decine di letture al secondo: se ne disegna al massimo una per fotogramma.
     let ultima: { b: number; g: number } | null = null
@@ -184,7 +189,7 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   function giu(e: React.PointerEvent) {
     if (aperta) return
     dito.current = true
-    contestoAudio() // iPhone accende l'audio solo dentro un tocco
+    if (!PROVA.includes('muto')) contestoAudio() // iPhone accende l'audio solo dentro un tocco
     // Lo strappo puo' partire anche da fuori, a sinistra della bustina, all'altezza della saldatura in alto.
     const { px, py } = posizione(e)
     if (py > -0.12 && py < 0.3 && px < 0.6) { trascina.current.attivo = true; (e.currentTarget as Element).setPointerCapture?.(e.pointerId) }
@@ -458,7 +463,9 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
 
   const sfoglia = (n: number | null) => { setVedi(n === stagione ? null : n); setPagina(null); setVista('album'); setAvviso(''); setErrore('') }
 
-  return <section className="alb">
+  // Durante l'apertura della bustina la pagina dietro non si disegna: sul telefono vero (iPhone Duo) l'album intero,
+  // sfocato sotto le carte che girano in 3D, esauriva la memoria grafica e la pagina si bloccava (5/12/2026).
+  return <section className={`alb${busta ? ' alb--apertura' : ''}`}>
     {passate.length > 0 && <nav className="alb-scaffale" aria-label="I tuoi album">
       {[stagione, ...passate].map((n) => <button key={n} type="button" className={`alb-scaffale__album${(mostrata === n) ? ' is-aperto' : ''}${n === stagione ? ' is-corrente' : ''}`}
         aria-pressed={mostrata === n} onClick={() => sfoglia(n)}>
@@ -674,7 +681,7 @@ const PREMIATI_ANTEPRIMA: Premiato[] = [
 // Anteprima della bustina senza comprarla (?anteprima=bustina): si strappa e ricomincia, non scrive niente.
 export function AnteprimaBustina() {
   const [giro, setGiro] = useState(0)
-  return <div className="alb-apertura" onPointerDown={chiediGiroscopio}>
+  return <div className={`alb-apertura${PROVA.includes('piatto') ? ' prova-piatta' : ''}`} onPointerDown={chiediGiroscopio}>
     <Bustina key={giro} stagione={3} nuova premiati={PREMIATI_ANTEPRIMA} onAperta={() => window.setTimeout(() => setGiro((g) => g + 1), 900)} />
   </div>
 }

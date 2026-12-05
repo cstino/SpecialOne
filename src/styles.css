@@ -3048,7 +3048,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .free-agent-card__portrait > span { align-self:center; color:#76717d; font-size:2.4rem; font-weight:950; }
 .free-agent-card__portrait b { position:absolute; left:7px; bottom:7px; min-width:34px; height:28px; display:grid; place-items:center; border-radius:9px; color:#150f1c; background:#c58cff; font-size:.8rem; font-weight:950; }
 .free-agent-card__body { position:relative; min-width:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:7px; }
-.free-agent-card__body header { display:flex; align-items:center; gap:7px; }
+.free-agent-card__body header { display:flex; flex-wrap:wrap; align-items:center; gap:4px 7px; min-width:0; }
 .free-agent-card__body strong { overflow:hidden; color:#fff; font-size:1rem; text-overflow:ellipsis; white-space:nowrap; }
 .free-agent-card__body p { margin:0; color:#9f95ab; font-size:.68rem; line-height:1.35; }
 .free-agent-card__body footer { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
@@ -3585,7 +3585,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .match-reveal__close { position: absolute; z-index: 2; top: max(13px, env(safe-area-inset-top)); right: 15px; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.14); border-radius: 50%; color: #ede6f7; background: rgba(255,255,255,.06); backdrop-filter: blur(8px); font-size: 1.4rem; line-height: 1; cursor: pointer; }
 /* Card del gol: ferma la scena al centro dello schermo finche' non e'
    "sistemata" nella sua porzione di cronaca (vedi popupGol in MatchReveal). */
-.match-reveal__gol-popup { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(6,4,12,.72); backdrop-filter: blur(6px); animation: gol-popup-sfondo .25s ease-out both; }
+.match-reveal__gol-popup { position: absolute; z-index: 10; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(6,4,12,.84); animation: gol-popup-sfondo .25s ease-out both; }
 @keyframes gol-popup-sfondo { from { opacity: 0; } to { opacity: 1; } }
 .match-reveal__live-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; animation: match-reveal-pulse 1.4s ease-in-out infinite; }
 .match-reveal__pitch { position: relative; flex: 1; min-height: 0; overflow-y: auto; }
@@ -7559,6 +7559,28 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
   .modale-sfondo, .player-modal-backdrop, .popup-spiegazione-sfondo { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 }
 
+/* A tutte le larghezze (il Duo aperto in orizzontale è largo 951 punti e usa la disposizione da PC, con ora e batteria
+   in colonna a sinistra per 119 punti): bottoni negli angoli delle schermate intere e barra laterale fuori dalla zona
+   delle icone di sistema. Su PC e sugli altri telefoni i margini laterali valgono 0 e non cambia niente (5/12/2026). */
+.alb-chiudi { right: calc(14px + env(safe-area-inset-right, 0px)); }
+.alb-apertura { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.match-intro__salta { right: calc(16px + env(safe-area-inset-right, 0px)); }
+.match-intro__chiudi { left: calc(16px + env(safe-area-inset-left, 0px)); }
+.match-reveal__close { right: calc(15px + env(safe-area-inset-right, 0px)); }
+/* «Chiudi cronaca» resta toccabile sopra il riquadro del gol; il riquadro non sfoca più la partita sotto
+   (le sfocature sopra contenuti animati bloccano Safari su iPhone). */
+.match-reveal__close { z-index: 11; }
+.stemma-zoom__chiudi { right: calc(1rem + env(safe-area-inset-right, 0px)); }
+@media (min-width: 900px) {
+  .game-sidebar { width: calc(238px + env(safe-area-inset-left, 0px)); padding-left: calc(16px + env(safe-area-inset-left, 0px)); }
+  .app-shell { padding-left: calc(238px + env(safe-area-inset-left, 0px)); padding-right: env(safe-area-inset-right, 0px); }
+}
+
+/* Prova di diagnosi della bustina (?anteprima=bustina&prova=piatto): niente 3D, filtri, fusioni e animazioni. */
+.prova-piatta .pk { filter: none; transform-style: flat; transform: none !important; }
+.prova-piatta .pk__luce, .prova-piatta .pk__riflesso, .prova-piatta .pk__grinze, .prova-piatta .pk__pieghe, .prova-piatta .pk__lampo { display: none; }
+.prova-piatta, .prova-piatta * { animation: none !important; transition: none !important; backdrop-filter: none !important; }
+
 /* Misura dello schermo per la diagnosi: si accende aprendo l'app con ?schermo nell'indirizzo. */
 .misura-schermo { position: fixed; z-index: 99999; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 340px); padding: 14px 16px; border: 2px solid #5fffb0; border-radius: 12px; color: #fff; background: rgba(5, 10, 8, .94); font: 600 13px/1.5 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .misura-schermo__sonda { position: fixed; visibility: hidden; padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px); }
@@ -7589,3 +7611,8 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
   .game-sidebar::-webkit-scrollbar { display: block; width: 6px; }
   .game-sidebar::-webkit-scrollbar-thumb { border-radius: 3px; background: rgba(166,107,255,.35); }
 }
+
+/* Apertura della bustina: la pagina dell'album dietro non si disegna e lo sfondo non sfoca niente (5/12/2026).
+   Sull'iPhone Duo l'album intero sfocato sotto le carte in 3D esauriva la memoria grafica e bloccava la pagina. */
+.alb--apertura > :not(.alb-apertura) { visibility: hidden; content-visibility: hidden; }
+.alb-apertura, .alb-apertura:has(.pk--v4) { background-color: #070a14; backdrop-filter: none; -webkit-backdrop-filter: none; }
