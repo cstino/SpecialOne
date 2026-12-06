@@ -356,6 +356,31 @@ export function misuraPagina(opzioni) {
   for (const { el, r } of piccoli.slice(0, 8)) aggiungi('bersaglio-piccolo', 'lieve', el, `${Math.round(r.width)}×${Math.round(r.height)}px (minimo ${soglie.bersaglioMinimo})`)
   if (piccoli.length > 8) problemi.push({ tipo: 'bersaglio-piccolo', gravita: 'lieve', dove: 'pagina', testo: '', dettaglio: `e altri ${piccoli.length - 8}` })
 
+  // --- O. Contenuto che esce dal bottone -----------------------------------------------------------------------
+  // Un bottone o una scheda col testo più largo del bordo: non è tagliato (si vede) ma sborda sui vicini.
+  for (const el of interattivi) {
+    if (!el.matches('button, [role="tab"], [role="button"]')) continue
+    const st = stile(el)
+    if (st.overflowX !== 'visible' || st.display === 'contents') continue
+    const r = el.getBoundingClientRect()
+    // Il testo diretto del bottone è un nodo di testo, non un elemento: si misurano i suoi pezzi con un Range.
+    let destra = r.left, sinistra = r.right
+    const giro = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+    for (let n = giro.nextNode(); n; n = giro.nextNode()) {
+      if (!n.textContent.trim() || !visibile(n.parentElement)) continue
+      const pos = getComputedStyle(n.parentElement).position
+      if (pos === 'absolute' || pos === 'fixed') continue
+      // Testo che un contenitore interno taglia (puntini, overflow nascosto): non sborda, è già gestito altrove.
+      let tagliato = false
+      for (let q = n.parentElement; q && q !== el; q = q.parentElement) { if (getComputedStyle(q).overflowX !== 'visible') { tagliato = true; break } }
+      if (tagliato) continue
+      const rg = document.createRange(); rg.selectNodeContents(n)
+      for (const q of rg.getClientRects()) { destra = Math.max(destra, q.right); sinistra = Math.min(sinistra, q.left) }
+    }
+    const fuori = Math.max(destra - r.right, r.left - sinistra)
+    if (fuori > 2) aggiungi('contenuto-esce-dal-bottone', 'medio', el, `il contenuto sborda di ${Math.round(fuori)}px oltre il bordo`)
+  }
+
   // --- N. Zona di stato -------------------------------------------------------------------------------------------
   // Sul display esterno dell'iPhone Duo (e su un iPhone girato) ora, batteria e rete stanno in una striscia di lato,
   // non in alto: un bottone lì sotto non si vede o non si tocca. Si controllano le strisce laterali con margine di
