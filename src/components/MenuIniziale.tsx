@@ -243,7 +243,7 @@ export function MenuIniziale({ user, memberships, onEntraNellaLega, onCreaLega, 
         {memberships.length === 0
           ? <p className="season-empty">Nessuna lega. Il primo passo è crearne una.</p>
           : <div className="menu-leghe">
-            {memberships.map((squadra) => {
+            {[...memberships].sort((a, b) => Number(!!a.league?.archiviata) - Number(!!b.league?.archiviata)).map((squadra) => {
               const lega = squadra.league!
               return <button className="menu-lega" type="button" key={squadra.id} onClick={() => onEntraNellaLega(lega.id)}>
                 <Crest value={squadra.stemma_url} stelle={squadra?.titoli_title} imageUrl={stemmi[squadra.id]} size="small" />
@@ -253,7 +253,7 @@ export function MenuIniziale({ user, memberships, onEntraNellaLega, onCreaLega, 
                 </span>
                 <span className="menu-lega__coda">
                   <span className={`pillola-stato ${lega.stato === 'stagione' ? 'pillola-stato--attesa' : lega.stato === 'conclusa' ? 'pillola-stato--fatta' : ''}`}>
-                    {ETICHETTE_STATO[lega.stato] ?? lega.stato}
+                    {lega.archiviata ? 'Archivio' : ETICHETTE_STATO[lega.stato] ?? lega.stato}
                   </span>
                 </span>
               </button>

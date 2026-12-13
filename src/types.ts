@@ -29,6 +29,8 @@ export type League = {
   reveal_dalla_giornata: number
   fase_carriera: 'normale' | 'offseason' | 'sorteggio' | 'terminata'
   offseason_fine: string | null
+  // Lega in archivio (13/12/2026: Serie F stagioni 1-3): solo da guardare.
+  archiviata?: boolean
 }
 
 export type Team = {

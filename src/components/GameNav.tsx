@@ -138,6 +138,13 @@ const concludedItems: readonly NavEntry[] = [
   { view: 'help', label: 'Aiuto' },
 ]
 
+// Lega in archivio: solo le pagine da guardare.
+const archivioItems: readonly NavEntry[] = [
+  { view: 'overview', label: 'Overview' },
+  gruppoRisultati,
+  { view: 'help', label: 'Aiuto' },
+]
+
 function eGruppo(voce: NavEntry): voce is NavGroup {
   return 'group' in voce
 }
@@ -218,7 +225,9 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     ...(quizAttivo ? [{ view: 'quizzone' as GameView, label: 'QuizOne' }] : []),
   ] }
   const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : [] }
-  const items: readonly NavEntry[] = league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
+  const items: readonly NavEntry[] = league.archiviata
+    ? archivioItems
+    : league.conferenze_stampa && (league.stato === 'stagione' || league.stato === 'conclusa')
     ? [...conAdmin, gruppoBetOne, ...(gruppoAltro.children.length ? [gruppoAltro] : [])]
     : conAdmin
   const [menuMobileAperto, setMenuMobileAperto] = useState(false)
@@ -313,7 +322,7 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     <>
       <aside className="game-sidebar">
         {marchio('desktop')}
-        <div className="game-sidebar__league"><small>LEGA ATTIVA</small><strong>{league.nome}</strong><span>{league.fase_carriera === 'offseason' ? `Off-season · verso la S${league.stagione_corrente + 1}` : league.stato === 'draft' ? 'Draft in corso' : league.stato === 'conclusa' ? `Stagione ${league.stagione_corrente} conclusa` : `Stagione ${league.stagione_corrente} in corso`}</span></div>
+        <div className="game-sidebar__league"><small>LEGA ATTIVA</small><strong>{league.nome}</strong><span>{league.fase_carriera === 'offseason' ? `Off-season · verso la S${league.stagione_corrente + 1}` : league.stato === 'draft' ? 'Draft in corso' : league.archiviata ? `Archivio · ${league.stagione_corrente} stagioni` : league.stato === 'conclusa' ? `Stagione ${league.stagione_corrente} conclusa` : `Stagione ${league.stagione_corrente} in corso`}</span></div>
         <nav aria-label="Navigazione lega">
           {vociMenu(false)}
         </nav>
