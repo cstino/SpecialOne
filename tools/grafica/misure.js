@@ -63,10 +63,21 @@ export function misuraPagina(opzioni) {
   // contenuto largo è raggiungibile; se è hidden/clip il contenuto oltre il bordo è perso.
   function ritaglioOrizzontale(el) {
     for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
-      const ox = stile(p).overflowX
-      if (ox !== 'visible') return { el: p, scorre: ox === 'auto' || ox === 'scroll' }
+      const sp = stile(p)
+      if (sp.overflowX !== 'visible') return { el: p, scorre: sp.overflowX === 'auto' || sp.overflowX === 'scroll' }
+      // Un riquadro fisso si appoggia allo schermo: gli antenati sopra di lui non lo ritagliano (salvo trasformazioni).
+      if (sp.position === 'fixed' && !fissoDentro(p)) return null
     }
     return null
+  }
+
+  // Vero se il riquadro fisso è racchiuso da un antenato con transform/filter/contain (allora non si appoggia allo schermo).
+  function fissoDentro(el) {
+    for (let p = el.parentElement; p && p !== document.documentElement; p = p.parentElement) {
+      const s = stile(p)
+      if (s.transform !== 'none' || s.filter !== 'none' || s.perspective !== 'none' || /paint|layout|strict|content/.test(s.contain || '')) return true
+    }
+    return false
   }
 
   function inFisso(el) {
@@ -295,6 +306,8 @@ export function misuraPagina(opzioni) {
         if (ps.overflowX !== 'visible' && ps.overflowX !== 'auto' && ps.overflowX !== 'scroll') { vis.left = Math.max(vis.left, pr.left); vis.right = Math.min(vis.right, pr.right) }
         if (ps.overflowY !== 'visible' && ps.overflowY !== 'auto' && ps.overflowY !== 'scroll') { vis.top = Math.max(vis.top, pr.top); vis.bottom = Math.min(vis.bottom, pr.bottom) }
       }
+      // Sopra un riquadro fisso appoggiato allo schermo non ritaglia più nessuno.
+      if (ps.position === 'fixed' && !fissoDentro(p)) break
     }
     const fisso = inFisso(el)
     if (fisso) vis = { left: Math.max(vis.left, 0), top: Math.max(vis.top, 0), right: Math.min(vis.right, vw), bottom: Math.min(vis.bottom, vh) }

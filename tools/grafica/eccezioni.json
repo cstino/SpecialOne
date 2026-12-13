@@ -13,5 +13,15 @@
   "tipo": "immagine-tagliato",
   "dove": "img.inFilm.fermo",
   "motivo": "Season 4, intro della live: veduta aerea dello stadio usata come attesa prima del filmato e poi come sfondo sfocato ai lati"
+ },
+ {
+  "tipo": "video-tagliato",
+  "dove": "div.loot-palco",
+  "motivo": "LootOne: filmati 9:16 in riquadro 4:5 con inquadratura alzata (object-position 50% 40%): misurato con ffmpeg, il pallone sta tutto dentro, si perde solo il fondo scuro gia' sfumato dalla maschera (13/12/2026)"
+ },
+ {
+  "tipo": "video-con-bande",
+  "dove": "col-galleria__grande.is-intero > video",
+  "motivo": "Galleria dello stadio: il filmato verticale si vede intero e ai lati c'e' la stessa veduta sfocata, non bande nere (13/12/2026)"
  }
 ]

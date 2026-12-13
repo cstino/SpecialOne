@@ -106,9 +106,17 @@ function eseguiAnnullando(funzione, corpo) {
   const firma = firme.find((f) => chiavi.every((k) => f.ingressi.some((a) => a.nome === k))) ?? null
   if (!firma) return Promise.resolve(null)
   const argomenti = chiavi.map((k) => `${k} => ${letterale(corpo[k], firma.ingressi.find((a) => a.nome === k).tipo)}`).join(', ')
-  const chiamata = firma.insieme
+  let chiamata = firma.insieme
     ? `select coalesce(json_agg(t), '[]') from public.${funzione}(${argomenti}) t;`
     : `select to_json(public.${funzione}(${argomenti}));`
+  // LootOne: i PallOni guadagnati li crea loot_stato quando si apre la pagina, ma qui ogni chiamata e' annullata e
+  // all'apertura non esistono piu'. Nella stessa transazione si rifanno e si apre l'ultimo della stessa rarita'.
+  if (funzione === 'loot_apri') {
+    chiamata = `select public.loot_stato(t.league_id) from public.teams t where t.user_id = '${UID}' and t.league_id in (select league_id from public.loot_palloni where id = ${Number(corpo.p_pallone_id) || 0} union select l.id from public.leagues l where l.lootone_dal is not null) \\g /dev/null
+select to_json(public.loot_apri(coalesce(
+  (select id from public.loot_palloni where id = ${Number(corpo.p_pallone_id) || 0} and user_id = '${UID}'),
+  (select id from public.loot_palloni where user_id = '${UID}' and aperto_il is null order by id desc limit 1))));`
+  }
   const copione = [
     'begin;',
     'set local role authenticated;',
@@ -137,7 +145,8 @@ const LEGHE = sql(`select t.league_id, t.id, l.nome, l.stato from public.teams t
   .map((l) => {
     const partita = sql(`select m.id from public.matches m join public.fixtures f on f.id = m.fixture_id where f.league_id = ${l.lega} and ${l.squadra} in (f.home_team_id, f.away_team_id) and m.simulata_il < now() - interval '1 day' order by m.simulata_il desc limit 1`)[0]?.[0]
     const avversaria = sql(`select id from public.teams where league_id = ${l.lega} and id <> ${l.squadra} order by id limit 1`)[0]?.[0]
-    return { ...l, partita: partita ? Number(partita) : null, avversaria: avversaria ? Number(avversaria) : null }
+    const live = sql(`select pl.fixture_id from public.partite_live pl join public.fixtures f on f.id = pl.fixture_id where pl.league_id = ${l.lega} and ${l.squadra} in (f.home_team_id, f.away_team_id) and pl.inizio < now() - interval '1 hour' order by pl.inizio desc limit 1`)[0]?.[0]
+    return { ...l, partita: partita ? Number(partita) : null, avversaria: avversaria ? Number(avversaria) : null, live: live ? Number(live) : null }
   })
 
 // --- Sessione dell'utente, senza password ---------------------------------------------------------------------------
@@ -385,6 +394,49 @@ async function trascinaDito(page, x1, x2, y, passi = 24) {
   }
 }
 
+// Apertura di un PallOne di LootOne: loot_apri gira nella transazione annullata (il premio torna vero, niente salvato).
+// Si misura il filmato dell'apertura e poi il premio.
+async function apriPallone(page, rete, l) {
+  const scenario = `${l.nome} › apertura PallOne`
+  await vai(page, rete, { activeLeagueId: l.lega, gameView: 'lootone' })
+  const apri = page.locator('button.loot-apri:visible:not([disabled])')
+  if (!await apri.count()) return // nessun PallOne da aprire, o LootOne spento in questa lega
+  await apri.first().click({ timeout: 3000 }).catch(() => {})
+  for (let i = 1; i <= 4; i++) {
+    await pausa(1500)
+    await misura(page, `${scenario}: filmato ${i * 1.5}s`)
+  }
+  await pausa(4000)
+  await attendiPronta(page, rete, 6000)
+  await misura(page, `${scenario}: premio`)
+  // il premio resta a schermo finche' non si chiude, e intanto le schede di LootOne non rispondono
+  const chiudi = page.locator('.loot-palco button:visible', { hasText: 'Chiudi' })
+  if (await chiudi.count()) { await chiudi.first().click({ timeout: 3000 }).catch(() => {}); await attendiPronta(page, rete, 4000) }
+}
+
+// Scheda di uno stadio nella ColleziOne (prima uno animato, se c'e'), con ogni immagine della sua galleria.
+async function apriStadio(page, rete, l) {
+  const scenario = `${l.nome} › stadio in collezione`
+  await vai(page, rete, { activeLeagueId: l.lega, gameView: 'lootone' })
+  const scheda = page.locator('button:visible', { hasText: 'ColleziOne' })
+  if (!await scheda.count()) return
+  await scheda.first().click({ timeout: 3000 }).catch(() => {})
+  await attendiPronta(page, rete, 6000)
+  const animato = page.locator('button.col-tessera.is-stadio:visible:has(.col-tessera__anim)')
+  const stadio = (await animato.count()) ? animato : page.locator('button.col-tessera.is-stadio:visible')
+  if (!await stadio.count()) return
+  await stadio.first().click({ timeout: 3000 }).catch(() => {})
+  await attendiPronta(page, rete, 6000)
+  await misura(page, scenario)
+  const mini = page.locator('.col-galleria__mini button:visible')
+  const quante = Math.min(await mini.count(), 6)
+  for (let k = 1; k < quante; k++) {
+    await mini.nth(k).click({ timeout: 3000 }).catch(() => {})
+    await pausa(1200)
+    await misura(page, `${scenario}: immagine ${k + 1}`)
+  }
+}
+
 async function apriBustina(page, rete, l) {
   const scenario = `${l.nome} › apertura bustina`
   await vai(page, rete, { activeLeagueId: l.lega, gameView: 'album' })
@@ -474,7 +526,7 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
   page.__schermo = nomeSchermo
   const rete = contaRichieste(page)
   const annota = (msg) => { if (!errori.has(msg)) errori.set(msg, new Set()); errori.get(msg).add(`${nomeSchermo}: ${scenarioCorrente}`) }
-  page.on('pageerror', (e) => annota(`errore: ${e.message.split('\n')[0].slice(0, 200)}`))
+  page.on('pageerror', (e) => { if (process.env.TRACCIA) console.log('TRACCIA', e.stack); annota(`errore: ${e.message.split('\n')[0].slice(0, 200)}`) })
   page.on('console', async (m) => {
     if (m.type() !== 'error' || /Failed to load resource|\[vite\]|Vite server|ws:\/\/127\.0\.0\.1/.test(m.text())) return
     // React scrive i messaggi come modelli con %s: li riempio coi valori veri.
@@ -522,14 +574,24 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
     // Apertura di una bustina dell'album: l'acquisto gira nella transazione annullata (le figurine e i crediti
     // restano com'erano), poi lo strappo col dito come sul telefono e le figurine scoperte.
     if (SEZIONI.includes('album')) await apriBustina(page, rete, l)
+    if (SEZIONI.includes('lootone')) await apriPallone(page, rete, l)
+    if (SEZIONI.includes('lootone')) await apriStadio(page, rete, l)
 
     // Partita live della Season 4 (solo dove esiste la sezione): «Rivedi la live» di una partita finita, campo 2D
     // durante l'intro e durante il gioco. È un replay: nessun ordine, niente da scrivere.
     if (SEZIONI_TUTTE.includes('live') && SEZIONI.includes('live')) {
       await vai(page, rete, { activeLeagueId: l.lega, gameView: 'live' })
       const rivedi = page.locator('.lv-tasto--primo:visible', { hasText: 'Rivedi la live' })
+      let aperta = false
       if (await rivedi.count()) {
         await rivedi.first().click({ timeout: 3000 }).catch(() => {})
+        aperta = true
+      } else if (l.live) {
+        // Replay dal seme e dagli ordini salvati (rivedi=1): stessa pagina che l'app apre nella cornice, niente comandi.
+        await page.goto(`${indirizzo}/live.html?fixture=${l.live}&rivedi=1`)
+        aperta = true
+      }
+      if (aperta) {
         await attendiPronta(page, rete, 8000)
         // L'intro passa per più scene (locandina, sfida, formazioni, stadio...): un campione ogni 4 secondi per
         // il primo minuto, così ogni scena viene misurata almeno una volta.
@@ -538,7 +600,13 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
           await pausa(4000)
           await misura(page, `${l.nome} › live: ${i * 4}s`)
         }
-        await page.reload()
+        // Poi la partita vera: un campione ogni 20 secondi (gol, cartellini, cronaca, cambi automatici, intervallo).
+        const campioniGioco = Number(arg['campioni-gioco'] ?? 12)
+        for (let i = 1; i <= campioniGioco; i++) {
+          await pausa(20000)
+          await misura(page, `${l.nome} › live: gioco ${i * 20}s`)
+        }
+        await page.goto(indirizzo)
         await attendiPronta(page, rete, 20000)
       }
     }

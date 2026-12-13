@@ -97,7 +97,7 @@ export function PaginaLootOne({ membership, onNavigate, schedaIniziale = 'pallon
   useEffect(() => { suono.current = new Audio(media('/lootone/suono.mp4')); suono.current.preload = 'auto'; return () => { suono.current?.pause() } }, [])
 
   // Il pallone in scena: quello della rarita' scelta dall'allenatore, se ne ha ancora; altrimenti il meno raro (i piu' preziosi si tengono per ultimi).
-  const ordinati = stato?.palloni.length ? [...stato.palloni].sort((a, b) => NUMERO[a.rarita] - NUMERO[b.rarita] || a.id - b.id) : []
+  const ordinati = stato?.palloni?.length ? [...stato.palloni].sort((a, b) => NUMERO[a.rarita] - NUMERO[b.rarita] || a.id - b.id) : []
   const prossimo = ordinati.find((p) => p.rarita === scelta) ?? ordinati[0] ?? null
   const inScena = fase === 'attesa' ? prossimo?.rarita ?? null : aperto
 
@@ -365,11 +365,13 @@ export function GalleriaStadio({ dati }: { dati: Record<string, unknown> }) {
   useEffect(() => { const el = film.current; if (!el) return; el.muted = true; el.defaultMuted = true; void el.play().catch(() => {}) }, [v?.src])
   if (!v) return null
   const fermo = str('img') ?? undefined, fuori = str('aerea') ?? fermo
-  // il filmato d'ingresso e' verticale: si vede intero, con dietro la veduta sfocata che riempie il riquadro
-  const intero = v.k === 'ingresso'
+  // i filmati (ingresso e stadio animato) sono verticali: si vedono interi, con dietro un'immagine sfocata che riempie
+  // il riquadro (la veduta da fuori per l'ingresso, la foto dall'alto per lo stadio animato)
+  const intero = v.film
+  const fondo = v.k === 'video' ? fermo ?? fuori : fuori
   return <div className="col-galleria">
     <div className={`col-galleria__grande${intero ? ' is-intero' : ''}`}>
-      {intero && <img className="col-galleria__fondo" src={fuori} alt="" aria-hidden="true" />}
+      {intero && <img className="col-galleria__fondo" src={fondo} alt="" aria-hidden="true" />}
       {v.film ? <video key={v.src} ref={film} src={v.src} poster={v.k === 'video' ? fermo : fuori} autoPlay muted loop playsInline preload="auto" /> : <img key={v.src} src={v.src} alt="" />}
       {v.k === 'video' && <em>Stadio animato</em>}
       {v.k === 'ingresso' && <em>Filmato d’ingresso</em>}

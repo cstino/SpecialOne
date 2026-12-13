@@ -6490,7 +6490,7 @@ button.team-profile-crest:focus-visible { outline: 2px solid #c59be8; outline-of
 .pack-scena.is-aperta .pack { animation: pack-sobbalzo .5s ease-out; }
 .pack-aiuto { position: relative; margin: 0; color: #e8ddff; font-size: .9rem; font-weight: 700; text-align: center; }
 .pack-aiuto__dito { display: inline-block; margin-right: 6px; animation: pack-dito 1.6s ease-in-out infinite; }
-.pack-salta { border: 0; background: none; color: #a99cc4; font-size: .8rem; text-decoration: underline; cursor: pointer; }
+.pack-salta { border: 0; background: none; color: #a99cc4; font-size: .8rem; text-decoration: underline; cursor: pointer; min-height: 32px; padding: 6px 12px; }
 @keyframes pack-dito { 0% { transform: translateX(-26px); opacity: .2; } 30% { opacity: 1; } 100% { transform: translateX(26px); opacity: 0; } }
 @keyframes pack-sobbalzo { 30% { transform: translateY(10px) scale(.98); } }
 
@@ -6605,7 +6605,7 @@ button.team-profile-crest:focus-visible { outline: 2px solid #c59be8; outline-of
 /* BUSTINA v5 (Season 4): la base e' la foto di una bustina vera d'argento, divisa in saldatura (si strappa) e corpo.
    Sopra la foto: la tinta della stagione (moltiplicata, cosi' pieghe e ombre restano), poi i riflessi della foto
    rimessi in chiaro (lustro). Il contorno vero, zig-zag compreso, lo da' la maschera con la stessa immagine. */
-.pk--v5 { grid-template-rows: 8.3% 1fr; width: min(66vw, 262px); aspect-ratio: 560 / 1036;
+.pk--v5 { grid-template-rows: 8.3% 1fr; width: min(66vw, 262px, calc((100dvh - 150px) * 560 / 1036)); aspect-ratio: 560 / 1036;
   filter: drop-shadow(0 26px 34px rgba(0,0,0,.65)) drop-shadow(0 0 28px color-mix(in srgb, var(--pk-mezzo) 45%, transparent)); }
 .pk--v5 .pk__sald--su { border-radius: 0; background: none; }
 .pk--v5 .pk__foglio { position: absolute; inset: 0; isolation: isolate; background: url('/bustina/neutra-1-su.webp') center / 100% 100% no-repeat;
@@ -7967,7 +7967,9 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
   .loot-palco > video, .loot-palco > img, .loot-sfondo, .loot-raggi, .loot-lampo, .loot-scintille {
     -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%);
     mask-image:radial-gradient(ellipse 50% 50% at 50% 50%, #000 58%, transparent 100%); }
-  .loot-palco > img, .loot-palco > video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  /* i filmati sono verticali (9:16) e il riquadro 4:5: il pallone sta tra l'11% e il 77% dell'altezza, quindi si alza
+     un poco l'inquadratura e tutto il pallone resta dentro; si perde solo il fondo scuro, gia' sfumato dalla maschera */
+  .loot-palco > img, .loot-palco > video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; display:block; }
   .loot-palco > video { opacity:0; transition:opacity .16s linear; }
   /* il video dell'apertura compare solo quando ha davvero il primo fotogramma pronto, e sfuma sopra il pallone in
      attesa, che resta sotto: prima il pallone spariva per un istante perche' si nascondeva l'uno prima di avere l'altro */
@@ -8166,7 +8168,7 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .pre-sezione { display: grid; gap: 12px; }
 .pre-pagina button { appearance: none; margin: 0; border: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .pre-pagina button:disabled { cursor: default; }
-.pre-stadio { position: relative; margin: 0; border-radius: 18px; overflow: hidden; aspect-ratio: 16 / 10; background: #120d1f; box-shadow: 0 0 0 1.5px var(--col), 0 14px 34px color-mix(in srgb, var(--col) 22%, transparent); }
+.pre-stadio { position: relative; margin: 0 auto; border-radius: 18px; overflow: hidden; aspect-ratio: 1 / 1; max-height: 62vh; width: min(100%, 62vh); background: #120d1f; box-shadow: 0 0 0 1.5px var(--col), 0 14px 34px color-mix(in srgb, var(--col) 22%, transparent); }
 .pre-livello { display: grid; gap: 2px; margin: 0; }
 .pre-livello b { font-size: 1.05rem; font-weight: 700; color: #f0ecfa; } .pre-livello span { color: #a59bbd; font-size: .88rem; line-height: 1.45; }
 .pre-stadio img { display: block; width: 100%; height: 100%; object-fit: cover; }

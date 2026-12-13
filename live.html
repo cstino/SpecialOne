@@ -681,7 +681,7 @@
   .crRiga.gol { background: linear-gradient(90deg, color-mix(in srgb, var(--col) 36%, transparent), rgba(10, 14, 30, .34) 75%); font-weight: 700; } .crRiga.gol i { background: var(--col); color: #150a2a; }
   .crRiga.tempo { border-left-color: transparent; background: none; box-shadow: none; min-height: 34px; color: rgba(255, 255, 255, .8); font-weight: 600; }
   /* l'audio: un tasto piccolo in alto sul campo */
-  .audioTasto { position: absolute; top: 8px; left: 10px; z-index: 6; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 8, 18, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .7); }
+  .audioTasto { position: absolute; top: 8px; left: max(10px, calc(env(safe-area-inset-left, 0px) + 6px)); z-index: 6; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: rgba(10, 8, 18, .5); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); color: rgba(255, 255, 255, .7); }
   .audioTasto svg { width: 20px; height: 20px; } .audioTasto .onde { opacity: 0; } .audioTasto[aria-pressed="true"] { color: #fff; box-shadow: inset 0 0 0 1.5px var(--accento), 0 0 14px rgba(226, 155, 255, .4); } .audioTasto[aria-pressed="true"] .onde { opacity: 1; } .audioTasto[aria-pressed="true"] .barra { opacity: 0; }
   .audioTasto:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   /* l'intervallo e il finale: riepilogo in vetro, col conto alla rovescia della ripresa */
