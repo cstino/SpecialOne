@@ -241,7 +241,7 @@ export function BetOne({ membership, onNavigate, revealedMatchIds, onRevealMatch
           <div className="bet-hero__testo">
             <p className="bet-kicker">{league.nome}</p>
             {sezione === 'casino' ? <><h1>Casin<b>One</b></h1>
-              <p className="bet-sottotitolo">I giochi del casinò di SpecialOne: AviatOne, CrazyOne, BlackjackOne e SlotOne, con i crediti di BetOne.</p></>
+              <p className="bet-sottotitolo">I giochi del casinò di SpecialOne: AviatOne, CrazyOne, BlackjackOne e SlotOne, con i $One di BetOne.</p></>
               : <><h1>Sched<b>One</b></h1>
               <p className="bet-sottotitolo">La schedina della giornata: 1, X o 2 per ogni partita, con solo {MAX_DOPPIE} doppie a disposizione. Una schedina perfetta vale una WIN.</p></>}
           </div>
@@ -325,7 +325,7 @@ export function BetOne({ membership, onNavigate, revealedMatchIds, onRevealMatch
               {gruppi.length > 1 && <h3>{NOME_GRUPPO[g]}</h3>}
               {miaRis ? <div className={`bet-esito-mia${miaRis.perfetta ? ' is-win' : ''}`}>
                 <strong>{miaRis.perfetta ? 'WIN' : `${miaRis.giuste}/${miaRis.totale}`}</strong>
-                {miaRis.vinto != null && <b className={`bet-esito-mia__vinto${(miaRis.vinto ?? 0) > 0 ? ' is-positivo' : ''}`}>{(miaRis.vinto ?? 0) > 0 ? `+${fmtN(miaRis.vinto)}` : `−${fmtN(miaRis.puntata)}`} crediti</b>}
+                {miaRis.vinto != null && <b className={`bet-esito-mia__vinto${(miaRis.vinto ?? 0) > 0 ? ' is-positivo' : ''}`}>{(miaRis.vinto ?? 0) > 0 ? `+${fmtN(miaRis.vinto)}` : `−${fmtN(miaRis.puntata)}`} $One</b>}
                 <span>{miaRis.perfetta ? 'Schedina perfetta!' : 'La tua schedina'}</span>
               </div> : <p className="bet-nota">Non hai giocato questa schedina.</p>}
               <ol className="bet-giocatori">
@@ -393,7 +393,7 @@ export function BetOne({ membership, onNavigate, revealedMatchIds, onRevealMatch
             <li>{gruppi.length > 1 ? 'Ci sono due schedine, East e West: puoi giocarle entrambe.' : 'Una sola schedina con tutte le partite della giornata.'}</li>
             <li>Puoi modificarla fino a {MINUTI_CHIUSURA} minuti prima della simulazione. Quelle degli altri restano nascoste finché non sono valutate.</li>
             <li>Una schedina con <b>tutti i pronostici giusti</b> vale una <b>WIN</b>. In classifica contano le WIN e, a parità, le partite azzeccate.</li>
-            <li>Si gioca sempre con i <b>crediti</b>: scegli quanto puntare, da 1 credito in su (quanto vuoi, entro i crediti che hai). La puntata si scala subito; finché la schedina è aperta puoi cambiarla e la differenza ti viene restituita o scalata.</li>
+            <li>Si gioca sempre con i <b>$One</b>: scegli quanto puntare, da 1 $One in su (quanto vuoi, entro i $One che hai). La puntata si scala subito; finché la schedina è aperta puoi cambiarla e la differenza ti viene restituita o scalata.</li>
             <li>La vincita è <b>puntata × moltiplicatore</b>, secondo quanti pronostici azzecchi (la tabella è sulla schedina). Con 6 partite: tutte giuste ×20, 5 su 6 ×4, 4 su 6 ×1,5, meno perdi la puntata. Le <b>doppie sono gratis</b>: non cambiano il moltiplicatore.</li>
           </ul>}
         </section>
@@ -407,14 +407,14 @@ export function BetOne({ membership, onNavigate, revealedMatchIds, onRevealMatch
         <span>Puntata</span>
         <input type="text" inputMode="numeric" enterKeyHint="done" autoComplete="off" value={puntata > 0 ? String(puntata) : ''} placeholder="0"
           onChange={(e) => { setPuntata(Number(e.target.value.replace(/\D/g, '').slice(0, 8))); setSalvata(null) }} />
-        <small>{puntata > disponibili ? 'crediti insufficienti' : <>di <b>{fmtN(disponibili)}</b></>}</small>
+        <small>{puntata > disponibili ? '$One insufficienti' : <>di <b>{fmtN(disponibili)}</b></>}</small>
       </label>
       <p className="bet-barra__stato">
         {salvata ? <>Scommessa piazzata ✓ Puoi modificarla fino alle {oraChiusura}.</>
           : <>{compilate(attivo)}/{partiteAttivo.length} partite · doppie {nDoppie(attivo)}/{MAX_DOPPIE} · vinci fino a <b>{fmtN(Math.round(puntata * (scala[0]?.m ?? 0)))}</b></>}
       </p>
       <button type="button" className="bet-barra__salva" disabled={!pronta || invio || !modificata || puntata < 1 || puntata > disponibili} onClick={() => void salva(attivo)}>
-        {invio ? 'Piazzo…' : mia && !modificata ? `Scommessa piazzata ✓ · ${mia.puntata}` : mia ? 'Aggiorna la scommessa' : pronta ? (puntata < 1 ? 'Scegli quanto puntare' : puntata > disponibili ? 'Crediti insufficienti' : `Punta ${fmtN(puntata)} ${puntata === 1 ? 'credito' : 'crediti'}`) : `Mancano ${partiteAttivo.length - compilate(attivo)} partite`}
+        {invio ? 'Piazzo…' : mia && !modificata ? `Scommessa piazzata ✓ · ${mia.puntata}` : mia ? 'Aggiorna la scommessa' : pronta ? (puntata < 1 ? 'Scegli quanto puntare' : puntata > disponibili ? '$One insufficienti' : `Punta ${fmtN(puntata)} ${puntata === 1 ? '$One' : '$One'}`) : `Mancano ${partiteAttivo.length - compilate(attivo)} partite`}
       </button>
     </div>}
   </main>

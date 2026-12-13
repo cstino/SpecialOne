@@ -37,7 +37,7 @@ function Stemma({ b, puntata, occupato, resto, scegli }: { b: Bonus; puntata: nu
   return <div className="sb-stemma">
     <div className="sb-contatori">
       <span className="sb-pallini" aria-label={`${mancano} scudi da scoprire`}>{[0, 1, 2].map((k) => <i key={k} className={k < b.mosse.length ? 'is-fatto' : ''} />)}</span>
-      <span className="sb-somma"><small>Totale</small><strong>×{b.molt}</strong><em>{fmt(b.molt * puntata)} crediti</em></span>
+      <span className="sb-somma"><small>Totale</small><strong>×{b.molt}</strong><em>{fmt(b.molt * puntata)} $One</em></span>
     </div>
     <div className="sb-scudi" role="group" aria-label="Scudi">
       {Array.from({ length: 9 }, (_, i) => {
@@ -78,7 +78,7 @@ function Rigori({ b, puntata, anim, tira, occupato }: { b: Bonus; puntata: numbe
     <ol className="sbr__scala" aria-label="Premi">
       {SCALA_RIGORI.map((m, k) => <li key={k} className={k === Math.min(gol, 5) ? 'is-attuale' : k < gol ? 'is-fatto' : ''}><b>×{m}</b><small>{k} gol</small></li>)}
     </ol>
-    <p className="sb-nota">{b.finito ? 'Il rigore finale è stato calciato.' : b.mosse.length === 0 ? 'Scegli dove tirare. Se il portiere para, il bonus finisce.' : <>Se ti fermi ora vinci <b>{fmt(attuale * puntata)}</b> crediti.</>}</p>
+    <p className="sb-nota">{b.finito ? 'Il rigore finale è stato calciato.' : b.mosse.length === 0 ? 'Scegli dove tirare. Se il portiere para, il bonus finisce.' : <>Se ti fermi ora vinci <b>{fmt(attuale * puntata)}</b> $One.</>}</p>
   </div>
 }
 

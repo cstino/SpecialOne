@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useSeasonData } from '../lib/useSeasonData'
 import { formatCountdown, useOraCorrente } from '../lib/countdown'
 import { LOGO_FASE, SFONDO_FASE, useFaseSquadraStato, type FaseSquadra } from '../lib/faseSquadra'
@@ -12,14 +12,17 @@ import { InfoProssimaPartita } from './InfoProssimaPartita'
 import { useRivalitaMie } from '../lib/useRivalita'
 import { useLivelliStadio } from '../lib/stadio'
 import { DraftLive } from './DraftLive'
+import { ElencoLive, useElencoLive } from './PartitaLive'
+import { useImmaginiPronte } from '../lib/useImmaginiPronte'
+import { stemmaPresetDaValore } from '../lib/teamCrests'
 import { VettaConferenze } from './VettaConferenze'
 
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onPartitaVista: (matchId: number) => void; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
 
 const ACCENT_FASE: Record<FaseSquadra, string> = { regular: '#2fd07e', title: '#4d7bff', draft: '#f2954a' }
 const LABEL_FASE: Record<FaseSquadra, string> = { regular: 'Stagione regolare', title: 'Title Playoff', draft: 'Draft Playoff' }
 
-export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam }: Props) {
+export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam, onPartitaVista }: Props) {
   const league = membership.league as League
   const data = useSeasonData(membership)
   const adesso = useOraCorrente()
@@ -35,6 +38,24 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
   const revealAttivo = Boolean(data.lastFixture && data.lastFixture.giornata >= (league.reveal_dalla_giornata ?? 1))
   const ultimaVista = !revealAttivo || Boolean(ultimaPartita && revealedMatchIds.has(ultimaPartita.id))
   const millisecondiAllaPartita = data.nextFixture ? Math.max(0, new Date(data.nextFixture.data_sim).getTime() - adesso) : 0
+  // la scheda della live ha qualcosa da mostrare (lo dice ElencoLive)
+  // La pagina compare solo quando e' completa. Oltre ai dati della stagione aspetta l'elenco delle partite live (che
+  // decide se in cima c'e' «La tua partita» o «Ultima partita») e le immagini che stanno in alto: sfondo e logo della
+  // fase, stemmi. Senza, la pagina si apriva e nei decimi successivi cambiava sotto gli occhi.
+  const conLive = Boolean(league.partita_live && league.stato === 'stagione')
+  const elencoLive = useElencoLive(league.id, conLive)
+  const miaLive = (elencoLive.voci ?? []).filter((v) => v.casa === membership.id || v.ospite === membership.id)
+  const liveInVista = conLive && miaLive.length > 0
+  const stemmaDi = (id: number | null | undefined) => (id == null ? null : data.crestUrlByTeamId.get(id) ?? stemmaPresetDaValore(data.teamById.get(id)?.stemma_url ?? null)?.src ?? null)
+  const inAlto = [SFONDO_FASE[fase], LOGO_FASE[fase], stemmaDi(membership.id), ...miaLive.flatMap((v) => [stemmaDi(v.casa), stemmaDi(v.ospite)]),
+    stemmaDi(data.nextFixture?.home_team_id), stemmaDi(data.nextFixture?.away_team_id)].filter((x): x is string => !!x)
+  const datiPronti = !data.loading && !data.error && elencoLive.pronto
+  const immaginiPronte = useImmaginiPronte(inAlto, datiPronti)
+  // una volta comparsa, la pagina non torna piu' in attesa: se cambiano gli indirizzi delle immagini in alto (gli
+  // stemmi caricati hanno indirizzi a tempo) si aggiornano sul posto, senza smontare la scheda della live
+  const [comparsa, setComparsa] = useState(false)
+  useEffect(() => { if (datiPronti && immaginiPronte) setComparsa(true) }, [datiPronti, immaginiPronte])
+  const pronta = datiPronti && (immaginiPronte || comparsa)
   const apriUltimaPartita = () => {
     if (!ultimaPartita) return
     if (ultimaVista) onOpenMatch(ultimaPartita.id)
@@ -44,8 +65,8 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
   return <main className="app-shell season-shell">
     <GameNav league={league} active="overview" onNavigate={onNavigate} />
     <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Stagione {league.stagione_corrente}</span></header>
-    <SeasonState loading={data.loading} error={data.error} onRetry={data.reload} />
-    {!data.loading && !data.error && <>
+    <SeasonState loading={!pronta && !data.error} error={data.error} onRetry={data.reload} />
+    {pronta && <>
       {/* Eroe a piena larghezza, come una copertina editoriale: l'immagine
           tocca i bordi, il testo poggia in basso su un velo scuro, una
           sola striscia di colore (per fase) fa da unica decorazione. */}
@@ -114,7 +135,17 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
           onNavigate={onNavigate}
         />
 
-        {data.lastFixture && ultimaPartita && (
+        {/* Dove la lega ha la partita live, qui c'e' la propria partita: prima del via ci si entra, durante la si
+            guarda, dopo si sceglie come riviverla (live intera, cronaca veloce, statistiche). Prende il posto
+            della scheda «Ultima partita», che resta dove la live non c'e' o non ha niente da mostrare. */}
+        {/* Dove la lega ha la partita live, qui c'e' la propria partita: prima del via ci si entra, durante la si
+            guarda, dopo si sceglie come riviverla. L'elenco e' gia' caricato (vedi sopra): la scheda nasce completa. */}
+        {liveInVista && <section className="dash-sezione">
+          <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
+          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia elenco={elencoLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
+        </section>}
+
+        {!liveInVista && data.lastFixture && ultimaPartita && (
           <section className="dash-sezione">
             <header className="dash-testa">
               <h2 className="dash-linguetta">Ultima partita</h2>

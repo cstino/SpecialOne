@@ -144,7 +144,7 @@ export function BlackjackOne({ leagueId, dati }: { leagueId: number; dati: Dati 
     const s = sala!
     return <section className="bj" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
       <div className="slot-saldo">
-        <div><small>I tuoi crediti</small><strong><Contatore valore={s.crediti} /></strong></div>
+        <div><small>I tuoi $One</small><strong><Contatore valore={s.crediti} /></strong></div>
         <span className="slot-ricarica av-dal-vivo"><i aria-hidden="true" />LIVE</span>
         <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
       </div>
@@ -176,7 +176,7 @@ export function BlackjackOne({ leagueId, dati }: { leagueId: number; dati: Dati 
   const inGioco = !!mio && mio.puntata > 0 && (t.fase === 'assicurazione' || t.fase === 'turni')
   const nomeDi = (teamId: number) => dati.teamById.get(teamId)?.nome ?? '—'
   const diTurno = posti.find((p) => p.posto === t.turno_posto)
-  const punta = async (nuova: number) => { if (nuova > 500) { setErrore('Al massimo 500 crediti a mano.'); return } await azione('casino_bjl_punta', { p_puntata: nuova }); if (nuova > 0) setUltima(nuova) }
+  const punta = async (nuova: number) => { if (nuova > 500) { setErrore('Al massimo 500 $One a mano.'); return } await azione('casino_bjl_punta', { p_puntata: nuova }); if (nuova > 0) setUltima(nuova) }
   const fraseFase = t.fase === 'attesa' ? 'In attesa di giocatori…'
     : t.fase === 'puntate' ? (mio?.puntata ? `Puntata registrata: ${fmt(mio.puntata)}. Le carte tra poco.` : 'Puntate aperte: scegli le fiche.')
       : t.fase === 'assicurazione' ? 'Il banco mostra un asso: assicurazione?'
@@ -185,7 +185,7 @@ export function BlackjackOne({ leagueId, dati }: { leagueId: number; dati: Dati 
 
   return <section className="bj" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={crediti} /></strong></div>
       <button type="button" className="bj-mossa bj-mossa--piccola" disabled={invio || inGioco} onClick={() => void azione('casino_bjl_alzati')}>Alzati</button>
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>

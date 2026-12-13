@@ -30,6 +30,7 @@ import { Formazione } from './components/Formazione'
 import { Help } from './components/Help'
 import { Rosa } from './components/Rosa'
 import { Matches } from './components/Matches'
+import { PaginaPartitaLive } from './components/PartitaLive'
 import { MatchDetail } from './components/MatchDetail'
 import { MatchReveal } from './components/MatchReveal'
 import { Mercato } from './components/Mercato'
@@ -50,8 +51,13 @@ import { ScegliRivale } from './components/ScegliRivale'
 import { BattezzaStadio } from './components/BattezzaStadio'
 import { BetOne } from './components/BetOne'
 import { PaginaAlbum } from './components/PaginaAlbum'
+import { PaginaLootOne } from './components/LootOne'
+import { PaginaPrepartita } from './components/Prepartita'
+import { PaginaSviluppo } from './components/Sviluppo'
+import { PaginaDivise } from './components/CreatoreDivise'
 import { PaginaQuizzone } from './components/Quizzone'
 import { NovitaBenvenuto, useNovitaBenvenuto } from './components/NovitaBenvenuto'
+import { HINT_GIRO_S4, PAGINE_GIRO_S4 } from './components/GiroSeason4'
 import { Onboarding } from './components/Onboarding'
 import { VisitaGuidata, useVisitaGuidata } from './components/VisitaGuidata'
 import { ContestoHome, ContestoNotifiche } from './lib/navigazione'
@@ -98,6 +104,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null)
   const centroNotifiche = useNotifiche(session?.user.id)
   const novita = useNovitaBenvenuto(session?.user.id)
+  // il giro guidato della Season 4 in anteprima: una volta sola, entrando in una lega con la partita live
+  const giroS4 = useNovitaBenvenuto(session?.user.id, HINT_GIRO_S4)
   const nomeAllenatore = useNomeAllenatoreObbligatorio(session?.user.id)
   const albo = useAlboRivelazione(nelMenu ? null : (activeLeagueId ?? memberships[0]?.league_id), session?.user.id)
   const visita = useVisitaGuidata(nelMenu ? undefined : (memberships.find((m) => m.league_id === activeLeagueId) ?? memberships[0]), session?.user.id)
@@ -342,6 +350,10 @@ export default function App() {
     if (!session || nelMenu || revealMatch || openMatch) return
     const m = memberships.find((item) => item.league_id === activeLeagueId) ?? memberships[0]
     if (!m?.id || !m.user_id || m.league?.stato !== 'stagione') return
+    // Con la partita live (Season 4) l'intro non si apre piu' da sola: entrando si arriva alla dashboard, dove la
+    // scheda «La tua partita» tiene coperto il risultato e lascia scegliere come viverla (live intera, cronaca
+    // veloce, statistiche). Richiesta del committente, 16/11.
+    if (m.league?.partita_live) return
     let vivo = true
     void (async () => {
       const { data } = await supabase.from('fixtures').select('id, matches(id, simulata_il)')
@@ -523,6 +535,11 @@ export default function App() {
     return conContesti(<Draft user={session.user} membership={active} onNavigate={setGameView} onRefresh={loadMemberships} />)
   }
 
+  // Il giro guidato della Season 4 in anteprima: la prima volta che si entra in una lega con la partita live
+  if (active.league?.partita_live && active.league?.stato === 'stagione' && giroS4.pronto && giroS4.daMostrare) {
+    return <NovitaBenvenuto pagine={PAGINE_GIRO_S4} fine="Si comincia" etichetta="Anteprima della Season 4" onChiudi={() => void giroS4.segnaVista()} />
+  }
+
   if (gameView === 'offseason') {
     return conContesti(<Offseason user={session.user} membership={active} onNavigate={setGameView} onOpenTeam={openTeam} onRefresh={loadMemberships} />)
   }
@@ -553,8 +570,8 @@ export default function App() {
       : gameView === 'scambi' ? <Scambi membership={active} onNavigate={navigateGame} scorriAConclusi={scorriScambi} propostaDaMostrare={propostaDaMostrare} preselezione={scambioPreselezione} onPreselezioneUsata={() => setScambioPreselezione(null)} />
       : gameView === 'scelte' ? <Scelte membership={active} onNavigate={navigateGame} />
       : gameView === 'under' ? <Under membership={active} onNavigate={navigateGame} />
-      : gameView === 'matches' ? <Matches membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onOpenMatch={(id) => setOpenMatch({ id, from: 'matches' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'matches' })} onOpenTeam={openTeam} />
-      : gameView === 'table' ? <Standings membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
+      : gameView === 'matches' ? <Matches membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onPartitaVista={segnaPartitaVista} onOpenMatch={(id) => setOpenMatch({ id, from: 'matches' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'matches' })} onOpenTeam={openTeam} />
+      : gameView === 'table' ? <Standings membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} revealedMatchIds={partiteViste} />
       : gameView === 'tabellone' ? <Tabellone membership={active} onNavigate={navigateGame} onOpenMatch={(id) => setOpenMatch({ id, from: 'tabellone' })} />
       : gameView === 'honors' ? <AlboDOro membership={active} onNavigate={navigateGame} />
       : gameView === 'notifications' ? <Avvisi membership={active} onNavigate={navigateGame} />
@@ -563,16 +580,22 @@ export default function App() {
       : gameView === 'salastampa' ? <PaginaSalaStampa membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} />
       : gameView === 'spogliatoio' ? <PaginaSpogliatoio membership={active} onNavigate={navigateGame} />
       : gameView === 'album' ? <PaginaAlbum membership={active} onNavigate={navigateGame} />
+      : gameView === 'lootone' ? <PaginaLootOne membership={active} onNavigate={navigateGame} />
+      : gameView === 'shopone' ? <PaginaLootOne key="shop" membership={active} onNavigate={navigateGame} schedaIniziale="shop" />
+      : gameView === 'prepartita' ? <PaginaPrepartita membership={active} onNavigate={navigateGame} />
+      : gameView === 'sviluppo' ? <PaginaSviluppo membership={active} onNavigate={navigateGame} />
+      : gameView === 'divise' ? <PaginaDivise membership={active} onNavigate={navigateGame} />
       : gameView === 'quizzone' ? <PaginaQuizzone membership={active} onNavigate={navigateGame} />
       : gameView === 'betone' ? <BetOne membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'betone' })} />
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />
       : gameView === 'pubblico' ? <PaginaPubblico membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'sponsor' ? <PaginaSponsor membership={active} onNavigate={navigateGame} />
+      : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} onCronaca={(id) => setRevealMatch({ id, from: 'live' })} onStatistiche={(id) => setOpenMatch({ id, from: 'live' })} visti={partiteViste} onVista={segnaPartitaVista} />
       : gameView === 'admin' ? <Admin membership={active} onNavigate={navigateGame} />
       : gameView === 'help' ? <Help membership={active} onNavigate={navigateGame} />
       : gameView === 'finanza' ? <Finanza membership={active} onNavigate={navigateGame} />
       : gameView === 'risorse' ? <Risorse membership={active} onNavigate={navigateGame} />
-      : <SeasonOverview membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onOpenMatch={(id) => setOpenMatch({ id, from: 'overview' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'overview' })} onOpenTeam={openTeam} />
+      : <SeasonOverview membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onPartitaVista={segnaPartitaVista} onOpenMatch={(id) => setOpenMatch({ id, from: 'overview' })} onRevealMatch={(id) => setRevealMatch({ id, from: 'overview' })} onOpenTeam={openTeam} />
   return conContesti(<>
     {schermata}
     {visita.attiva && !revealMatch && <VisitaGuidata league={active.league!} onNavigate={navigateGame} onChiudi={visita.chiudi} />}
