@@ -132,7 +132,7 @@ function Palco({ esito, molt, puntata, children }: { esito: Casella; molt: numbe
 function EsitoBonus({ valore, molt, vinto, nota, onFine }: { valore: number | null; molt: number; vinto: number; nota?: string; onFine: () => void }) {
   return <div className="ct-esito-bonus" role="status">
     {valore != null && <span className="ct-esito-bonus__molt">{valore}×{molt > 1 ? <i> · top slot {molt}×</i> : null}</span>}
-    {vinto > 0 ? <><strong>+<Contatore valore={vinto} /></strong><small>crediti</small></> : <small>Non avevi puntato su questo bonus</small>}
+    {vinto > 0 ? <><strong>+<Contatore valore={vinto} /></strong><small>$One</small></> : <small>Non avevi puntato su questo bonus</small>}
     {nota && <small>{nota}</small>}
     <button type="button" className="ct-tasto-oro" onClick={onFine}>Continua</button>
   </div>
@@ -547,9 +547,9 @@ export function CrazyOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
 
   function aggiungi(c: Casella) {
     if (!aperte) return
-    if (puntate[c] + fiche > 500) { setErrore('Al massimo 500 crediti su una casella.'); return }
-    if (totale + fiche > 2000) { setErrore('Al massimo 2.000 crediti a giro.'); return }
-    if (totale + fiche > disponibili) { setErrore('Crediti insufficienti.'); return }
+    if (puntate[c] + fiche > 500) { setErrore('Al massimo 500 $One su una casella.'); return }
+    if (totale + fiche > 2000) { setErrore('Al massimo 2.000 $One a giro.'); return }
+    if (totale + fiche > disponibili) { setErrore('$One insufficienti.'); return }
     setErrore(''); suoni.moneta(ORDINE.indexOf(c)); cambia({ ...puntate, [c]: puntate[c] + fiche })
   }
   function annulla() { if (!aperte || mosse.length === 0) return; const p = mosse[mosse.length - 1]; setMosse((m) => m.slice(0, -1)); setPuntate(p); manda(p) }
@@ -560,7 +560,7 @@ export function CrazyOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
   function ripeti() {
     if (!ultime) return
     const tot = ORDINE.reduce((t, c) => t + ultime[c], 0)
-    if (tot > disponibili) { setErrore('Crediti insufficienti per ripetere le puntate.'); return }
+    if (tot > disponibili) { setErrore('$One insufficienti per ripetere le puntate.'); return }
     cambia(ultime)
   }
   function svuota() { cambia(VUOTE()) }
@@ -576,17 +576,17 @@ export function CrazyOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
   const sincronizzate = ORDINE.every((c) => (registrate[c] ?? 0) === puntate[c])
   const nome = g.esito ? CASELLE[g.esito].nome : ''
   const messaggio = errore ? <span className="slot-errore">{errore}</span>
-    : fase === 'puntate' ? (totale > 0 ? (sincronizzate ? `Puntate registrate: ${fmt(totale)} crediti. Puoi cambiarle finché il tempo non scade.` : 'Registro le puntate…') : 'Metti le fiche sulle caselle prima che scada il tempo.')
+    : fase === 'puntate' ? (totale > 0 ? (sincronizzate ? `Puntate registrate: ${fmt(totale)} $One. Puoi cambiarle finché il tempo non scade.` : 'Registro le puntate…') : 'Metti le fiche sulle caselle prima che scada il tempo.')
       : fase === 'top' ? 'Top slot…'
         : fase === 'ruota' ? 'La ruota gira…'
           : spicchioFermo == null ? 'La ruota gira…'
             : CASELLE[g.esito!].paga == null ? `${nome}!${mia?.puntate?.[g.esito!] ? '' : ' Non avevi puntato su questo bonus.'}`
-              : mia ? ((mia.vinto ?? 0) > 0 ? `È uscito ${nome}: +${fmt(mia.vinto ?? 0)} crediti!` : `È uscito ${nome}. Niente stavolta.`) : `È uscito ${nome}.`
+              : mia ? ((mia.vinto ?? 0) > 0 ? `È uscito ${nome}: +${fmt(mia.vinto ?? 0)} $One!` : `È uscito ${nome}. Niente stavolta.`) : `È uscito ${nome}.`
   const vincitori = g.regolato ? stato.giocate.filter((q) => (q.vinto ?? 0) > 0) : []
 
   return <section className="ct" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={stato.crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={stato.crediti} /></strong></div>
       <span className="slot-ricarica av-dal-vivo"><i aria-hidden="true" />LIVE</span>
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>
@@ -637,7 +637,7 @@ export function CrazyOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
     </div>
 
     <section className="av-giocate">
-      <header><h2>Al tavolo</h2><span>{stato.giocate.length} {stato.giocate.length === 1 ? 'giocatore' : 'giocatori'} · {fmt(stato.giocate.reduce((t, q) => t + q.totale, 0))} crediti</span></header>
+      <header><h2>Al tavolo</h2><span>{stato.giocate.length} {stato.giocate.length === 1 ? 'giocatore' : 'giocatori'} · {fmt(stato.giocate.reduce((t, q) => t + q.totale, 0))} $One</span></header>
       {stato.giocate.length === 0 ? <p className="bet-nota">Nessuno ha ancora puntato su questo giro.</p> : <ol>
         {stato.giocate.map((q, i) => {
           const t = dati.teamById.get(q.team_id)
@@ -658,8 +658,8 @@ export function CrazyOne({ leagueId, dati }: { leagueId: number; dati: Dati }) {
     <section className="slot-pannello">
       <button type="button" className="slot-pannello__tasto" aria-expanded={regole} onClick={() => setRegole((v) => !v)}>Come si gioca <span aria-hidden="true">{regole ? '−' : '+'}</span></button>
       {regole && <div className="slot-premi ct-regole">
-        <p>CrazyOne è <b>live</b>: la ruota è una sola per tutta la lega e tutti vedono lo stesso giro. Ci sono <b>15 secondi per puntare</b>: scegli il valore della fiche e tocca le caselle (anche più di una; al massimo 500 crediti per casella e 2.000 a giro). Le puntate si registrano da sole e puoi cambiarle finché il tempo non scade. Al giro dopo puoi rimetterle uguali con <b>Ripeti</b>.</p>
-        <p><b>Numeri.</b> Se la ruota si ferma sul tuo numero vinci la puntata moltiplicata per il numero, più la puntata indietro: 10 crediti sul 5 diventano 60. Sulla ruota ci sono 21 spicchi da 1, 13 da 2, 7 da 5 e 4 da 10.</p>
+        <p>CrazyOne è <b>live</b>: la ruota è una sola per tutta la lega e tutti vedono lo stesso giro. Ci sono <b>15 secondi per puntare</b>: scegli il valore della fiche e tocca le caselle (anche più di una; al massimo 500 $One per casella e 2.000 a giro). Le puntate si registrano da sole e puoi cambiarle finché il tempo non scade. Al giro dopo puoi rimetterle uguali con <b>Ripeti</b>.</p>
+        <p><b>Numeri.</b> Se la ruota si ferma sul tuo numero vinci la puntata moltiplicata per il numero, più la puntata indietro: 10 $One sul 5 diventano 60. Sulla ruota ci sono 21 spicchi da 1, 13 da 2, 7 da 5 e 4 da 10.</p>
         <p><b>Top slot.</b> Quando si chiudono le puntate la top slot può accendere un moltiplicatore da 2× a 50× su una casella: se la ruota si ferma proprio lì, la vincita si moltiplica.</p>
         <p><b>Bonus.</b> Quando esce un bonus lo guardano tutti; vince chi ci aveva puntato (la puntata per il premio del bonus, più la puntata indietro):</p>
         <ul>

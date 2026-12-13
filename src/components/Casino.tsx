@@ -258,7 +258,7 @@ export function Casino({ leagueId, dati, onGiro }: Props) {
 
   return <section className="slot" onPointerDown={() => { suoni.sblocca(); sbloccaMusica() }}>
     <div className="slot-saldo">
-      <div><small>I tuoi crediti</small><strong><Contatore valore={crediti} /></strong></div>
+      <div><small>I tuoi $One</small><strong><Contatore valore={crediti} /></strong></div>
       {giriGratis > 0 ? <span className="slot-gratis">🏆 {giriGratis} giri gratis · ×2</span> : <span className="slot-ricarica">+1.000 gratis alle 22:10</span>}
       <button type="button" className="slot-audio" aria-pressed={audio} aria-label={audio ? 'Togli i suoni' : 'Attiva i suoni'} onClick={() => setAudio((a) => !a)}>{audio ? '🔊' : '🔇'}</button>
     </div>
@@ -320,7 +320,7 @@ export function Casino({ leagueId, dati, onGiro }: Props) {
         </button>
       </div>
       <button type="button" className="slot-gira" disabled={!puoiGirare} onClick={() => void gira()}>
-        <span>{giriGratis > 0 ? 'GRATIS' : 'GIRA'}</span><small>{giriGratis > 0 ? `${stato.puntata_gratis ?? puntata} ×2` : `${puntata} crediti`}</small>
+        <span>{giriGratis > 0 ? 'GRATIS' : 'GIRA'}</span><small>{giriGratis > 0 ? `${stato.puntata_gratis ?? puntata} ×2` : `${puntata} $One`}</small>
       </button>
     </div>
 
@@ -337,9 +337,9 @@ export function Casino({ leagueId, dati, onGiro }: Props) {
           <span className="slot-premi__simboli">{idx.map((i) => <span key={i}><Simbolo s={i} simboli={simboli} dati={dati} /></span>)}</span>
           <span className="slot-premi__valori">{(stato.album ? PAGA_ALBUM : PAGA_BASE)[fascia].map((v, k) => <b key={k}>{k + 3} uguali <i>{fmt(v * puntata / 10 * scala)}</i></b>)}</span>
         </div>)}
-        <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={8} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Jolly</b>: vale come qualsiasi stemma e aiuta a completare le linee. Cinque jolly sulla stessa linea: <b>{fmt(400 * puntata / 10 * scala)}</b> crediti.</span></div>
+        <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={8} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Jolly</b>: vale come qualsiasi stemma e aiuta a completare le linee. Cinque jolly sulla stessa linea: <b>{fmt(400 * puntata / 10 * scala)}</b> $One.</span></div>
         {stato.album && <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={10} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Bustina</b>: conta ovunque, come la coppa. 3 bustine: <b>una bustina gratis</b> per l'album; 4: due; 5: tre. Le trovi in Altro › Album.</span></div>}
-        <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={9} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Coppa</b>: conta in qualsiasi posizione, anche fuori dalle linee. 3 coppe: <b>{fmt(2 * puntata * scala)}</b> crediti e <b>8 giri gratis</b>; 4 coppe: {fmt(5 * puntata * scala)} e 12 giri; 5 coppe: {fmt(20 * puntata * scala)} e 20 giri. Nei giri gratis non paghi e le vincite valgono doppio.</span></div>
+        <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={9} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Coppa</b>: conta in qualsiasi posizione, anche fuori dalle linee. 3 coppe: <b>{fmt(2 * puntata * scala)}</b> $One e <b>8 giri gratis</b>; 4 coppe: {fmt(5 * puntata * scala)} e 12 giri; 5 coppe: {fmt(20 * puntata * scala)} e 20 giri. Nei giri gratis non paghi e le vincite valgono doppio.</span></div>
         <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={11} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Pallone</b>: 3 o più, in qualsiasi posizione, aprono il minigioco <b>Calcio di rigore</b>. Tiri fino a 5 rigori: ogni gol alza il premio (da <b>×1</b> fino a <b>×120</b> la puntata con 5 gol su 5), il primo rigore parato chiude il bonus.</span></div>
         <div className="slot-premi__riga"><span className="slot-premi__simboli"><span><Simbolo s={12} simboli={simboli} dati={dati} /></span></span><span className="slot-premi__testo"><b>Stemma d'oro</b>: 3 o più, in qualsiasi posizione, aprono il minigioco <b>Scegli lo stemma</b>. Ci sono 9 scudi coperti: ne scopri 3 e vinci la <b>somma dei premi</b>, fino a <b>×500</b> la puntata. Nei giri gratis i minigiochi pagano la puntata normale, non doppia.</span></div>
         <p>Le <b>linee</b> sono 10: le tre righe orizzontali più sette percorsi a zig-zag. Quando vinci, la linea si illumina sui rulli. Gli stemmi cambiano a ogni giornata e pagano di più le squadre meglio piazzate in classifica (prima riga). Ogni giro lo estrae il server.</p>

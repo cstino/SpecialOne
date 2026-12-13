@@ -10,7 +10,7 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
-  // Due pagine: l'app (index.html) e la versione per gli occhiali Ray-Ban Display (occhiali.html).
+  // Tre pagine: l'app (index.html), la versione per gli occhiali Ray-Ban Display (occhiali.html) e la diretta (live.html).
   build: {
     rollupOptions: {
       input: {
@@ -18,6 +18,8 @@ export default defineConfig({
         // (lib/aggiornamentoAutomatico.ts) delle app gia' aperte riconosce le versioni nuove da quel nome.
         index: fileURLToPath(new URL('./index.html', import.meta.url)),
         occhiali: fileURLToPath(new URL('./occhiali.html', import.meta.url)),
+        // la diretta della partita (Season 4): pagina a se', aperta dall'app in una cornice
+        live: fileURLToPath(new URL('./live.html', import.meta.url)),
       },
     },
   },

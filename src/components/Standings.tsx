@@ -13,7 +13,7 @@ import type { Conferenza } from '../lib/conferenze'
 import { PopupSpiegazione } from './PopupSpiegazione'
 import { UnderlineTabs } from './ui/underline-tabs'
 
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; onOpenTeam: (teamId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; onOpenTeam: (teamId: number) => void; revealedMatchIds?: Set<number> }
 
 type RigaClassificaGiocatori = {
   playerInstanceId: number
@@ -29,9 +29,16 @@ const SCHEDE = ['classifica', 'marcatori', 'assistman'] as const
 type Scheda = typeof SCHEDE[number]
 const ETICHETTE_SCHEDA: Record<Scheda, string> = { classifica: 'Classifica', marcatori: 'Marcatori', assistman: 'Assist' }
 
-export function Standings({ membership, onNavigate, onOpenTeam }: Props) {
+export function Standings({ membership, onNavigate, onOpenTeam, revealedMatchIds }: Props) {
   const league = membership.league as League
   const data = useSeasonData(membership)
+  // Niente spoiler con la partita live (Season 4): l'intro della partita non si apre piu' da sola entrando nella
+  // lega, quindi qui si puo' arrivare senza aver visto la propria ultima partita. La classifica la svelerebbe:
+  // resta coperta finche' non la si e' vista, o finche' l'allenatore sceglie di vederla lo stesso.
+  const ultima = data.lastFixture ? data.matchByFixture.get(data.lastFixture.id) : undefined
+  const [scoperta, setScoperta] = useState(false)
+  const recente = data.lastFixture ? Date.now() - new Date(data.lastFixture.data_sim).getTime() < 36 * 3600 * 1000 : false
+  const coperta = Boolean(league.partita_live && revealedMatchIds && ultima && recente && !revealedMatchIds.has(ultima.id) && !scoperta)
   const forma = useMemo(() => formaPerSquadra(data.fixtures, data.matchByFixture), [data.fixtures, data.matchByFixture])
 
   const [scheda, setScheda] = useState<Scheda>('classifica')
@@ -148,7 +155,17 @@ export function Standings({ membership, onNavigate, onOpenTeam }: Props) {
     <GameNav league={league} active="table" onNavigate={onNavigate} />
     <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Aggiornata alla giornata {Math.max(0, data.currentGiornata - 1)}</span></header>
     <SeasonState loading={data.loading} error={data.error} onRetry={data.reload} />
-    {!data.loading && !data.error && <div className="season-page season-page--narrow">
+    {!data.loading && !data.error && coperta && <section className="season-state">
+      <h2>La classifica è già aggiornata</h2>
+      <p>Non hai ancora visto la tua ultima partita: qui scopriresti com’è finita.</p>
+      <div className="classifica-coperta">
+        <button className="button button--primary" type="button" onClick={() => onNavigate('overview')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.500v15l12.500-7.500Z" fill="currentColor" /></svg><span>Vai alla tua partita</span></button>
+        <button className="button" type="button" onClick={() => setScoperta(true)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12s-3.500 6.500-9.500 6.500S2.500 12 2.500 12Z" /><circle cx="12" cy="12" r="2.800" /></svg><span>Mostra la classifica</span></button>
+      </div>
+    </section>}
+    {!data.loading && !data.error && !coperta && <div className="season-page season-page--narrow">
       <PopupSpiegazione userId={membership.user_id} hintKey="classifica-v3" titolo="Come si legge la Classifica">
         <p>A parità di punti si guarda, nell'ordine: gli <strong>scontri diretti</strong> (solo contro le squadre attualmente a pari punti), poi la <strong>differenza reti</strong>, poi i <strong>gol fatti</strong>.</p>
         {league.conferenze_attive

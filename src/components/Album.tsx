@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { creaFigure, type DiviseSquadra } from '../live/figure.js'
+import { urlStemma } from '../lib/stemmiFirmati'
 import { supabase } from '../lib/supabase'
 import { tutteLeRighe } from '../lib/tutteLeRighe'
 import type { useSeasonData } from '../lib/useSeasonData'
@@ -132,19 +134,53 @@ function chiediGiroscopio() {
 const BUSTINA_V4_DAL = Date.parse('2026-11-07T12:00:00Z')
 
 // I premiati della stagione prima (capocannoniere, assistman, miglior portiere) sulla bustina v4, al posto dell'emblema.
-type Premiato = { premio: 'marcatore' | 'assistman' | 'portiere'; nome: string; foto?: string }
+// volto, stemma e divise servono al mezzo busto in divisa della bustina v5 (lo stesso delle formazioni della partita live).
+type Premiato = { premio: 'marcatore' | 'assistman' | 'portiere'; nome: string; foto?: string; volto?: string; stemma?: string | null; divise?: DiviseSquadra }
 
 async function caricaPremiati(leagueId: number, stagione: number): Promise<Premiato[]> {
   const { data: prima } = await supabase.from('seasons').select('id').eq('league_id', leagueId).eq('numero', stagione - 1).maybeSingle()
   if (!prima) return []
   const { data } = await supabase.rpc('premi_individuali_lega', { p_league_id: leagueId })
-  const righe = ((data ?? []) as Array<{ season_id: number; premio: Premiato['premio']; ambito?: string; nome: string; player_instance_id: number }>)
+  const righe = ((data ?? []) as Array<{ season_id: number; premio: Premiato['premio']; ambito?: string; nome: string; player_instance_id: number; team_id: number | null; foto_url: string | null }>)
     .filter((r) => r.season_id === (prima as { id: number }).id && (r.ambito ?? 'totale') === 'totale')
   if (righe.length === 0) return []
   const { data: ist } = await supabase.from('player_instances').select('id, players(foto_figurina, foto_url)').in('id', righe.map((r) => r.player_instance_id))
   const foto = new Map(((ist ?? []) as unknown as Array<{ id: number; players: { foto_figurina: string | null; foto_url: string | null } | null }>)
     .map((x) => [x.id, x.players?.foto_figurina ?? x.players?.foto_url ?? null]))
-  return righe.map((r) => ({ premio: r.premio, nome: r.nome, foto: urlFotoGiocatore(foto.get(r.player_instance_id)) }))
+  // la squadra con cui hanno vinto il premio: stemma e divisa per il mezzo busto
+  const idSquadre = [...new Set(righe.map((r) => r.team_id).filter((x): x is number => x != null))]
+  const [{ data: sq }, { data: dv }] = idSquadre.length
+    ? await Promise.all([supabase.from('teams').select('id, stemma_url').in('id', idSquadre), supabase.from('team_divise').select('team_id, divise').in('team_id', idSquadre)])
+    : [{ data: [] }, { data: [] }]
+  const stemmi = new Map<number, string | null>()
+  await Promise.all(((sq ?? []) as Array<{ id: number; stemma_url: string | null }>).map(async (s) => {
+    const v = s.stemma_url
+    stemmi.set(s.id, !v ? null : v.startsWith('preset:') ? `/stemmi-squadra/thumbs/${v.slice(7)}.png` : /^https?:\/\//.test(v) ? v : await urlStemma(v))
+  }))
+  const divise = new Map(((dv ?? []) as Array<{ team_id: number; divise: DiviseSquadra }>).map((d) => [d.team_id, d.divise]))
+  return righe.map((r) => ({ premio: r.premio, nome: r.nome, foto: urlFotoGiocatore(foto.get(r.player_instance_id)), volto: urlFotoGiocatore(r.foto_url),
+    stemma: r.team_id != null ? stemmi.get(r.team_id) ?? null : null, divise: r.team_id != null ? divise.get(r.team_id) ?? null : null }))
+}
+
+// La bustina v5 (Season 4): una bustina vera, fotografata in argento senza colore (public/bustina/neutra-1-*.webp,
+// gia' divisa in saldatura da strappare e corpo). Il colore della stagione lo stende il codice sopra la foto: per una
+// stagione nuova basta aggiungere una riga qui, senza rifare immagini.
+const TINTE_BUSTINA: Record<number, { alto: string; mezzo: string; basso: string; luce: string }> = {
+  4: { alto: '#071a4d', mezzo: '#1466e0', basso: '#bfeaff', luce: '#8fd8ff' },
+}
+const BUSTINA_V5_DA = 4
+function tintaBustina(stagione: number) { return TINTE_BUSTINA[stagione] ?? TINTE_BUSTINA[BUSTINA_V5_DA] }
+
+// Un premiato a mezzo busto con la divisa della sua squadra, disegnato come nelle formazioni della partita live.
+function BustoPremiato({ p, className }: { p: Premiato; className: string }) {
+  const tela = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    let vivo = true
+    const sq = { stemma: p.stemma ?? null, divise: p.divise ?? null }
+    void creaFigure([sq, sq]).then((f) => { if (vivo && tela.current) f.figura(tela.current, { id: p.premio, slot: p.premio === 'portiere' ? 'GK' : 'ST' }, 0, p.volto) }).catch(() => { /* resta vuoto */ })
+    return () => { vivo = false }
+  }, [p.premio, p.volto, p.stemma, p.divise])
+  return <canvas ref={tela} className={className} width={600} height={768} aria-label={p.nome} />
 }
 
 export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione: number; nuova: boolean; premiati?: Premiato[]; onAperta: () => void }) {
@@ -157,6 +193,11 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   const promo = nuova && premiati.filter((p) => p.foto).length === 3
   // La facciata (SVG con le foto dei premiati) non dipende dall'inclinazione: si costruisce una volta sola.
   const facciata = useMemo(() => promo ? <FacciataPromo premiati={premiati} stagione={stagione} /> : null, [promo, premiati, stagione])
+  const vera = nuova && stagione >= BUSTINA_V5_DA
+  const tinta = tintaBustina(stagione)
+  // sulla bustina v5 i tre premiati stanno a mezzo busto in divisa, direttamente sulla pellicola
+  const busti = vera && premiati.filter((p) => p.volto).length === 3
+  const di = (x: Premiato['premio']) => premiati.find((p) => p.premio === x)!
   // Sul telefono la bustina si inclina col giroscopio, come tenerla in mano: i riflessi della plastica scorrono.
   // La posizione di partenza e' quella in cui la si tiene quando compare; il dito ha la precedenza.
   useEffect(() => {
@@ -218,15 +259,26 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
 
   return <div className={`pack-scena${aperta ? ' is-aperta' : ''}`}
     onPointerDown={giu} onPointerMove={muovi} onPointerUp={su} onPointerCancel={su}>
-    <div ref={ref} className={`pk${nuova ? ' pk--v4' : ''}${promo ? ' pk--promo' : ''}`} style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, ['--lx' as string]: `${tilt.lx}%`, ['--ly' as string]: `${tilt.ly}%` }}>
+    <div ref={ref} className={`pk${nuova ? ' pk--v4' : ''}${vera ? ' pk--v5' : ''}${promo ? ' pk--promo' : ''}`} style={{ transform: `rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)`, ['--lx' as string]: `${tilt.lx}%`, ['--ly' as string]: `${tilt.ly}%`, ...(vera ? { ['--pk-alto' as string]: tinta.alto, ['--pk-mezzo' as string]: tinta.mezzo, ['--pk-basso' as string]: tinta.basso, ['--pk-luce' as string]: tinta.luce } : {}) }}>
       {/* Saldatura in alto: e' la parte che si strappa */}
       <div className="pk__sald pk__sald--su">
-        <span className="pk__righe" aria-hidden="true" />
+        {vera ? <span className="pk__foglio" aria-hidden="true"><i className="pk__tinta" /><i className="pk__lustro" /></span> : <span className="pk__righe" aria-hidden="true" />}
         <span className="pk__taglio" aria-hidden="true"><i style={{ width: `${strappo * 100}%` }} /></span>
       </div>
       {/* Corpo: grafica ordinata in colonna, con curvatura e riflessi sopra */}
       <div className="pk__corpo">
-        {promo ? facciata : <>
+        {vera && <div className="pk__tinta" aria-hidden="true" />}
+        {busti ? <div className="pk__contenuto pk__contenuto--busti">
+          <img className="pk__stemmino" src="/specialone-mark.svg" alt="" />
+          <div className="pk__trio">
+            <BustoPremiato p={di('assistman')} className="pk__busto pk__busto--sx" />
+            <BustoPremiato p={di('portiere')} className="pk__busto pk__busto--dx" />
+            <BustoPremiato p={di('marcatore')} className="pk__busto pk__busto--centro" />
+          </div>
+          <img className="pk__scritta" src="/loghi/specialone_text.svg" alt="SpecialOne" />
+          <LogoSeason n={stagione} className="pk__season" />
+          <p className="pk__sopra">Figurine ufficiali</p>
+        </div> : promo ? facciata : <>
         <div className="pk__arte" aria-hidden="true" />
         <div className="pk__contenuto">
           <p className="pk__sopra">Figurine ufficiali</p>
@@ -235,7 +287,8 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
           {nuova ? <LogoSeason n={stagione} className="pk__season" /> : <p className="pk__stagione">Stagione {stagione}</p>}
         </div>
         </>}
-        <div className="pk__bollino" aria-hidden="true"><b>3</b><small>figurine</small></div>
+        {!vera && <div className="pk__bollino" aria-hidden="true"><b>3</b><small>figurine</small></div>}
+        {vera && <div className="pk__lustro" aria-hidden="true" />}
         <div className="pk__curva" aria-hidden="true" />
         {/* Plastica: riflesso che segue l'inclinazione, grinze del foglio, pieghe delle saldature, lampo periodico */}
         <div className="pk__luce" aria-hidden="true" />
@@ -246,9 +299,9 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
           <div className="pk__lampo" aria-hidden="true" />
         </>}
       </div>
-      <div className="pk__sald pk__sald--giu">
+      {!vera && <div className="pk__sald pk__sald--giu">
         <span className="pk__righe" aria-hidden="true" />
-      </div>
+      </div>}
     </div>
     {!aperta && <p className="pack-aiuto"><span className="pack-aiuto__dito" aria-hidden="true">👆</span>Scorri il dito sulla linea in alto per aprire</p>}
     {!aperta && <button type="button" className="pack-salta" onClick={() => { setStrappo(1); setAperta(true); suonoStrappo(true); window.setTimeout(onAperta, ridotto() ? 0 : 500) }}>Apri subito</button>}
@@ -387,7 +440,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
     setCrediti(r.crediti)
     if (r.bustine_gratis != null) setGratis(r.bustine_gratis)
     setScoperte(new Set()); setStrappo(false); setBusta(r.figurine)
-    const premi = r.premi.map((p) => p.album ? '📒 Album completato!' : `Pagina di ${dati.teamById.get(p.pagina ?? 0)?.nome ?? 'una squadra'} completa: +200 crediti`)
+    const premi = r.premi.map((p) => p.album ? '📒 Album completato!' : `Pagina di ${dati.teamById.get(p.pagina ?? 0)?.nome ?? 'una squadra'} completa: +200 $One`)
     if (premi.length) setAvviso(premi.join(' · '))
     void carica()
   }
@@ -451,7 +504,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
     if (error) { setErrore(error.message); return }
     const r = data as { riciclati: number; crediti_guadagnati: number; crediti?: number }
     if (r.crediti != null) setCrediti(r.crediti)
-    setAvviso(r.riciclati ? `Riciclati ${r.riciclati} doppioni: +${fmt(r.crediti_guadagnati)} crediti` : 'Nessun doppione da riciclare.')
+    setAvviso(r.riciclati ? `Riciclati ${r.riciclati} doppioni: +${fmt(r.crediti_guadagnati)} $One` : 'Nessun doppione da riciclare.')
     void carica()
   }
 
@@ -480,7 +533,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
         <small>{archivio ? `Archivio · Stagione ${mostrata}` : `Stagione ${stagione}`}</small>
         <strong>{attaccate}<span>/{base.length}</span></strong>
         <div className="alb-barra" aria-label={`Completamento ${Math.round(attaccate * 100 / Math.max(1, base.length))}%`}><i style={{ width: `${(attaccate * 100) / Math.max(1, base.length)}%` }} /></div>
-        <p>{classica ? '' : `${ultimateTot} ultimate · `}{ultraTot} ultrarare{archivio ? '' : ` · ${fmt(crediti)} crediti`}</p>
+        <p>{classica ? '' : `${ultimateTot} ultimate · `}{ultraTot} ultrarare{archivio ? '' : ` · ${fmt(crediti)} $One`}</p>
       </div>
     </div>
     {archivio && <p className="alb-archivio-nota">Album chiuso: si sfoglia e basta. Bustine e scambi valgono solo per l'album della stagione in corso. <button type="button" onClick={() => sfoglia(null)}>Torna all'album di oggi ›</button></p>}
@@ -490,11 +543,11 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
       {gratis > 0
         ? <button type="button" className="alb-compra alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}>
           <span className="alb-compra__busta" aria-hidden="true" />
-          <span><b>{compro ? 'Apro…' : 'Apri una bustina gratis'}</b><small>🎁 {gratis} {gratis === 1 ? 'bustina vinta' : 'bustine vinte'} al casinò</small></span>
+          <span><b>{compro ? 'Apro…' : 'Apri una bustina'}</b><small>🎁 {gratis} {gratis === 1 ? 'bustina' : 'bustine'} da aprire</small></span>
         </button>
         : <button type="button" className="alb-compra" disabled={compro || crediti < PREZZO} onClick={() => void compra()}>
           <span className="alb-compra__busta" aria-hidden="true" />
-          <span><b>{compro ? 'Apro…' : 'Compra una bustina'}</b><small>{PREZZO} crediti · 3 figurine</small></span>
+          <span><b>{compro ? 'Apro…' : 'Compra una bustina'}</b><small>{PREZZO} $One · 3 figurine</small></span>
         </button>}
       <button type="button" className="alb-ricicla" disabled={doppioni === 0} onClick={() => void ricicla()}>
         <b>{doppioni}</b><small>doppioni</small><em>{doppioni ? `+${fmt(valoreDoppioni)}` : 'ricicla'}</em>
@@ -662,8 +715,8 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
             : <>
               <button type="button" className="button button--secondary" onClick={() => setBusta(null)}>Chiudi</button>
               {gratis > 0
-                ? <button type="button" className="alb-compra alb-compra--piccola alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}><span><b>Un'altra</b><small>🎁 gratis ({gratis})</small></span></button>
-                : <button type="button" className="alb-compra alb-compra--piccola" disabled={compro || crediti < PREZZO} onClick={() => void compra()}><span><b>Un'altra</b><small>{PREZZO} crediti</small></span></button>}
+                ? <button type="button" className="alb-compra alb-compra--piccola alb-compra--gratis" disabled={compro} onClick={() => void compra(true)}><span><b>Un'altra</b><small>ne hai ancora {gratis}</small></span></button>
+                : <button type="button" className="alb-compra alb-compra--piccola" disabled={compro || crediti < PREZZO} onClick={() => void compra()}><span><b>Un'altra</b><small>{PREZZO} $One</small></span></button>}
             </>}
         </div>
       </>}
@@ -673,15 +726,18 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
 
 // Nell'anteprima (anche senza login) i premiati della Season 2 della Serie F, dalle foto pubbliche delle figurine.
 const PREMIATI_ANTEPRIMA: Premiato[] = [
-  { premio: 'marcatore', nome: 'O. Diakité', foto: urlFotoGiocatore('cutout/6174.webp') },
-  { premio: 'assistman', nome: 'M. Carrizo', foto: urlFotoGiocatore('cutout/6076.webp') },
-  { premio: 'portiere', nome: 'David Raya', foto: urlFotoGiocatore('cutout/4384.webp') },
+  { premio: 'marcatore', nome: 'O. Diakité', foto: urlFotoGiocatore('cutout/6174.webp'), volto: urlFotoGiocatore('players/277178.webp'), stemma: null },
+  { premio: 'assistman', nome: 'M. Carrizo', foto: urlFotoGiocatore('cutout/6076.webp'), volto: urlFotoGiocatore('players/279841.webp'), stemma: '/stemmi-squadra/thumbs/mafiester-city.png' },
+  { premio: 'portiere', nome: 'David Raya', foto: urlFotoGiocatore('cutout/4384.webp'), volto: urlFotoGiocatore('players/220901.webp'), stemma: '/stemmi-squadra/thumbs/riskmond.png' },
 ]
 
 // Anteprima della bustina senza comprarla (?anteprima=bustina): si strappa e ricomincia, non scrive niente.
 export function AnteprimaBustina() {
   const [giro, setGiro] = useState(0)
+  // ?anteprima=bustina&stagione=4 mostra la bustina di quella stagione; &promo=0 toglie i premiati dalla facciata
+  const q = new URLSearchParams(window.location.search)
+  const stagione = Number(q.get('stagione')) || 3
   return <div className={`alb-apertura${PROVA.includes('piatto') ? ' prova-piatta' : ''}`} onPointerDown={chiediGiroscopio}>
-    <Bustina key={giro} stagione={3} nuova premiati={PREMIATI_ANTEPRIMA} onAperta={() => window.setTimeout(() => setGiro((g) => g + 1), 900)} />
+    <Bustina key={giro} stagione={stagione} nuova premiati={q.get('promo') === '0' ? [] : PREMIATI_ANTEPRIMA} onAperta={() => window.setTimeout(() => setGiro((g) => g + 1), 900)} />
   </div>
 }

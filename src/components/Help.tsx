@@ -147,7 +147,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p>Dalla Season 3 c'è un quarto ramo, lo <strong>Stadio</strong>, e il tetto dei punti sale da 20
         a 26. Lo stadio decide il massimo del bonus casa che il tuo pubblico può darti: +1,0 di overall a
         livello 0, +0,2 a ogni livello, fino a +3,0 a livello 10. Ogni partita in casa porta anche
-        crediti del casinò dai biglietti, 50 per livello. Ogni stadio ha già un nome: dalla Season 3 lo puoi
+        $One del casinò dai biglietti, 50 per livello. Ogni stadio ha già un nome: dalla Season 3 lo puoi
         cambiare nella pagina Club, con "Modifica squadra" (al massimo 25 caratteri).</p>
     </>,
   },
@@ -623,27 +623,27 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p><strong>Pubblico</strong>: l'umore dei tuoi tifosi, da 0 a 100. Più sono contenti, più è
         grande il vantaggio quando giochi in casa; il massimo lo decide il livello dello stadio.</p>
       <p><strong>Sponsor</strong>: le aziende ti propongono contratti a breve e a lungo termine. Ne
-        firmi uno per colonna e, se centri l'obiettivo, incassi crediti. Alcuni sponsor piacciono ai
+        firmi uno per colonna e, se centri l'obiettivo, incassi $One. Alcuni sponsor piacciono ai
         tifosi, altri no.</p>
     </>,
   },
   {
-    id: 'crediti-betone-album',
+    id: '$One-betone-album',
     titolo: 'Crediti, BetOne e Album',
     corpo: <>
-      <p>I <strong>crediti</strong> sono una moneta a parte: <strong>non toccano mai la squadra</strong>
+      <p>I <strong>$One</strong> sono una moneta a parte: <strong>non toccano mai la squadra</strong>
         né il tetto ingaggi. Si vincono con sponsor, schedine, giochi, quiz e pagine dell'album
-        completate. A ogni stagione nuova i crediti ripartono da zero e i doppioni dell'album
+        completate. A ogni stagione nuova i $One ripartono da zero e i doppioni dell'album
         vecchio non si riciclano né si scambiano più.</p>
       <p><strong>SchedOne</strong>: la schedina della prossima giornata. Metti 1, X o 2 su ogni
-        partita, con al massimo 2 doppie, e punti dei crediti. Chiude 15 minuti prima della simulazione
+        partita, con al massimo 2 doppie, e punti dei $One. Chiude 15 minuti prima della simulazione
         delle 22:00.</p>
-      <p><strong>CasinOne</strong>: AviatOne, CrazyOne, BlackjackOne e SlotOne, tutti a crediti.</p>
+      <p><strong>CasinOne</strong>: AviatOne, CrazyOne, BlackjackOne e SlotOne, tutti a $One.</p>
       <p><strong>QuizOne</strong>: ogni ora una domanda sulla lega, uguale per tutti. Si entra nei
-        primi 10 minuti, gratis o puntando, e chi risponde giusto vince crediti.</p>
+        primi 10 minuti, gratis o puntando, e chi risponde giusto vince $One.</p>
       <p><strong>Album</strong>: le figurine della lega, una pagina per squadra. Compri le bustine con i
         crediti, ricicli i doppioni e scambi le figurine con gli altri. Ogni pagina completa ti dà
-        crediti.</p>
+        $One.</p>
     </>,
   },
   {

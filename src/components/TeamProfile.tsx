@@ -66,6 +66,7 @@ type RosterPlayer = {
   specializzazioneAttiva: string | null
   morale: number
   contrattoScadenza: number
+  numeroMaglia: number | null
   /** Opzione +1 del contratto (contratti pluriennali), se c'e'. */
   opzioneContratto: OpzioneContratto | null
   rinnovoStagione: number | null
@@ -400,7 +401,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
       }
       const statisticheSquadra = () => aPagine('match_stats', 'match_id, player_instance_id, minuti, gol, assist, tiri, tiri_porta, passaggi_tentati, passaggi_riusciti, contrasti_vinti, dribbling')
       const [instancesResult, statsResult, cambiRuoloResult, specializzazioniResult] = await Promise.all([
-        supabase.from('player_instances').select('id, player_id, overall_corrente, overall_inizio_stagione, eta_corrente, ingaggio, condizione, infortunato_fino_a, squalificato_fino_a, ritiro_annunciato, morale, contratto_scadenza, opzione_contratto, rinnovo_stagione, rinnovo_tentativi, sul_mercato, posizioni_override, specializzazione_attiva, prestito_id').eq('league_id', league.id).eq('team_id', teamId),
+        supabase.from('player_instances').select('id, player_id, overall_corrente, overall_inizio_stagione, eta_corrente, ingaggio, numero_maglia, condizione, infortunato_fino_a, squalificato_fino_a, ritiro_annunciato, morale, contratto_scadenza, opzione_contratto, rinnovo_stagione, rinnovo_tentativi, sul_mercato, posizioni_override, specializzazione_attiva, prestito_id').eq('league_id', league.id).eq('team_id', teamId),
         statisticheSquadra(),
         supabase.from('cambi_ruolo').select('id, player_instance_id, ruolo_precedente, ruolo_target, avviato_giornata, completa_giornata').eq('league_id', league.id).eq('team_id', teamId).is('completato_il', null),
         supabase.from('specializzazioni_giocatore').select('id, player_instance_id, specializzazione_precedente, specializzazione_target, avviato_giornata, completa_giornata').eq('league_id', league.id).eq('team_id', teamId).is('completato_il', null),
@@ -457,6 +458,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
           specializzazioneAttiva: instance.specializzazione_attiva,
           morale: instance.morale,
           contrattoScadenza: instance.contratto_scadenza,
+          numeroMaglia: (instance as { numero_maglia?: number | null }).numero_maglia ?? null,
           opzioneContratto: instance.opzione_contratto ?? null,
           rinnovoStagione: instance.rinnovo_stagione,
           rinnovoTentativi: instance.rinnovo_tentativi,
@@ -1256,6 +1258,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
           piede: schedaAperta.piede,
           altezza: schedaAperta.altezza,
           ingaggio: schedaAperta.ingaggio,
+          numeroMaglia: schedaAperta.numeroMaglia,
           condizione: schedaAperta.condizione,
           infortunatoFinoA: schedaAperta.infortunatoFinoA,
           squalificatoFinoA: schedaAperta.squalificatoFinoA,
@@ -1411,6 +1414,18 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
           onCaricaOpzioni: () => caricaOpzioniSpecializzazione(schedaAperta.id),
           onAvvia: (specializzazione) => avviaSpecializzazione(schedaAperta.id, specializzazione),
           onAnnulla: () => annullaSpecializzazione(schedaAperta.id),
+        } : undefined}
+        maglia={ownTeam && schedaAperta.numeroMaglia != null ? {
+          occupati: players.filter((p) => p.id !== schedaAperta.id && p.numeroMaglia != null).map((p) => ({ numero: p.numeroMaglia as number, nome: p.nome })),
+          onScegli: async (numero) => {
+            const { data, error } = await supabase.rpc('maglia_numero', { p_instance_id: schedaAperta.id, p_numero: numero })
+            if (error) throw new Error(error.message)
+            const r = data as { numero: number; scambio: { instance_id: number; nome: string; numero: number | null } | null }
+            setPlayers((current) => current.map((item) => item.id === schedaAperta.id ? { ...item, numeroMaglia: r.numero }
+              : r.scambio && item.id === r.scambio.instance_id ? { ...item, numeroMaglia: r.scambio.numero } : item))
+            setSchedaAperta((s) => (s ? { ...s, numeroMaglia: r.numero } : s))
+            return r
+          },
         } : undefined}
         onClose={() => setSchedaAperta(null)}
       />}

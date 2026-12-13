@@ -57,6 +57,8 @@ export type DatiScheda = {
   stagioneCorrente?: number
   /** Ha annunciato il ritiro a inizio stagione: gioca ancora, ma non e' cedibile. */
   ritiroAnnunciato?: boolean
+  /** Numero di maglia (Season 4, docs/decisioni-lootone.md §10). */
+  numeroMaglia?: number | null
   /** Morale 0-100 (design §11), ricalcolato a ogni quarto di stagione. */
   morale?: number
   /** Mentalita': i tre rami sommano sempre 100, dicono cosa viene prima. */
@@ -127,6 +129,12 @@ type Props = {
   giocatore: DatiScheda
   fotoUrl?: string
   stagione?: StatsStagione
+  /** Cambio del numero di maglia, solo sulla propria squadra: i numeri gia' presi (con chi li ha) e la chiamata al server,
+   *  che se il numero e' occupato fa lo scambio e dice con chi. */
+  maglia?: {
+    occupati: { numero: number; nome: string }[]
+    onScegli: (numero: number) => Promise<{ numero: number; scambio: { nome: string; numero: number | null } | null }>
+  }
   /** Fascia di capitano (prova in LegaBot): i quattro requisiti, e la nomina con il suo costo. */
   capitano?: {
     requisiti: { bandiera: boolean; esperienza: boolean; anzianita: boolean; titolare: boolean; punti: number }
@@ -558,7 +566,7 @@ export function SchedaGiocatore(props: Props) {
   return createPortal(<SchedaGiocatoreInterna {...props} />, document.body)
 }
 
-function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, userId, giocatore, fotoUrl, stagione, capitano, azionePericolosa, rinnovo, opzioneSquadra, listaMercato, proponiScambio, prestito, cambioRuolo, specializzazione, onClose }: Props) {
+function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, userId, giocatore, fotoUrl, stagione, maglia, capitano, azionePericolosa, rinnovo, opzioneSquadra, listaMercato, proponiScambio, prestito, cambioRuolo, specializzazione, onClose }: Props) {
   const [confermaAperta, setConfermaAperta] = useState(false)
   const [prestitoConferma, setPrestitoConferma] = useState(false)
   const [prestitoInCorso, setPrestitoInCorso] = useState(false)
@@ -589,6 +597,10 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
   const [offertaM, setOffertaM] = useState('')
   const [gradinoOfferto, setGradinoOfferto] = useState<GradinoMinutaggio | null>(null)
   const [durataOfferta, setDurataOfferta] = useState(1)
+  const [magliaAperta, setMagliaAperta] = useState(false)
+  const [magliaScelta, setMagliaScelta] = useState<number | null>(null)
+  const [magliaEsito, setMagliaEsito] = useState<string | null>(null)
+  const [magliaInCorso, setMagliaInCorso] = useState(false)
   const [opzioneOfferta, setOpzioneOfferta] = useState<OpzioneContratto | null>(null)
   const [opzioneInCorso, setOpzioneInCorso] = useState(false)
   const [opzioneEsito, setOpzioneEsito] = useState<string | null>(null)
@@ -1062,6 +1074,13 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
             <div><dt>Ruoli secondari</dt><dd>{ruoliIt(giocatore.posizioni.slice(1)) || 'Nessuno'}</dd></div>
             <div><dt>Piede</dt><dd>{giocatore.piede ?? '—'}</dd></div>
             <div><dt>Altezza</dt><dd>{giocatore.altezza ? `${giocatore.altezza} cm` : '—'}</dd></div>
+            {typeof giocatore.numeroMaglia === 'number' && <div className="fatto-maglia">
+              <dt>Maglia</dt>
+              <dd>
+                <b>{giocatore.numeroMaglia}</b>
+                {maglia && <button type="button" className="fatto-maglia__cambia" onClick={() => { setMagliaAperta((v) => !v); setMagliaScelta(null); setMagliaEsito(null) }} aria-expanded={magliaAperta}>{magliaAperta ? 'Chiudi' : 'Cambia'}</button>}
+              </dd>
+            </div>}
             {!giocatore.minutaggio && giocatore.minutaggioRichiesto && <div className="fatto-minutaggio">
               <dt>Chiede</dt>
               <dd>
@@ -1094,6 +1113,34 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
               {giocatore.opzioneContratto && <button type="button" className="fatto-ingaggio__info" aria-label="Quale opzione ha e come funziona" onClick={() => setInfoOpzione(true)}>i</button>}
             </div>}
           </dl>
+          {maglia && magliaAperta && (() => {
+            const preso = (n: number) => maglia.occupati.find((o) => o.numero === n)
+            const altro = magliaScelta != null ? preso(magliaScelta) : undefined
+            return <div className="maglia-scelta">
+              <div className="maglia-scelta__griglia" role="group" aria-label="Numeri di maglia">
+                {Array.from({ length: 99 }, (_, i) => i + 1).map((n) => <button key={n} type="button"
+                  className={`${n === giocatore.numeroMaglia ? 'is-mio' : preso(n) ? 'is-preso' : ''} ${n === magliaScelta ? 'is-scelto' : ''}`.trim()}
+                  disabled={n === giocatore.numeroMaglia || magliaInCorso} title={preso(n)?.nome}
+                  onClick={() => { setMagliaScelta(n); setMagliaEsito(null) }}>{n}</button>)}
+              </div>
+              <p className="maglia-scelta__nota" aria-live="polite">
+                {magliaEsito ?? (magliaScelta == null ? 'Scegli un numero. Quelli sbiaditi sono già di un compagno: se ne scegli uno, vi scambiate i numeri.'
+                  : altro ? `Il ${magliaScelta} è di ${altro.nome}: se confermi vi scambiate i numeri, e ${altro.nome} prende il ${giocatore.numeroMaglia}.`
+                  : `Il ${magliaScelta} è libero.`)}
+              </p>
+              <button type="button" className="maglia-scelta__ok" disabled={magliaScelta == null || magliaInCorso}
+                onClick={async () => {
+                  if (magliaScelta == null) return
+                  setMagliaInCorso(true)
+                  try {
+                    const r = await maglia.onScegli(magliaScelta)
+                    setMagliaEsito(r.scambio ? `Fatto: scambio con ${r.scambio.nome}, che ora ha il ${r.scambio.numero ?? '—'}.` : `Fatto: ora ha il ${r.numero}.`)
+                    setMagliaScelta(null)
+                  } catch (errore) { setMagliaEsito(errore instanceof Error ? errore.message : 'Non è stato possibile cambiare il numero.') }
+                  finally { setMagliaInCorso(false) }
+                }}>{magliaInCorso ? 'Un attimo…' : altro ? 'Scambia i numeri' : 'Conferma'}</button>
+            </div>
+          })()}
 
           {/* Bottone info del riquadro ingaggio (20/11/2026): quale opzione ha il contratto e come funziona. Sopra la
               scheda (z-index 100), quindi in un portal con un livello piu' alto. */}

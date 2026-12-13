@@ -8,10 +8,11 @@ import { GameNav, type GameView } from './GameNav'
 import { FixtureScore, formatMatchDate, SeasonState, TeamLabel } from './SeasonUI'
 import { SOGLIA_DERBY, useRivalitaMie } from '../lib/useRivalita'
 import { ConferenceBadge } from './ConferenceBadge'
+import { ElencoLive, useElencoLive } from './PartitaLive'
 import { FiltroConferenza, type FiltroConf } from './FiltroConferenza'
 import { NOME_CONFERENZA, type Conferenza } from '../lib/conferenze'
 
-type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
+type Props = { membership: Membership; onNavigate: (view: GameView) => void; revealedMatchIds: Set<number>; onPartitaVista: (matchId: number) => void; onOpenMatch: (matchId: number) => void; onRevealMatch: (matchId: number) => void; onOpenTeam: (teamId: number) => void }
 
 type CardProps = {
   // Rivalita' della propria squadra (solo leghe con le novita'): le sue partite con grado >= 50 sono derby.
@@ -126,10 +127,14 @@ function GiornataCard({ giornata, fixtures, membership, teamById, crestUrlByTeam
   </article>
 }
 
-export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam }: Props) {
+export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch, onRevealMatch, onOpenTeam, onPartitaVista }: Props) {
   const league = membership.league as League
   const data = useSeasonData(membership)
   const [calendarioAperto, setCalendarioAperto] = useState(false)
+  // l'elenco delle partite live si aspetta insieme al resto: la pagina compare gia' completa, con le schede in cima
+  const conLive = Boolean(league.partita_live && league.stato === 'stagione')
+  const elencoLive = useElencoLive(league.id, conLive)
+  const pronta = !data.loading && !data.error && elencoLive.pronto
   // Conferenza di ogni squadra (dalla classifica): attiva solo se la lega ha le conferenze.
   const confDiSquadra = useMemo(() => {
     const m = new Map<number, Conferenza>()
@@ -200,8 +205,10 @@ export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch,
   return <main className="app-shell season-shell">
     <GameNav league={league} active="matches" onNavigate={onNavigate} />
     <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Calendario ufficiale</span></header>
-    <SeasonState loading={data.loading} error={data.error} onRetry={data.reload} />
-    {!data.loading && !data.error && <div className="season-page season-page--narrow">
+    <SeasonState loading={!pronta && !data.error} error={data.error} onRetry={data.reload} />
+    {pronta && <div className="season-page season-page--narrow">
+      {/* le partite live delle ultime 24 ore, con gli stessi tasti della dashboard */}
+      {conLive && <div className="live-pagina"><ElencoLive membership={membership} dati={data} raccolto elenco={elencoLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>}
       <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Partite.</h1><p>Una giornata ogni sera, alle 22:00 ora di Roma.</p></div><div className="season-total"><strong>{completate.length}</strong><span>di {data.giornateStagione} giornate</span></div></section>
 
       {confDiSquadra.size > 0 && <FiltroConferenza value={filtro} onChange={setFiltro} />}

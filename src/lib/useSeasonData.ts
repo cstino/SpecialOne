@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react'
 import { supabase } from './supabase'
 import { firmaStemma } from './stemmiFirmati'
 import type { Fixture, Match, Membership, Season, Standing, Team } from '../types'
@@ -102,15 +102,22 @@ export function useSeasonData(membership: Membership) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  // Il caricamento si mostra solo la prima volta (per lega e stagione). Le riletture successive avvengono sotto,
+  // senza rimettere la pagina in attesa: una pagina che torna «in caricamento» smonta quello che contiene, e il
+  // 16/11 questo chiudeva la partita live ogni 15 secondi a chi apriva l'app dopo il calcio d'inizio. Per lo stesso
+  // motivo una rilettura fallita non diventa un errore a schermo: restano i dati di prima.
+  const caricatoPer = useRef<string | null>(null)
   const load = useCallback(async (forza = false) => {
-    setLoading(true)
-    setError(null)
+    const chiave = `${league.id}:${league.stagione_corrente}`
+    const prima = caricatoPer.current !== chiave
+    if (prima) { setLoading(true); setError(null) }
     try {
       const dati = await caricaCondiviso(league.id, league.stagione_corrente, forza)
       setSeason(dati.season); setTeams(dati.teams); setCrestUrls(dati.crestUrls)
       setFixtures(dati.fixtures); setMatches(dati.matches); setStandings(dati.standings)
+      caricatoPer.current = chiave; setError(null)
     } catch (errore) {
-      setError(errore instanceof Error ? errore.message : 'Dati della stagione non disponibili.')
+      if (prima) setError(errore instanceof Error ? errore.message : 'Dati della stagione non disponibili.')
     }
     setLoading(false)
   }, [league.id, league.stagione_corrente])
