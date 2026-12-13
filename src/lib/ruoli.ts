@@ -67,3 +67,14 @@ export function ruoloIt(codice?: string | null): string {
 export function ruoliIt(posizioni: string[] | null | undefined, separatore = ' · '): string {
   return (posizioni ?? []).map(ruoloIt).join(separatore)
 }
+
+// Nome del ruolo per esteso, minuscolo, da usare nelle frasi ("gioca da punta").
+export const RUOLO_ESTESO: Record<string, string> = {
+  GK: 'portiere', CB: 'difensore centrale', LB: 'terzino sinistro', RB: 'terzino destro', LWB: 'quinto sinistro', RWB: 'quinto destro',
+  CDM: 'mediano', CM: 'centrocampista', CAM: 'trequartista', LM: 'esterno sinistro', RM: 'esterno destro',
+  LW: 'ala sinistra', RW: 'ala destra', ST: 'punta', CF: 'seconda punta',
+}
+export function ruoloEsteso(codice?: string | null): string {
+  if (!codice) return ''
+  return RUOLO_ESTESO[codice] ?? ruoloIt(codice)
+}

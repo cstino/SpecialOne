@@ -12,7 +12,7 @@ import { idoneitaRuolo, PROFILI_RUOLI, RUOLI_SLOT, segnoIdoneita } from '../lib/
 import { RUOLO_LABEL } from '../lib/ruoliTattici'
 import { nomeSuDueRighe } from '../lib/nomi'
 import { GRADINI_MINUTAGGIO, nomeConSoglia, percentuale as percentualeMinuti, statoMinuti, type GradinoMinutaggio } from '../lib/minutaggio'
-import { ruoloIt, ruoliIt } from '../lib/ruoli'
+import { ruoloIt, ruoliIt, ruoloEsteso } from '../lib/ruoli'
 import { NOME_OPZIONE, testoOpzione, type OpzioneContratto } from '../lib/contratti'
 
 export type StatsStagione = {
@@ -184,7 +184,10 @@ type Props = {
     onRichiama: () => Promise<void>
   }
   cambioRuolo?: {
-    inCorso: { ruoloPrecedente: string; ruoloTarget: string; avviatoGiornata: number; completaGiornata: number } | null
+    /** pronto: il training e' finito e il cambio aspetta la conferma dell'allenatore. */
+    inCorso: { ruoloPrecedente: string; ruoloTarget: string; avviatoGiornata: number; completaGiornata: number; pronto?: boolean } | null
+    /** Conferma il cambio a training finito: il giocatore prende il ruolo e gli attributi si trasformano. Torna gli spostamenti. */
+    onConferma?: () => Promise<Record<string, number>>
     /** Giornata di riferimento per il conto alla rovescia: solo indicativa, il server decide davvero. */
     prossimaGiornata: number | null
     onCaricaTarget: () => Promise<string[]>
@@ -268,6 +271,9 @@ const GRUPPI_ATTRIBUTI: GruppoAttributi[] = [
     { chiave: 'goalkeeping_speed', etichetta: 'Rapidità in uscita' },
   ] },
 ]
+
+// Etichetta italiana di ogni sotto-attributo (per l'esito del cambio di ruolo).
+const ETICHETTA_ATTRIBUTO = new Map(GRUPPI_ATTRIBUTI.flatMap((g) => g.voci.map((v) => [v.chiave, v.etichetta] as [string, string])))
 
 // Lookup piatta derivata dai gruppi qui sopra: usata per le etichette nel
 // confronto prima/dopo dell'allenamento (le uniche 5 chiave che il motore
@@ -455,7 +461,7 @@ function GruppoAbilita({ gruppo, attributi }: { gruppo: GruppoAttributi; attribu
 // Riquadro comune a cambio ruolo e specializzazione: stato in corso con
 // barra di avanzamento, o picker a schede quando non c'e' nulla in corso.
 function PannelloAllenamento({
-  titolo, attuale, inCorso, prossimaGiornata, opzioni, opzioniCaricamento, scelta, onScegli, onAvvia, onRimuovi, onAnnulla, inviando, errore, descrizioneScelta, confrontoScelta, bloccatoDa,
+  titolo, attuale, inCorso, prossimaGiornata, opzioni, opzioniCaricamento, scelta, onScegli, onAvvia, onRimuovi, onAnnulla, inviando, errore, descrizioneScelta, confrontoScelta, bloccatoDa, pronto, esito,
 }: {
   titolo: string
   attuale: string | null
@@ -476,6 +482,10 @@ function PannelloAllenamento({
   confrontoScelta?: React.ReactNode
   /** Nome dell'altro allenamento gia' in corso: sono mutuamente esclusivi, un giocatore ne fa uno alla volta. */
   bloccatoDa?: string | null
+  /** Allenamento finito che aspetta la conferma (solo cambio ruolo): testo e bottone al posto della barra. */
+  pronto?: { testo: string; bottone: string; onConferma: () => void } | null
+  /** Esito appena confermato, mostrato in cima al riquadro. */
+  esito?: React.ReactNode
 }) {
   // Il bottone sta accanto al titolo, cosi' non si perde in fondo a una lista
   // lunga di abilita'. Spento se non c'e' niente di scelto o se l'opzione
@@ -498,7 +508,22 @@ function PannelloAllenamento({
         </button>)}
     </header>
 
-    {inCorso ? <div className="player-training-corso">
+    {esito}
+    {inCorso && pronto ? <div className="player-training-corso player-training-corso--pronto">
+      <div className="player-training-corso__frecce">
+        {inCorso.etichettaPrima && <span>{inCorso.etichettaPrima}</span>}
+        <i aria-hidden="true">→</i>
+        <b>{inCorso.etichettaDopo}</b>
+      </div>
+      <p className="field-help">{pronto.testo}</p>
+      {errore && <p className="notice notice--error">{errore}</p>}
+      <button className="button button--primary" type="button" disabled={inviando} onClick={pronto.onConferma}>
+        {inviando ? 'Attendi…' : pronto.bottone}
+      </button>
+      <button className="button button--danger-ghost" type="button" disabled={inviando} onClick={onAnnulla}>
+        {inviando ? 'Attendi…' : 'Rinuncia al cambio'}
+      </button>
+    </div> : inCorso ? <div className="player-training-corso">
       <div className="player-training-corso__frecce">
         {inCorso.etichettaPrima && <span>{inCorso.etichettaPrima}</span>}
         <i aria-hidden="true">→</i>
@@ -663,6 +688,7 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
   const [cambioScelto, setCambioScelto] = useState('')
   const [cambioInCorso, setCambioInCorso] = useState(false)
   const [cambioErrore, setCambioErrore] = useState<string | null>(null)
+  const [cambioEsito, setCambioEsito] = useState<{ ruolo: string; voci: Array<[string, number]> } | null>(null)
   const [cambioCaricamento, setCambioCaricamento] = useState(false)
   const [specOpzioni, setSpecOpzioni] = useState<Array<{ chiave: string; etichetta: string; attivo: boolean; crescita: Array<[string, number]> }> | null>(null)
   const [specScelta, setSpecScelta] = useState('')
@@ -702,6 +728,25 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
       await cambioRuolo.onAvvia(cambioScelto)
     } catch (errore) {
       setCambioErrore(errore instanceof Error ? errore.message : 'Cambio ruolo non riuscito.')
+    }
+    setCambioInCorso(false)
+  }
+
+  async function confermaCambioRuolo() {
+    if (!cambioRuolo?.inCorso || !cambioRuolo.onConferma) return
+    const ruolo = cambioRuolo.inCorso.ruoloTarget
+    setCambioInCorso(true)
+    setCambioErrore(null)
+    try {
+      const variazioni = await cambioRuolo.onConferma()
+      const voci = Object.entries(variazioni)
+        .filter(([chiave]) => ETICHETTA_ATTRIBUTO.has(chiave))
+        .map(([chiave, d]) => [ETICHETTA_ATTRIBUTO.get(chiave)!, d] as [string, number])
+        .sort((a, b) => b[1] - a[1])
+      setCambioEsito({ ruolo, voci })
+      setCambioTarget(null)
+    } catch (errore) {
+      setCambioErrore(errore instanceof Error ? errore.message : 'Conferma non riuscita.')
     }
     setCambioInCorso(false)
   }
@@ -1345,8 +1390,9 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
               ala di fascia, marcatore...). Rende molto su un giovane che crescerà tanto, poco su chi è già arrivato;
               su un veterano che cala protegge le abilità del piano. Cambiare piano non toglie quello che ha già
               maturato, e {tatticheAttive ? '"Annulla allenamento" lo rimette senza piano' : '"Torna alla crescita naturale" lo rimette senza piano'}.</p>
-            <p><strong>Cambio ruolo</strong> non cambia: sostituisce il ruolo primario con uno vicino (un DC può
-              diventare terzino o mediano, non ala).
+            <p><strong>Cambio ruolo</strong>: porta il giocatore in un ruolo vicino (un DC può diventare terzino o
+              mediano, non ala). A fine training confermi tu il cambio, e lì il giocatore si trasforma: salgono le
+              abilità che servono nel nuovo ruolo e calano un po' quelle del vecchio, con l'overall che resta lo stesso.
               {tatticheAttive
                 ? ' Il piano vale subito e può andare insieme al cambio ruolo: se a fine cambio il piano non vale per il nuovo ruolo, il giocatore torna alla crescita naturale (tenendo quello che ha già maturato) e ti avvisiamo.'
                 : ' Piano e cambio ruolo restano alternativi: un allenamento alla volta per giocatore.'}</p>
@@ -1362,6 +1408,16 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
               etichettaPrima: ruoloIt(cambioRuolo.inCorso.ruoloPrecedente), etichettaDopo: ruoloIt(cambioRuolo.inCorso.ruoloTarget),
               avviatoGiornata: cambioRuolo.inCorso.avviatoGiornata, completaGiornata: cambioRuolo.inCorso.completaGiornata,
             } : null}
+            pronto={cambioRuolo.inCorso?.pronto ? {
+              testo: `Training finito: ${giocatore.nome} è pronto a giocare da ${ruoloEsteso(cambioRuolo.inCorso.ruoloTarget)}. Confermando, le sue caratteristiche si adattano al nuovo ruolo: salgono quelle che servono da ${ruoloEsteso(cambioRuolo.inCorso.ruoloTarget)}, calano un po' quelle del vecchio ruolo, e l'overall resta lo stesso.`,
+              bottone: 'Conferma il cambio di ruolo',
+              onConferma: () => void confermaCambioRuolo(),
+            } : null}
+            esito={cambioEsito && <div className="player-training-esito" role="status">
+              <p><b>Cambio di ruolo fatto.</b> Ora gioca da {ruoloEsteso(cambioEsito.ruolo)}.</p>
+              {cambioEsito.voci.length > 0 && <ul>{cambioEsito.voci.map(([etichetta, d]) =>
+                <li key={etichetta} className={d > 0 ? 'is-su' : 'is-giu'}><span>{etichetta}</span><b>{d > 0 ? `+${d}` : `−${-d}`}</b></li>)}</ul>}
+            </div>}
             prossimaGiornata={cambioRuolo.prossimaGiornata}
             opzioni={cambioTarget?.map((r) => ({ chiave: r, etichetta: ruoloIt(r) }))
               ?? (cambioCaricamento ? null : [])}

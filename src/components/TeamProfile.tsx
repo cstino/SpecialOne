@@ -101,6 +101,7 @@ type CambioRuoloRiga = {
   ruolo_target: string
   avviato_giornata: number
   completa_giornata: number
+  pronto_il: string | null
 }
 
 type SpecializzazioneRiga = {
@@ -403,7 +404,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
       const [instancesResult, statsResult, cambiRuoloResult, specializzazioniResult] = await Promise.all([
         supabase.from('player_instances').select('id, player_id, overall_corrente, overall_inizio_stagione, eta_corrente, ingaggio, numero_maglia, condizione, infortunato_fino_a, squalificato_fino_a, ritiro_annunciato, morale, contratto_scadenza, opzione_contratto, rinnovo_stagione, rinnovo_tentativi, sul_mercato, posizioni_override, specializzazione_attiva, prestito_id').eq('league_id', league.id).eq('team_id', teamId),
         statisticheSquadra(),
-        supabase.from('cambi_ruolo').select('id, player_instance_id, ruolo_precedente, ruolo_target, avviato_giornata, completa_giornata').eq('league_id', league.id).eq('team_id', teamId).is('completato_il', null),
+        supabase.from('cambi_ruolo').select('id, player_instance_id, ruolo_precedente, ruolo_target, avviato_giornata, completa_giornata, pronto_il').eq('league_id', league.id).eq('team_id', teamId).is('completato_il', null),
         supabase.from('specializzazioni_giocatore').select('id, player_instance_id, specializzazione_precedente, specializzazione_target, avviato_giornata, completa_giornata').eq('league_id', league.id).eq('team_id', teamId).is('completato_il', null),
       ])
       // Prestiti della stagione: quanti ne ha usati la squadra e dove gioca chi e' fuori.
@@ -640,6 +641,15 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
     const { error } = await supabase.rpc('avvia_cambio_ruolo', { p_instance_id: instanceId, p_ruolo_target: ruoloTarget })
     if (error) throw new Error(error.message)
     await caricaRoster()
+  }
+
+  async function confermaCambioRuolo(instanceId: number) {
+    const cambio = cambiRuolo.get(instanceId)
+    if (!cambio) return {}
+    const { data, error } = await supabase.rpc('conferma_cambio_ruolo', { p_id: cambio.id })
+    if (error) throw new Error(error.message)
+    await caricaRoster()
+    return ((data as { variazioni?: Record<string, number> } | null)?.variazioni ?? {})
   }
 
   async function annullaCambioRuolo(instanceId: number) {
@@ -987,6 +997,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
         {ownTeam && <p className="team-roster-legenda">
           <span><i className="team-roster-player__lavoro team-roster-player__lavoro--piano" aria-hidden="true"><Icona nome="allenamento" /></i> piano di sviluppo attivo</span>
           <span><i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo" aria-hidden="true"><Icona nome="cambio" /></i> cambio ruolo in corso</span>
+          {[...cambiRuolo.values()].some((c) => c.pronto_il) && <span><i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo is-pronto" aria-hidden="true"><Icona nome="cambio" /></i> cambio ruolo da confermare</span>}
         </p>}
         {rosterNotice && <p className="notice notice--success">{rosterNotice}</p>}
         {rosterError && <p className="notice notice--error">{rosterError}</p>}
@@ -1006,7 +1017,9 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
                     {((ownTeam && ((player.specializzazioneAttiva && player.specializzazioneAttiva !== 'bilanciato') || cambiRuolo.has(player.id))) || player.sulMercato) && <span className="team-roster-player__lavori">
                       {player.sulMercato && <i className="team-roster-player__lavoro team-roster-player__lavoro--mercato" title="Sul mercato" aria-label="Sul mercato">$</i>}
                       {ownTeam && player.specializzazioneAttiva && player.specializzazioneAttiva !== 'bilanciato' && <i className="team-roster-player__lavoro team-roster-player__lavoro--piano" title="Piano di sviluppo attivo" aria-label="Piano di sviluppo attivo"><Icona nome="allenamento" /></i>}
-                      {ownTeam && cambiRuolo.has(player.id) && <i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo" title="Cambio ruolo in corso" aria-label="Cambio ruolo in corso"><Icona nome="cambio" /></i>}
+                      {ownTeam && cambiRuolo.has(player.id) && (cambiRuolo.get(player.id)?.pronto_il
+                        ? <i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo is-pronto" title="Cambio ruolo da confermare: apri la scheda" aria-label="Cambio ruolo da confermare"><Icona nome="cambio" /></i>
+                        : <i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo" title="Cambio ruolo in corso" aria-label="Cambio ruolo in corso"><Icona nome="cambio" /></i>)}
                     </span>}
                   </span>
                   <div><strong>{player.nome}</strong>{player.prestitoClub && <small className="team-roster-player__prestito">{player.prestitoClub.logo && <img src={player.prestitoClub.logo} alt="" />}In prestito · {player.prestitoClub.nome}</small>}<small>{ruoliIt(player.posizioni)} · {player.eta} anni · <em>{money(player.ingaggio)}/stagione</em> · <em className={contratto(player, league.stagione_corrente).urgente ? 'contratto-urgente' : 'contratto-residuo'}>{contratto(player, league.stagione_corrente).testo}</em></small></div>
@@ -1384,11 +1397,12 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
             setPlayers((current) => current.map((item) => item.id === schedaAperta.id ? { ...item, sulMercato: valore } : item))
           },
         } : undefined}
-        cambioRuolo={ownTeam && league.stato === 'stagione' && !schedaAperta.ritiroAnnunciato && !schedaAperta.prestitoClub ? {
+        cambioRuolo={ownTeam && (league.stato === 'stagione' || Boolean(cambiRuolo.get(schedaAperta.id)?.pronto_il)) && !schedaAperta.ritiroAnnunciato && !schedaAperta.prestitoClub ? {
           inCorso: (() => {
             const cambio = cambiRuolo.get(schedaAperta.id)
-            return cambio ? { ruoloPrecedente: cambio.ruolo_precedente, ruoloTarget: cambio.ruolo_target, avviatoGiornata: cambio.avviato_giornata, completaGiornata: cambio.completa_giornata } : null
+            return cambio ? { ruoloPrecedente: cambio.ruolo_precedente, ruoloTarget: cambio.ruolo_target, avviatoGiornata: cambio.avviato_giornata, completaGiornata: cambio.completa_giornata, pronto: Boolean(cambio.pronto_il) } : null
           })(),
+          onConferma: () => confermaCambioRuolo(schedaAperta.id),
           prossimaGiornata,
           onCaricaTarget: () => caricaTargetCambioRuolo(schedaAperta.id),
           onAvvia: (ruoloTarget) => avviaCambioRuolo(schedaAperta.id, ruoloTarget),
