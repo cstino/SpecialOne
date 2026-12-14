@@ -185,7 +185,7 @@ export function useVisitaGuidata(membership: Membership | undefined, userId: str
         setAttiva(true)
         // Segnata come vista appena parte, non solo alla fine: chi chiudeva l'app a meta'
         // giro se la ritrovava da capo a ogni apertura. Rifarla resta possibile dall'Aiuto.
-        void supabase.from('hint_visti').insert({ user_id: userId, hint_key: CHIAVE })
+        void supabase.from('hint_visti').insert({ user_id: userId, hint_key: CHIAVE }).then(() => undefined)
       })
     return () => { vivo = false }
   }, [candidata, userId])
@@ -200,7 +200,8 @@ export function useVisitaGuidata(membership: Membership | undefined, userId: str
     setAttiva(false)
     if (!userId) return
     // La riga puo' esserci gia' (giro rifatto dall'Aiuto): il doppione viene rifiutato e va bene cosi'.
-    void supabase.from('hint_visti').insert({ user_id: userId, hint_key: CHIAVE })
+    // Il .then serve: senza, supabase-js non spedisce la richiesta (e il giro ripartiva sempre).
+    void supabase.from('hint_visti').insert({ user_id: userId, hint_key: CHIAVE }).then(() => undefined)
   }, [userId])
 
   return { attiva, chiudi }
