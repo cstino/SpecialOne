@@ -10,7 +10,10 @@ export type Moltiplicatore = { durata: number; opzione: OpzioneContratto | null;
 export function richiestaContratto(base: number, moltiplicatori: Moltiplicatore[] | null | undefined, pluriennali: boolean | undefined,
   durata: number, opzione: OpzioneContratto | null, massimo?: number) {
   const m = pluriennali ? moltiplicatori?.find((x) => x.durata === durata && x.opzione === opzione)?.moltiplicatore ?? 1 : 1
-  return Math.min(massimo ?? Infinity, Math.max(500_000, Math.round((base * m) / 100_000) * 100_000))
+  // Conti in interi, come il database: 2.500.000 x 1,14 in virgola mobile fa 2.849.999,99 e arrotondava a 2,8M
+  // mentre il server (numeri esatti) chiedeva 2,9M (14/12/2026, Ivanović).
+  const decimilionesimi = Math.round(m * 10_000)
+  return Math.min(massimo ?? Infinity, Math.max(500_000, Math.round((base * decimilionesimi) / 1_000_000_000) * 100_000))
 }
 
 // La barra di soddisfazione della trattativa (9/11/2026): al 100% gli si offre quanto chiede. Non mostra dove sta la
