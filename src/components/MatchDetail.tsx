@@ -169,7 +169,7 @@ export function MatchDetail({ membership, matchId, onBack, onRivedi, onNavigate,
     async function carica() {
       if (!fixture?.bracket_tie_id) { if (vivo) { setFase('regular'); setTurno(null); setAndata(null) }; return }
       const tieId = fixture.bracket_tie_id
-      const { data: tie } = await supabase.from('bracket_ties').select('bracket_id, turno').eq('id', tieId).single()
+      const { data: tie } = await supabase.from('bracket_ties').select('bracket_id, turno, play_in').eq('id', tieId).single()
       if (!vivo) return
       if (!tie) { setFase(faseDelTie.get(tieId) ?? 'regular'); setTieRisolto(tieId); return }
       const [{ data: bracketRow }, { data: tutte }, { data: primaMano }] = await Promise.all([
@@ -189,7 +189,7 @@ export function MatchDetail({ membership, matchId, onBack, onRivedi, onNavigate,
       const primoTurno = (tutte ?? []).filter((t) => t.turno === 1).length
       const totali = primoTurno > 0 ? Math.ceil(Math.log2(primoTurno * 2)) : 0
       const mancanti = totali - tie.turno
-      setTurno(mancanti === 0 ? 'Finale' : mancanti === 1 ? 'Semifinale' : mancanti === 2 ? 'Quarti di finale' : `Turno ${tie.turno}`)
+      setTurno(tie.play_in ? 'Play-in' : mancanti === 0 ? 'Finale' : mancanti === 1 ? 'Semifinale' : mancanti === 2 ? 'Quarti di finale' : `Turno ${tie.turno}`)
       const partita = primaMano ? (Array.isArray(primaMano.matches) ? primaMano.matches[0] : primaMano.matches) : null
       if (primaMano && partita) {
         const stessoVerso = primaMano.home_team_id === fixture.home_team_id

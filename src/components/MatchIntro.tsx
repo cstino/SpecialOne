@@ -159,7 +159,7 @@ export function MatchIntro({ membership, fixture, data, homeTeam, awayTeam, home
         if (vivo) { setFase('regular'); setPronto(true) }
         return
       }
-      const { data: tie } = await supabase.from('bracket_ties').select('bracket_id, turno').eq('id', fixture.bracket_tie_id).single()
+      const { data: tie } = await supabase.from('bracket_ties').select('bracket_id, turno, play_in').eq('id', fixture.bracket_tie_id).single()
       if (!tie || !vivo) return
       const [{ data: bracketRow }, { data: tutte }] = await Promise.all([
         supabase.from('brackets').select('tipo').eq('id', tie.bracket_id).single(),
@@ -169,12 +169,13 @@ export function MatchIntro({ membership, fixture, data, homeTeam, awayTeam, home
       const tipoBracket = (bracketRow?.tipo as FaseSquadra | undefined) ?? 'regular'
       const turniTotali = turniTotaliDa((tutte ?? []) as BracketTie[])
       setFase(tipoBracket)
-      setBracket({ tipo: tipoBracket, bracketId: tie.bracket_id, turno: tie.turno, turniTotali, etichettaTurno: etichettaTurno(tie.turno, turniTotali) })
+      setBracket({ tipo: tipoBracket, bracketId: tie.bracket_id, turno: tie.turno, turniTotali, etichettaTurno: tie.play_in ? 'Play-in' : etichettaTurno(tie.turno, turniTotali) })
       // Solo il turno di questa partita: il tabellone completo su piu' round
       // non ci sta in una battuta da pochi secondi. L'esito di QUESTA sfida
       // non deve trapelare (l'utente non l'ha ancora "vista"), anche se in
       // tabella risulta gia' concluso: lo si maschera al momento del render.
-      setTiesDelTurno(((tutte ?? []) as BracketTie[]).filter((riga) => riga.turno === tie.turno))
+      // chi passa senza giocare (i bye accanto al play-in) non e' una sfida del turno
+      setTiesDelTurno(((tutte ?? []) as BracketTie[]).filter((riga) => riga.turno === tie.turno && riga.alta_team_id != null && riga.bassa_team_id != null))
       setPronto(true)
     }
     void carica()

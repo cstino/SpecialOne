@@ -44,6 +44,7 @@ export function Standings({ membership, onNavigate, onOpenTeam, revealedMatchIds
   const [scheda, setScheda] = useState<Scheda>('classifica')
   // Conferenze: la classifica e' una per East e una per West; si apre quella della propria squadra.
   const conferenze = data.standings.some((riga) => riga.conferenza)
+  const venti = !conferenze && data.standings.length === 20
   const miaConferenza = data.standings.find((riga) => riga.team_id === membership.id)?.conferenza as Conferenza | null | undefined
   const [conferenzaScelta, setConferenzaScelta] = useState<Conferenza | null>(null)
   const conferenzaVista: Conferenza = conferenzaScelta ?? miaConferenza ?? 'est'
@@ -166,11 +167,13 @@ export function Standings({ membership, onNavigate, onOpenTeam, revealedMatchIds
       </div>
     </section>}
     {!data.loading && !data.error && !coperta && <div className="season-page season-page--narrow">
-      <PopupSpiegazione userId={membership.user_id} hintKey="classifica-v3" titolo="Come si legge la Classifica">
+      <PopupSpiegazione userId={membership.user_id} hintKey={venti ? 'classifica-v4' : 'classifica-v3'} titolo="Come si legge la Classifica">
         <p>A parità di punti si guarda, nell'ordine: gli <strong>scontri diretti</strong> (solo contro le squadre attualmente a pari punti), poi la <strong>differenza reti</strong>, poi i <strong>gol fatti</strong>.</p>
         {league.conferenze_attive
           ? <p>Ogni conference (East e West) ha la sua classifica: si giocano solo le partite dentro la propria conference. Le prime vanno al Title Playoff, che assegna il titolo; le ultime al Draft Playoffs, che decide l'ordine di scelta nel prossimo mercato a scelte. I posti esatti li trovi nella pagina Tabellone. Miglior marcatore, assistman e portiere della Regular Season finiscono nell'Albo d'oro.</p>
-          : <p>Le prime 8 vanno al Title Playoff, che assegna il titolo di campione e i premi dei Title Playoff; tutte le altre al Draft Playoff, che decide l'ordine di scelta nel prossimo mercato a scelte. Miglior marcatore, assistman e portiere della Regular Season finiscono nell'Albo d'oro.</p>}
+          : venti
+            ? <p>Le prime 10 vanno al Title Playoff, che assegna il titolo di campione: dalla 1ª alla 6ª dirette ai quarti, dalla 7ª alla 10ª al play-in. Le ultime 10 vanno al Draft Playoff, che decide l'ordine di scelta nel prossimo mercato a scelte: dalla 15ª alla 20ª dirette ai quarti, dalla 11ª alla 14ª al play-in. I colori accanto alla classifica dicono dove sei. Miglior marcatore, assistman e portiere della Regular Season finiscono nell'Albo d'oro.</p>
+            : <p>Le prime 8 vanno al Title Playoff, che assegna il titolo di campione e i premi dei Title Playoff; tutte le altre al Draft Playoff, che decide l'ordine di scelta nel prossimo mercato a scelte. Miglior marcatore, assistman e portiere della Regular Season finiscono nell'Albo d'oro.</p>}
       </PopupSpiegazione>
       <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Classifica.</h1></div><div className="season-total"><strong>{league.n_squadre}</strong><span>squadre</span></div></section>
 
@@ -202,9 +205,12 @@ export function Standings({ membership, onNavigate, onOpenTeam, revealedMatchIds
               // Con conference da 14 (Season 3, deciso il 14/11/2026): giocano tutte. Title Playoff 1a-7a (la 1a diretta
               // ai quarti, 2a-7a al play-in), Draft Playoffs 8a-14a (la 14a diretta ai quarti, 8a-13a al play-in).
               // Con conference da 12 resta il formato di prima: due dirette per parte.
+              // Senza conferenze e con 20 squadre (14/12/2026): 1a-6a Title diretta, 7a-10a play-in Title, 11a-14a
+              // play-in Draft, 15a-20a Draft diretta (private.squadre_title).
               const dirette = squadreConference > 12 ? 1 : 2, meta = Math.floor(squadreConference / 2)
               const zonaPlayoff = conferenze
                 ? (posizione <= dirette ? 'champions' : posizione <= meta ? 'champions-playin' : posizione > squadreConference - dirette ? 'draftpo' : 'draftpo-playin')
+                : venti ? (posizione <= 6 ? 'champions' : posizione <= 10 ? 'champions-playin' : posizione <= 14 ? 'draftpo-playin' : 'draftpo')
                 : data.standings.length >= 8 ? (posizione <= 8 ? 'title' : 'draft') : null
               return <div className={`standings-row ${standing.team_id === membership.id ? 'is-mine' : ''}`} key={standing.team_id}>
                 <span className="standings-position">{posizione}</span>
@@ -221,7 +227,7 @@ export function Standings({ membership, onNavigate, onOpenTeam, revealedMatchIds
           </div>
           <footer>
             <span><i className="standings-legend-dot" /> La tua squadra</span>
-            {conferenze
+            {conferenze || venti
               ? <>
                   <span><i className="standings-zona__chip is-champions" /> Title Playoff · diretta ai quarti</span>
                   <span><i className="standings-zona__chip is-champions-playin" /> Title Playoff · play-in</span>

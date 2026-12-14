@@ -419,3 +419,25 @@ Segnalato dal committente: i giocatori del pool non scelti in un draft devono fi
 **Regola.** Alla chiusura della finestra i non scelti entrano in `private.vetrina_fissa` (trigger su `finestre_scelte.risolta_il`). `estrai_svincolati_lega` li mette in asta **ogni giorno**, in aggiunta all'estrazione normale, con l'ingaggio teorico di sempre, finché non entrano in una rosa (a quel punto escono dalla vetrina). Il pool aperto di una finestra resta riservato come prima (§13). Migrazione `20261018190000`; recuperate le ultime finestre già chiuse (Serie F ON-Season 2 e LegaBot ON-Season 5). I casi più vecchi non si recuperano.
 
 **Esteso agli svincolati sopra 75 (18/10/2026).** Anche chi viene svincolato da un club e ha più di 75 di overall resta in vetrina ogni giorno finché qualcuno non lo prende. Prima restava in limbo se nessun club lo pagava più (il blocco «a carico del vecchio club» copre solo chi ha ancora un peso, l'estrazione normale arriva a 75): Real Fampionato 16 giocatori (De Bruyne, Rúben Dias, Acerbi…), Serie F 11, LegaBot 292. `estrai_svincolati_lega`, migrazione `20261018200000`. Resta valida la regola del 7 ottobre: gli svincolati dell'off-season stanno nella coda sospesa (`private.rilasci_in_coda.sospeso`) finché il committente non li libera.
+
+## 15. Leghe da 20 squadre: 10 e 10 col play-in — 14 dicembre 2026
+
+Deciso col committente per la nuova Serie F (lega 65, 20 squadre, nessuna conference). Vale per **tutte le leghe
+da 20 squadre senza conference**; con altri numeri di squadre resta §1.1 (prime 8 al Title, il resto al Draft).
+
+- **Title Playoff**: le prime **10**. Dalla 1ª alla 6ª entrano dirette come teste di serie 1-6. La 7ª, l'8ª, la 9ª
+  e la 10ª giocano il **play-in**: 7ª-10ª e 8ª-9ª, **gara secca in casa della meglio classificata** (non in campo
+  neutro; in parità supplementari e rigori). Poi quarti 1ª contro chi vince 8ª-9ª, 2ª contro chi vince 7ª-10ª,
+  3ª-6ª, 4ª-5ª; la testa di serie migliore gioca l'andata fuori e il ritorno in casa (come già prima); finale secca
+  in campo neutro.
+- **Draft Playoff**: le ultime **10**, lo specchio. La 20ª è la testa di serie 1, la 15ª la 6; dalla 14ª all'11ª
+  (seed 7-10) il play-in, in casa della testa di serie migliore (la 14ª e la 13ª).
+- **Ordine di scelta**: non cambia la regola (§2, il percorso di chi ti ha battuto). Ne segue che chi perde il
+  play-in del Draft sceglie 9° e 10°, chi perde quello del Title 11° e 12°; campione del Draft 1°, del Title 20°.
+- **Calendario**: play-in il giorno dopo l'ultima giornata, un giorno di riposo, poi quarti (2 giorni), semifinali
+  (2) e finale.
+
+Implementazione: migrazione `20261214200000_playoff_play_in_20.sql` (`private.squadre_title`, colonna
+`bracket_ties.play_in`). Il gruppo da 10 entra nello schema da 16 posti di `private.ordine_tabellone`: le teste di
+serie 1-6 hanno il bye al primo turno, che è il play-in. Provato sulla classifica della Serie F in una transazione
+annullata: accoppiamenti, partite e ordine di scelta 1-20 come sopra.

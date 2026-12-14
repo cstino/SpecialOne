@@ -156,6 +156,8 @@ export type BracketTie = {
   da_tie_alta_id?: number | null
   conferenza_alta?: string | null
   conferenza_bassa?: string | null
+  // play-in delle leghe da 20 (14/12/2026): primo turno in gara secca in casa della meglio classificata
+  play_in?: boolean
 }
 
 export type Match = {

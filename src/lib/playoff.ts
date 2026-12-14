@@ -12,6 +12,7 @@ export function nomeTurnoTabellone(b: Bracket, turno: number, tiesDelTabellone: 
     ? 4
     : (() => { const primo = tiesDelTabellone.filter((t) => t.turno === 1).length; return primo > 0 ? Math.ceil(Math.log2(primo * 2)) : 0 })()
   if (b.formato === 'conferenze' && turno === 1) return 'Play-in'
+  if (turno === 1 && tiesDelTabellone.some((t) => t.turno === 1 && t.play_in)) return 'Play-in'
   const mancanti = turniTotali - turno
   if (mancanti === 0) return 'Finale'
   if (mancanti === 1) return 'Semifinali'

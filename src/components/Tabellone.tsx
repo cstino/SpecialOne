@@ -132,6 +132,8 @@ export function Tabellone({ membership, onNavigate, onOpenMatch }: Props) {
   }
 
   const datiComuni: DatiTabellone = { teamById, fixturePerTie, matchPerFixture, crestUrls: dati.crestUrlByTeamId, onOpenMatch }
+  // Leghe da 20 senza conferenze (14/12/2026): 10 e 10 col play-in (private.squadre_title)
+  const venti = !league.conferenze_attive && dati.standings.length === 20
 
   return <main className={`app-shell season-shell tabellone-shell tabellone-shell--${bracketAttivo?.tipo ?? 'title'}`}>
     <div className="tabellone-sfondo" data-fase={bracketAttivo?.tipo ?? 'title'} aria-hidden="true" />
@@ -141,11 +143,13 @@ export function Tabellone({ membership, onNavigate, onOpenMatch }: Props) {
       <span>Tabellone</span>
     </header>
     <div className="season-page season-page--narrow tabellone-page">
-      <PopupSpiegazione userId={membership.user_id} hintKey="tabellone-playoff-v3" titolo="Come funzionano i playoff">
+      <PopupSpiegazione userId={membership.user_id} hintKey={venti ? 'tabellone-playoff-v4' : 'tabellone-playoff-v3'} titolo="Come funzionano i playoff">
         {league.conferenze_attive
           ? <p>A fine stagione regolare ogni conference si divide a metà: la parte alta va al <strong>Title Playoff</strong>, la parte bassa al <strong>Draft Playoffs</strong>, e giocano tutte. Con conference da 14 squadre la <strong>1ª</strong> va direttamente ai quarti e dalla 2ª alla 7ª si gioca un <strong>play-in</strong> incrociato con l'altra conference; nel Draft Playoffs è il contrario: la <strong>14ª</strong> diretta ai quarti, dall'8ª alla 13ª al play-in. Con conference da 12 le dirette sono due per parte.</p>
-          : <p>A fine stagione regolare la classifica si divide in due tabelloni a eliminazione diretta, giocati in parallelo. Il <strong>Title Playoff</strong> prende le prime 8 e assegna il titolo; il <strong>Draft Playoff</strong> prende tutte le altre squadre.</p>}
-        <p>Ogni sfida mostra andata, ritorno e totale. Passa chi segna di più nella somma delle due partite (i gol in trasferta non valgono doppio); in caso di parità il ritorno va ai <strong>supplementari</strong> e poi ai <strong>rigori</strong>. La <strong>finale</strong> invece è una gara secca in campo neutro.</p>
+          : venti
+            ? <p>A fine stagione regolare la classifica si divide in due tabelloni a eliminazione diretta, giocati in parallelo. Il <strong>Title Playoff</strong> prende le prime 10 e assegna il titolo: le prime 6 entrano direttamente come teste di serie, la 7ª, l’8ª, la 9ª e la 10ª giocano il <strong>play-in</strong> (7ª-10ª e 8ª-9ª, gara secca in casa della meglio classificata). La 1ª affronta chi vince 8ª-9ª, la 2ª chi vince 7ª-10ª, poi 3ª-6ª e 4ª-5ª. Il <strong>Draft Playoff</strong> prende le ultime 10 ed è lo specchio: l’ultima in classifica è la testa di serie numero 1.</p>
+            : <p>A fine stagione regolare la classifica si divide in due tabelloni a eliminazione diretta, giocati in parallelo. Il <strong>Title Playoff</strong> prende le prime 8 e assegna il titolo; il <strong>Draft Playoff</strong> prende tutte le altre squadre.</p>}
+        <p>Ogni sfida mostra andata, ritorno e totale: la testa di serie migliore gioca l’andata fuori e il ritorno in casa. Passa chi segna di più nella somma delle due partite (i gol in trasferta non valgono doppio); in caso di parità il ritorno va ai <strong>supplementari</strong> e poi ai <strong>rigori</strong>. La <strong>finale</strong> invece è una gara secca in campo neutro.</p>
         <p>Il Draft Playoff non è un ripiego: come va lì, e chi ti elimina, decide l'ordine di scelta nel prossimo mercato a scelte. Vale la pena giocarselo fino in fondo.</p>
       </PopupSpiegazione>
       {bracketsStagione.length === 0 && <section className="offseason-card">
@@ -153,7 +157,7 @@ export function Tabellone({ membership, onNavigate, onOpenMatch }: Props) {
         <h2>I tabelloni non sono ancora nati</h2>
         <p>
           Title Playoff e Draft Playoff si formano da soli quando finisce l’ultima giornata di
-          campionato: le prime 8 in classifica si giocano il titolo, il resto si gioca l’ordine
+          campionato: {venti ? 'le prime 10 in classifica si giocano il titolo, le ultime 10' : 'le prime 8 in classifica si giocano il titolo, il resto'} si gioca l’ordine
           di scelta del prossimo draft. Servono almeno 8 squadre.
         </p>
       </section>}
@@ -224,6 +228,49 @@ export function Tabellone({ membership, onNavigate, onOpenMatch }: Props) {
                       <CartaSfida tie={t} turno={1} turniTotali={4} dati={dati2} etichetta={`Play-in ${lettera(t)}`} />
                       {testa && <small>La vincente sfida <b>{testa.nome}</b> ({sigla(quarto?.conferenza_alta, quarto?.alta_seed)})</small>}
                       {altro && <small>La vincente sfida la <b>vincente del play-in {lettera(altro)}</b></small>}
+                    </div>
+                  })}
+                </div>
+              </section>
+              <AlberoBracket turniTotali={3} tieMap={albero} dati={dati2} />
+            </>
+          })() : suoi.some((t) => t.turno === 1 && t.play_in) ? (() => {
+            // Play-in delle leghe da 20: il primo turno e' lo schema da 16 posti, dove le teste di serie 1-6 passano
+            // senza giocare. Qui si mostrano solo le due sfide vere, poi l'albero da quarti a finale.
+            const primo = suoi.filter((t) => t.turno === 1).sort((a, b) => a.posizione - b.posizione)
+            const sfide = primo.filter((t) => t.alta_team_id && t.bassa_team_id)
+            const lettera = (t: BracketTie) => String.fromCharCode(65 + sfide.indexOf(t))
+            const diretta = (t: BracketTie | undefined) => t && !(t.alta_team_id && t.bassa_team_id)
+              ? { id: t.alta_team_id ?? t.bassa_team_id, seed: t.alta_team_id ? t.alta_seed : t.bassa_seed } : null
+            const albero = new Map(suoi.filter((t) => t.turno >= 2).map((t) => [`${t.turno - 1}:${t.posizione}`, t]))
+            // I quarti nascono solo a play-in finiti: fino ad allora si disegnano con le teste di serie gia' al loro
+            // posto e «Vincente play-in» al posto dell'avversaria che manca.
+            const attese = new Map<number, string>()
+            for (let i = 0; i < primo.length / 2; i++) {
+              if (albero.has(`1:${i}`)) continue
+              const a = primo.find((t) => t.posizione === 2 * i), b = primo.find((t) => t.posizione === 2 * i + 1)
+              const lati = [a, b].map((t) => ({ t, d: diretta(t) })).sort((x, y) => (x.d?.seed ?? 99) - (y.d?.seed ?? 99))
+              const finto = { id: -(i + 1), bracket_id: bracket.id, league_id: bracket.league_id, turno: 2, posizione: i,
+                alta_team_id: lati[0].d?.id ?? null, bassa_team_id: lati[1].d?.id ?? null, alta_seed: lati[0].d?.seed ?? null, bassa_seed: lati[1].d?.seed ?? null,
+                gara_secca: false, vincitore_team_id: null, stato: 'in_attesa' } as BracketTie
+              const daPlayIn = lati.find((x) => !x.d && x.t)
+              if (daPlayIn?.t) attese.set(finto.id, `Vincente play-in ${lettera(daPlayIn.t)}`)
+              albero.set(`1:${i}`, finto)
+            }
+            const dati2: DatiTabellone = { ...datiComuni, attesaDi: (t) => attese.get(t.id) ?? null }
+            return <>
+              <section className="tabellone-playin">
+                <h3>Play-in</h3>
+                <p>{bracket.tipo === 'title'
+                  ? 'Le prime 6 sono già dentro. La 7ª, l’8ª, la 9ª e la 10ª si giocano gli ultimi due posti in gara secca, in casa della meglio classificata.'
+                  : 'Le ultime 6 sono già dentro. Le altre quattro si giocano gli ultimi due posti in gara secca, in casa della meglio piazzata nel tabellone.'}</p>
+                <div className="tabellone-playin__griglia">
+                  {sfide.map((t) => {
+                    const accanto = diretta(primo.find((x) => x.posizione === (t.posizione ^ 1)))
+                    const testa = accanto?.id ? teamById.get(accanto.id) : undefined
+                    return <div key={t.id} className="tabellone-playin__posto">
+                      <CartaSfida tie={t} turno={1} turniTotali={4} dati={dati2} etichetta={`Play-in ${lettera(t)}`} />
+                      {testa && <small>La vincente sfida <b>{testa.nome}</b> (testa di serie {accanto?.seed})</small>}
                     </div>
                   })}
                 </div>
@@ -332,7 +379,7 @@ function CartaSfida({ tie, turno, turniTotali, dati, etichetta }: {
 
   return <div className={`carta ${secca ? 'carta--secca' : ''}`}>
     <div className="carta__testa">
-      <span>{etichetta ?? nomeTurno(turno, turniTotali)}{tie?.gara_secca ? ' · campo neutro' : ''}</span>
+      <span>{etichetta ?? nomeTurno(turno, turniTotali)}{tie?.gara_secca && !tie.play_in ? ' · campo neutro' : ''}</span>
       {colonne.map((c) => <b key={c}>{c}</b>)}
     </div>
     {riga(alta, sigla(tie?.conferenza_alta, tie?.alta_seed), 'alta')}

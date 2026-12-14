@@ -576,6 +576,13 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p>A fine stagione regolare la classifica si divide in due tabelloni a eliminazione diretta,
         giocati in parallelo. Il <strong>Title Playoff</strong> prende le prime 8 e assegna il
         titolo; il <strong>Draft Playoff</strong> prende tutte le altre squadre.</p>
+      <p>Nelle leghe da <strong>20 squadre</strong> i due tabelloni sono da 10. Nel Title Playoff le
+        prime 6 entrano direttamente come teste di serie; la 7ª, l'8ª, la 9ª e la 10ª giocano il
+        <strong> play-in</strong>, 7ª-10ª e 8ª-9ª, in gara secca in casa della meglio classificata.
+        Poi la 1ª affronta chi vince 8ª-9ª, la 2ª chi vince 7ª-10ª, la 3ª la 6ª e la 4ª la 5ª. Il
+        Draft Playoff è lo specchio: le ultime 6 sono dentro, l'ultima in classifica è la testa di
+        serie numero 1, e dalla 14ª all'11ª si fa il play-in. Chi perde il play-in del Draft sceglie
+        9° e 10° nel mercato a scelte, chi perde quello del Title 11° e 12°.</p>
       <p>Nelle leghe con le <strong>conference</strong> ogni conference si divide a metà: la parte
         alta va al Title Playoff, la parte bassa al Draft Playoffs, e giocano tutte. Con conference
         da 14 squadre la <strong>1ª</strong> passa direttamente ai quarti e dalla 2ª alla 7ª ci si
@@ -583,7 +590,8 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         Playoffs vale il contrario: la <strong>14ª</strong> va diretta ai quarti e dall'8ª alla 13ª
         si fa il play-in. Con conference da 12 le dirette sono due per parte. I colori accanto alla
         classifica dicono dove sei; gli incroci esatti li trovi nel Tabellone.</p>
-      <p>Ogni sfida è di <strong>andata e ritorno</strong>: passa chi segna di più nella somma (i gol
+      <p>Ogni sfida è di <strong>andata e ritorno</strong>, con la testa di serie migliore che gioca
+        l'andata fuori e il ritorno in casa: passa chi segna di più nella somma (i gol
         in trasferta non valgono doppio); in caso di parità il ritorno va ai supplementari e poi ai
         rigori. La <strong>finale</strong> è una gara secca in campo neutro.</p>
       <p>Il Draft Playoff non è un ripiego: come va lì, e chi ti elimina, decide l'ordine nel
