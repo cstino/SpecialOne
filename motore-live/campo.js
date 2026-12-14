@@ -124,6 +124,9 @@ export function forma(tattica, inPossesso, bu) {
     // (piu' uomini addosso a chi tira), con quella alta resta piu' su (meno protezione, ma si riparte da piu' avanti).
     // Chi gioca offensivo lascia le punte alte anche senza palla: squadra piu' lunga, meno uomini dietro la palla.
     davanti += -8 + 5 * tattica.pressing + 4 * tattica.linea + 3 * Math.max(0, tattica.mentalita);
+    // la mentalita' difensiva (sotto zero, 14/12/2026) abbassa tutto il blocco: punte e centrocampo rientrano davanti
+    // alla propria area e la difesa si schiaccia un po'. Piu' uomini fra la palla e la porta, ma si riparte da lontano.
+    if (tattica.mentalita < 0) { davanti += GEO.MENT_BLOCCO * tattica.mentalita; dietro += GEO.MENT_LINEA * tattica.mentalita; }
   }
   return [dietro, davanti];
 }
@@ -151,7 +154,7 @@ export function forma(tattica, inPossesso, bu) {
 //   FUORI_BLOCCO      di quanto un uomo puo' stare oltre le punte o dietro i difensori, in parti della lunghezza della squadra
 export const GEO = { STRINGE: 0.25, SOLO: 0.4, AMP_RIF: 1.3, AMP_DA: 15, AMP_SU: 30, LARGO_MIN: 0.45, LARGO_MAX: 0.92,
   DAVANTI: 3, IN_MEZZO: 4, INSER: 0.7, RIENTRO: 0.7, COPRE: 0.7, CENTRO4: 17, PUNTE_LARGHE: 0.8, SFALSA: 9, INSEGUE: 8,
-  FUORI_BLOCCO: 0.15 };
+  FUORI_BLOCCO: 0.15, MENT_BLOCCO: 3, MENT_LINEA: 1.5 };
 
 // Ampiezza di una squadra quando attacca: quanti uomini tiene larghi su ogni fascia, contati per quanto stanno alti
 // (un terzino vale poco, un esterno di centrocampo o un'ala valgono uno). Un uomo di fascia a cui e' stato detto di

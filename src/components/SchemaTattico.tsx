@@ -63,6 +63,8 @@ type Props = {
   // l'opzione predefinita (registro tattico, punto 30).
   squadra: IndicazioniSquadra
   onSquadra: (q: Partial<IndicazioniSquadra>) => void
+  // Leghe con la partita live: niente pagina «Squadra» e niente preset (14/12/2026)
+  senzaStile?: boolean
 }
 
 export type IndicazioniGiocate = { stile: string | null; ruoli: (string | null)[] | null; compiti: (string | null)[] | null; focus_corsia: string | null; linea_difensiva: string | null; ampiezza: string | null; ruolo_portiere: string | null; velocita_manovra: string | null }
@@ -164,7 +166,7 @@ const SOGLIA_TRASCINAMENTO = 3
 
 export default function SchemaTattico({
   fase, modulo, disposizione, ruoli, compiti, focus, xpDisposizione, xpIndicazioni, indicazioniGiocate, onChange, onFocus, onPreset, onClose,
-  moduliSalvati, moduloSalvatoAttivo, onSalvaModulo, onEliminaModulo, squadra, onSquadra,
+  moduliSalvati, moduloSalvatoAttivo, onSalvaModulo, onEliminaModulo, squadra, onSquadra, senzaStile = false,
 }: Props) {
   const standard = MODULI[modulo] ?? []
   const schema = disposizione ?? standard
@@ -375,15 +377,18 @@ export default function SchemaTattico({
           Salva come modulo personalizzato
         </button>)}
 
-      <button className="schema__preset-apri" type="button" onClick={() => setPresetAperto(true)}>
+      {/* Nelle leghe con la partita live stile e indicazioni di squadra sono passati al piano partita (14/12/2026):
+          restano solo le posizioni, i ruoli e i compiti, e niente preset (decidevano soprattutto lo stile). */}
+      {!senzaStile && <button className="schema__preset-apri" type="button" onClick={() => setPresetAperto(true)}>
         <span>Preset tattici</span><small>Un tocco e la squadra prende un'identità</small>
-      </button>
+      </button>}
       {esitoPreset && <p className="schema__salvato" role="status">{esitoPreset}</p>}
+      {senzaStile && <p className="schema__spiega">Mentalità, velocità di manovra, piano d’attacco e stile di difesa si scelgono nella scheda <strong>Piano</strong> della Formazione.</p>}
 
-      <div className="schema__pagine formazione-schede" role="tablist" aria-label="Pagine dello schema">
+      {!senzaStile && <div className="schema__pagine formazione-schede" role="tablist" aria-label="Pagine dello schema">
         <button type="button" role="tab" aria-selected={pagina === 'giocatori'} className={`formazione-scheda${pagina === 'giocatori' ? ' is-attiva' : ''}`} onClick={() => setPagina('giocatori')}><span>Giocatori</span></button>
         <button type="button" role="tab" aria-selected={pagina === 'squadra'} className={`formazione-scheda${pagina === 'squadra' ? ' is-attiva' : ''}`} onClick={() => setPagina('squadra')}><span>Squadra</span></button>
-      </div>
+      </div>}
 
       {pagina === 'giocatori' && <>
       <div className="schema__campo pitch-field rosa-campo" ref={campoRef} aria-label={`Schema ${modulo}`}
@@ -439,7 +444,7 @@ export default function SchemaTattico({
       </p>
       </>}
 
-      {pagina === 'squadra' && <div className="schema__squadra">
+      {pagina === 'squadra' && !senzaStile && <div className="schema__squadra">
         {/* Sotto uno stile preimpostato linea, ampiezza, velocita' e dove si
             attacca sono bloccate: le decide lo stile e qui si mostrano soltanto.
             Con Personalizzato si sbloccano (6 ottobre 2026). */}

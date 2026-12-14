@@ -151,7 +151,8 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
   let ordine: Riga | null = null
   if (grezzo?.tipo === 'tattica') {
     ordine = { tipo: 'tattica' }
-    for (const k of ['mentalita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = Math.round(grezzo[k] as number)
+    // mentalita' e velocita' di manovra a decimi (la scala del piano), pressing e linea a gradini interi
+    for (const k of ['mentalita', 'velocita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = k === 'mentalita' || k === 'velocita' ? Math.round((grezzo[k] as number) * 10) / 10 : Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
   else if (grezzo?.tipo === 'cambi' && Array.isArray(grezzo.lista) && grezzo.lista.length >= 1 && grezzo.lista.length <= 5
@@ -246,8 +247,6 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
   return json(409, { errore: 'La partita si sta aggiornando: riprova fra un attimo.' })
 }
 
-const LINEA: Record<string, number> = { bassa: -1, media: 0, alta: 1 }
-
 type Riga = Record<string, unknown>
 type Formazione = { team_id: number; modulo: string; titolari: number[]; panchina: number[]; tribuna: number[] | null; disposizione: string[] | null; ruoli: (string | null)[] | null; compiti: (string | null)[] | null; linea_difensiva: string | null }
 type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null; eta?: number | null; condizione?: number | null }
@@ -287,9 +286,11 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
   const pulito = ({ fuori: _f, ...g }: Giocatore) => g
   return {
     nome, sigla: sigla ?? nome.slice(0, 3).toUpperCase(), slots, titolari: titolari.map(pulito), panchina: panchina.map(pulito), rimpiazzi,
-    // il piano partita (tabella team_piano): con uno stile di difesa scelto, linea e pressing li decide lo stile
+    // il piano partita (tabella team_piano): piano d'attacco, stile di difesa (che decide linea e pressing),
+    // mentalita' da -5 a +5 e velocita' di manovra da 0 a 10. Le vecchie tattiche della formazione (stile, linea,
+    // ampiezza, velocita') non contano piu' dal 14/12/2026: restano solo ruoli e compiti.
     piano: (piano?.attacco as string | undefined) ?? 'equilibrato', difesa: (piano?.difesa as string | undefined) ?? 'equilibrato',
-    tattica: piano && piano.difesa !== 'equilibrato' ? {} : { linea: LINEA[f.linea_difensiva ?? 'media'] ?? 0 },
+    mentalita: (piano?.mentalita as number | undefined) ?? 0, velocita: (piano?.velocita as number | undefined) ?? 5,
     ruoli: f.ruoli && f.ruoli.length === 11 ? f.ruoli : null,
     compiti: f.compiti && f.compiti.length === 11 ? f.compiti : null,
     pilota: true,
@@ -406,7 +407,7 @@ export default {
       const nomi = new Map((squadre ?? []).map((s) => [s.id as number, s]))
       const { data: scelte } = await db.from('team_battitori').select('team_id, rigori, punizioni, angoli').in('team_id', idSquadre)
       const battitoriDi = new Map(((scelte ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
-      const { data: piani } = await db.from('team_piano').select('team_id, attacco, difesa').in('team_id', idSquadre)
+      const { data: piani } = await db.from('team_piano').select('team_id, attacco, difesa, mentalita, velocita').in('team_id', idSquadre)
       const pianoDi = new Map(((piani ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
       const versioni = new Map((giaFatte ?? []).map((r) => [r.fixture_id as number, r.versione as number]))

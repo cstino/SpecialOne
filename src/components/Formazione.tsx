@@ -306,6 +306,10 @@ function distintaRiserva(sc: Record<string, unknown>, rosa: { id: number }[]): T
 export function Formazione({ membership, onNavigate }: FormazioneProps) {
   const league = membership.league as League
   const tatticheAttive = Boolean(league.tattiche_attive)
+  // Nelle leghe con la partita live le indicazioni di squadra (stile, linea, ampiezza, velocita', dove si attacca,
+  // portiere) non ci sono piu' dal 14/12/2026: le sostituisce il piano partita (mentalita', velocita' di manovra,
+  // piano d'attacco e stile di difesa). Qui valgono sempre quelle predefinite, e cosi' si salvano.
+  const senzaStile = Boolean(league.partita_live)
   const [players, setPlayers] = useState<Player[]>([])
   const [imageUrls, setImageUrls] = useState<Record<number, string>>({})
   const [modulo, setModulo] = useState('4-3-3')
@@ -327,7 +331,8 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   const [nomeRiservaConfermato, setNomeRiservaConfermato] = useState(false)
   const [chiediNomeRiserva, setChiediNomeRiserva] = useState(false)
   const schemiSalvati = useRef('')
-  const [stile, setStile] = useState('equilibrato')
+  const [stileScelto, setStile] = useState('equilibrato')
+  const stile = senzaStile ? 'equilibrato' : stileScelto
   const [salvataIl, setSalvataIl] = useState<string | null>(null)
   const [titolari, setTitolari] = useState<number[]>([])
   const [panchina, setPanchina] = useState<number[]>([])
@@ -339,7 +344,8 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   const [disposizione, setDisposizione] = useState<string[] | null>(null)
   const [ruoli, setRuoli] = useState<(string | null)[] | null>(null)
   const [compiti, setCompiti] = useState<(string | null)[] | null>(null)
-  const [focusCorsia, setFocusCorsia] = useState<string | null>(null)
+  const [focusScelto, setFocusCorsia] = useState<string | null>(null)
+  const focusCorsia = senzaStile ? null : focusScelto
   const [moduliPersonalizzati, setModuliPersonalizzati] = useState<ModuloPersonalizzato[]>([])
   // La fase della squadra (stagione regolare, Title o Draft Playoffs) da' il
   // colore alla pagina, come scoreboard, tabellone e riepilogo partita.
@@ -352,10 +358,14 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   }, [league.id, league.stagione_corrente])
   const fase = useFaseSquadra(league.id, membership.id, stagioneId)
   // Indicazioni di squadra (registro tattico, punto 30). null = predefinita.
-  const [linea, setLinea] = useState<string | null>(null)
-  const [ampiezza, setAmpiezza] = useState<string | null>(null)
-  const [velocita, setVelocita] = useState<string | null>(null)
-  const [portiere, setPortiere] = useState<string | null>(null)
+  const [lineaScelta, setLinea] = useState<string | null>(null)
+  const [ampiezzaScelta, setAmpiezza] = useState<string | null>(null)
+  const [velocitaScelta, setVelocita] = useState<string | null>(null)
+  const [portiereScelto, setPortiere] = useState<string | null>(null)
+  const linea = senzaStile ? null : lineaScelta
+  const ampiezza = senzaStile ? null : ampiezzaScelta
+  const velocita = senzaStile ? null : velocitaScelta
+  const portiere = senzaStile ? null : portiereScelto
   const [schemaAperto, setSchemaAperto] = useState(false)
   const [xpDisposizione, setXpDisposizione] = useState<XpDisposizione[]>([])
   const [xpIndicazioni, setXpIndicazioni] = useState(0)
@@ -1114,17 +1124,23 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
         onSalvaModulo={salvaModuloPersonalizzato}
         onEliminaModulo={eliminaModuloPersonalizzato}
         onClose={() => setSchemaAperto(false)}
+        senzaStile={senzaStile}
       />}
       {/* Chiavi nuove (-v2): con la Season 2 il popup torna a tutti, aggiornato. */}
       {league.tattiche_attive
-        ? <PopupSpiegazione userId={membership.user_id} hintKey="formazione-v3" titolo="Come funziona la Formazione">
+        ? <PopupSpiegazione userId={membership.user_id} hintKey={senzaStile ? 'formazione-v4' : 'formazione-v3'} titolo="Come funziona la Formazione">
           <p>Scegli il modulo e metti un giocatore in ogni posto: titolari, panchina e tribuna. Chi gioca fuori
             ruolo rende meno, e la Rosa ti mostra subito il suo <strong>overall effettivo</strong>: in giallo quando è
             più basso del normale, per il ruolo o per la stanchezza.</p>
-          <p>Dalla card dello stile decidi <strong>come gioca la squadra</strong>: stile di gioco (o Personalizzato, per
+          {senzaStile
+            ? <p>Nella scheda <strong>Piano</strong> decidi <strong>come gioca la squadra</strong>: mentalità (da −5 a +5),
+              velocità di manovra (da 0 a 10), piano d'attacco e stile di difesa. Dalla card «Schema e ruoli» dai a ogni
+              giocatore un <strong>ruolo</strong> (un ruolo adatto a lui dà un bonus, uno sbagliato una penalità) e un
+              <strong> compito</strong>: più difesa, equilibrio o più attacco.</p>
+            : <p>Dalla card dello stile decidi <strong>come gioca la squadra</strong>: stile di gioco (o Personalizzato, per
             scegliere dove attacca, linea difensiva, ampiezza e velocità di manovra) e portiere. A ogni giocatore puoi dare un <strong>ruolo</strong> (un ruolo adatto a lui dà
             un bonus, uno sbagliato una penalità) e un <strong>compito</strong>: più difesa, equilibrio o più attacco. Se non
-            vuoi perderci tempo, i <strong>preset tattici</strong> sistemano tutto con un tocco.</p>
+            vuoi perderci tempo, i <strong>preset tattici</strong> sistemano tutto con un tocco.</p>}
           <p>La squadra rende meglio con ciò che conosce. La <strong>familiarità</strong> ha due barre: la disposizione in
             campo e le indicazioni. Si riempiono in 5 partite. Cambiare modulo non fa perdere quello già imparato:
             tornando al vecchio lo ritrovi.</p>
@@ -1207,8 +1223,10 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
               <div className="formation-tattica__voce">
                 <button className="formation-tattica__trigger" type="button" onClick={() => { setSchemaAperto(true); setModuleMenuOpen(false) }}>
                   <span className="formation-tattica__testo">
-                    <small>Schema e stile{disposizione || ruoli || compiti || focusCorsia || linea || ampiezza || velocita || portiere || stile === 'personalizzato' ? <em className="formation-tattica__tag">personalizzato</em> : null}</small>
-                    <strong>{(STILE_LABEL[stile] ?? stile).toLowerCase()}</strong>
+                    {senzaStile
+                      ? <><small>Schema e ruoli</small><strong>{disposizione || ruoli || compiti ? 'personalizzato' : 'standard'}</strong></>
+                      : <><small>Schema e stile{disposizione || ruoli || compiti || focusCorsia || linea || ampiezza || velocita || portiere || stile === 'personalizzato' ? <em className="formation-tattica__tag">personalizzato</em> : null}</small>
+                        <strong>{(STILE_LABEL[stile] ?? stile).toLowerCase()}</strong></>}
                   </span>
                   <i aria-hidden="true"><Icona nome="avanti" /></i>
                 </button>

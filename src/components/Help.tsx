@@ -261,22 +261,21 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
   },
   {
     id: 'tattiche',
-    titolo: 'Moduli e stile di gioco',
+    titolo: 'Moduli e piano partita',
     corpo: <>
       <p>Ci sono due leve tattiche, <strong>indipendenti</strong> fra loro, da scegliere insieme
-        prima di ogni giornata: il <strong>modulo</strong> e lo <strong>stile di gioco</strong>.</p>
+        prima di ogni giornata: il <strong>modulo</strong> e il <strong>piano partita</strong>.</p>
       <p>Il <strong>modulo</strong> (4-4-2, 4-3-3, 4-3-3 offensivo, 4-3-3 difensivo, 4-2-3-1,
         3-5-2, 3-4-3, 5-3-2, 4-2-4, 4-5-1, 4-4-1-1) decide
         quanti giocatori mandi in ciascun reparto e con che ruoli. Non esiste un modulo
         oggettivamente più forte: ognuno sposta un po' di equilibrio fra attacco, centrocampo e
         difesa, e chi ha più giocatori orientati all'attacco spinge di più ma si scopre
         dietro, e viceversa.</p>
-      <p>Lo <strong>stile di gioco</strong> (equilibrato, contropiede, possesso palla, gioco
-        sulle fasce, recupero veloce, gioco diretto, difesa a oltranza) sposta ulteriormente
-        l'enfasi fra le tre linee, a prescindere dal modulo scelto. Nessuno stile è un vantaggio
-        netto: è sempre uno spostamento — chi si chiude di più concede meno gol ma ne segna
-        anche meno, chi attacca di più fa l'opposto. "Equilibrato" è il default e non sposta
-        nulla.</p>
+      <p>Il <strong>piano partita</strong> (mentalità, velocità di manovra, piano d'attacco e
+        stile di difesa, nella scheda Piano della Formazione) decide come gioca la squadra, a
+        prescindere dal modulo scelto: è spiegato nella voce «Tattiche — piano partita, ruoli e
+        compiti». Nessuna scelta è un vantaggio netto: è sempre uno spostamento — chi si chiude di
+        più concede meno gol ma ne segna anche meno, chi attacca di più fa l'opposto.</p>
       <p>In casa la squadra ha anche un piccolo vantaggio fisso su attacco e centrocampo — il
         classico fattore campo. Unica eccezione: se il tuo campionato ha un numero
         <strong> dispari</strong> di gironi, l'ultimo si gioca sempre a <strong>campo
@@ -288,32 +287,41 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
   },
   {
     id: 'tattiche-season2',
-    titolo: 'Tattiche — ruoli, compiti e familiarità',
+    titolo: 'Tattiche — piano partita, ruoli e compiti',
     corpo: <>
-      <p>Dove sono attive le tattiche (dalla Season 2), la card dello stile nella pagina Formazione
-        decide <strong>come gioca la squadra</strong>: uno stile di gioco già pronto oppure
-        <strong> Personalizzato</strong>, per scegliere tu dove attacca, quanto alta sta la linea
-        difensiva, quanto si allarga e a che velocità fa girare la palla. Lì scegli anche come gioca il
-        portiere.</p>
-      <p>A ogni titolare puoi dare un <strong>ruolo</strong> e un <strong>compito</strong>. Un ruolo
-        adatto alle sue caratteristiche dà un bonus, uno sbagliato una penalità. Il compito sposta il
-        suo peso fra <strong>più difesa</strong>, <strong>equilibrio</strong> e <strong>più
-        attacco</strong>. Se non vuoi perderci tempo, i <strong>preset tattici</strong> sistemano
-        tutto con un tocco.</p>
-      <p>La squadra rende meglio con ciò che conosce. La <strong>familiarità</strong> ha due barre: una
-        per la disposizione in campo (il modulo) e una per le indicazioni (stile, ruoli e compiti).
-        Si riempiono in circa <strong>5 partite</strong>. Cambiare modulo non cancella quello già
-        imparato: tornando al vecchio lo ritrovi.</p>
+      <p>Come gioca la squadra si decide nella scheda <strong>Piano</strong> della Formazione, e vale per
+        la partita live. Le scelte sono quattro:</p>
+      <ul>
+        <li><strong>Mentalità</strong>, da −5 a +5. Verso +5 la squadra sale in tanti, tira di più e porta
+          più uomini in area, ma quando perde palla lascia campo ai contropiedi e si stanca un po' di più. Verso
+          −5 tutti rientrano dietro la palla, davanti alla propria area: si subisce meno, ma si tira poco e si
+          riparte da lontano. A 0 è equilibrata.</li>
+        <li><strong>Velocità di manovra</strong>, da 0 a 10. Lenta: passaggi corti e sicuri, tanto possesso,
+          ma la difesa avversaria ha sempre il tempo di risistemarsi e le partite sono più chiuse. Veloce: pochi
+          tocchi e subito in avanti, più filtranti e difese prese scoperte, ma più palloni persi, meno possesso,
+          partite più aperte e più fatica. A 5 è normale.</li>
+        <li><strong>Piano d'attacco</strong>: cross, tiri da fuori, palla in area, uno contro uno, lanci lunghi
+          o equilibrato.</li>
+        <li><strong>Stile di difesa</strong>: attendista, aggressivo, fuorigioco o equilibrato. Decide anche
+          quanto sta alta la linea e quanto si va in pressing.</li>
+      </ul>
+      <p>Nessuna scelta è la migliore in assoluto: ognuna rende con i giocatori giusti e ha un prezzo. Durante
+        la partita, se lasci la squadra al pilota automatico, la mentalità si sposta al massimo di 2 punti nel
+        finale: in avanti se stai perdendo, indietro se stai vincendo. Se guidi tu, mentalità e velocità le
+        cambi dal pannello Tattica della diretta.</p>
+      <p>A ogni titolare puoi dare un <strong>ruolo</strong> e un <strong>compito</strong> dalla card
+        «Schema e ruoli». Un ruolo adatto alle sue caratteristiche dà un bonus, uno sbagliato una penalità.
+        Il compito sposta il suo peso fra <strong>più difesa</strong>, <strong>equilibrio</strong> e
+        <strong> più attacco</strong>.</p>
       <p>Hai <strong>due schemi</strong>. Quello segnato "Attivo" va in partita; l'altro lo prepari
-        per dopo, e il suo modulo si impara un po' a ogni partita anche senza schierarlo. Per
-        mandarlo in campo selezionalo e salva.</p>
+        per dopo. Per mandarlo in campo selezionalo e salva.</p>
     </>,
   },
   {
     id: 'schieramento',
     titolo: 'Come si schiera la squadra',
     corpo: <>
-      <p>Prima di ogni giornata scegli modulo, stile e i tuoi <strong>undici titolari</strong>,
+      <p>Prima di ogni giornata scegli modulo, piano partita e i tuoi <strong>undici titolari</strong>,
         più la panchina; chi resta fuori va in tribuna. La deadline è le <strong>22:00 Europe/
         Rome</strong>, lo stesso orario in cui parte la simulazione della giornata.</p>
       <p>La formazione salvata <strong>resta valida</strong> per le giornate successive, finché non la

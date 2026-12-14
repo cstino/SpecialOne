@@ -48,14 +48,19 @@ function giocatore(g, slot, base) {
 }
 
 // squadra = { nome, sigla, slots: ['GK','LB',...], titolari: [{ id, nome, posizioni, ovr, a }], panchina: [...],
-//             tattica: { mentalita: -1..2, pressing: -1..1, linea: -1..1 }, pilota: true,
+//             mentalita: -5..+5 e velocita: 0..10 (il piano partita, come li sceglie l'allenatore),
+//             tattica: { mentalita: -2..2, velocita: -1..1, pressing: -1..1, linea: -1..1 } (vince su quelli), pilota: true,
 //             ruoli: ['terzino_offensivo', null, ...], compiti: ['attacco', null, ...] }
 // ruoli e compiti sono facoltativi, uno per titolare nell'ordine degli slot, come nella tabella lineups:
 // null = ruolo base, null o 'equilibrio' = nessun compito.
 function preparaSquadra(s) {
   const basi = basiDaSlot(s.slots);
   const piano = PIANI[s.piano] ?? PIANI.equilibrato, difesa = DIFESE[s.difesa] ?? DIFESE.equilibrato;
-  const tattica = { mentalita: 0, pressing: difesa.pressing, linea: difesa.linea, ...(s.tattica ?? {}) };
+  // la mentalita' e la velocita' di manovra del piano: nel motore la mentalita' va da -2 a +2 (i gradini di prima,
+  // -1..2, restano validi) e la velocita' da -1 (lenta) a +1 (veloce); 5 = velocita' normale
+  const mentalita = clamp(Number(s.mentalita) || 0, -5, 5) / 2.5;
+  const velocita = (clamp(Number.isFinite(Number(s.velocita)) && s.velocita != null ? Number(s.velocita) : 5, 0, 10) - 5) / 5;
+  const tattica = { mentalita, velocita, pressing: difesa.pressing, linea: difesa.linea, ...(s.tattica ?? {}) };
   return {
     piano, difesa,
     nome: s.nome, sigla: s.sigla ?? s.nome.slice(0, 3).toUpperCase(),
@@ -116,7 +121,8 @@ function quadro(p) {
 // ------------------------------------------------------------
 function passaggio(p, k, o = {}) {
   const { L, A, D, c, bu, bv, pA, pD } = k;
-  const spinta = Math.max(0.2, 1 + (A.tattica.mentalita < 0 ? 0.15 : CFG.MENT_SPINTA) * A.tattica.mentalita + 1.5 * p.slancio + ((c.a.mentality_vision ?? 60) - 60) / 80);
+  const vel = A.tattica.velocita ?? 0;
+  const spinta = Math.max(0.2, 1 + (A.tattica.mentalita < 0 ? 0.15 : CFG.MENT_SPINTA) * A.tattica.mentalita + CFG.VEL_SPINTA * vel + 1.5 * p.slancio + ((c.a.mentality_vision ?? 60) - 60) / 80);
   const pesi = pA.map((q, i) => {
     if (i === p.port) return 0;
     const g = A.inCampo[i];
@@ -137,7 +143,7 @@ function passaggio(p, k, o = {}) {
   // filtrante: la palla va nello spazio dietro la linea, il compagno ci corre
   let filtrante = false;
   if (!o.vicini && (t.rep === 'ATT' || t.rep === 'MID') && pA[r][0] - bu > 3 && k.linea - pA[r][0] < 9 && k.linea < 92
-      && rnd(p) < CFG.P_FILTRANTE * A.piano.filtrante * (1 + p.slancio) * (c.slot === 'CAM' ? CFG.FILTRANTE_CAM : 1)) {
+      && rnd(p) < CFG.P_FILTRANTE * A.piano.filtrante * (1 + CFG.VEL_FILTRANTE * vel) * (1 + p.slancio) * (c.slot === 'CAM' ? CFG.FILTRANTE_CAM : 1)) {
     filtrante = true;
     tu = Math.min(99, k.linea + tra(p, 5, 12)); tv = tv + (34 - tv) * 0.25;
   }
@@ -147,12 +153,13 @@ function passaggio(p, k, o = {}) {
   const iVicino = Math.max(0, pm.vicino);
   const malus = Math.max(0, dist - 12) * CFG.MALUS_LUNGO * A.piano.sconto + Math.max(0, tu - bu) * CFG.MALUS_AVANTI + (filtrante ? 10 : 0);
   // chi protegge bene il pallone (controllo, agilita', equilibrio, forza) gioca meglio anche con l'uomo addosso
-  const vp = voto(c, lungo ? 'lancio' : 'passaggio') + CFG.BONUS_PASSAGGIO + (o.bonus ?? 0) + k.casa - malus
+  const vp = voto(c, lungo ? 'lancio' : 'passaggio') + CFG.BONUS_PASSAGGIO + (o.bonus ?? 0) + k.casa - malus - CFG.VEL_PRECISIONE * vel
     + CFG.PESO_PROTEZIONE * (voto(c, 'protezione') - CFG.PROTEZIONE_RIF);
   const riesce = rnd(p) < duello(vp, 0.5 * k.forzaPr + 0.5 * forzaPressione(p, D, pm, tu) + D.difesa.pressa);
 
   A.stat.passT++; c.st.passT++;
-  const dur = tra(p, CFG.SEC_TOCCO * 0.5, CFG.SEC_TOCCO * 1.5) + dist / CFG.VEL_PALLA;
+  const tocco = CFG.SEC_TOCCO * (1 - CFG.VEL_TOCCO * vel);
+  const dur = tra(p, tocco * 0.5, tocco * 1.5) + dist / CFG.VEL_PALLA;
   const e = ev(p, o.tipo ?? (filtrante ? 'filtrante' : lungo ? 'lancio' : 'passaggio'), L, c,
     { da: xy(L, bu, bv), a: xy(L, tu, tv), g2: t.id, ok: riesce ? 1 : 0, dur: r1(dur) });
   segui(p, p.t + dur - dist / CFG.VEL_PALLA);   // finche' la tiene, il blocco gli si sistema davanti: poi resta il volo
@@ -265,7 +272,7 @@ function azione(p) {
     const ang = clamp(1 - (Math.abs(bv - 34) - 9) / 26, 0.2, 1);
     const pTiro = CFG.P_TIRO * Math.exp(-dPorta / CFG.DIST_TIRO) * ang
       * (0.55 + (voto(c, dPorta > 20 ? 'lungo' : 'conclusione') - p.liv) / 140)
-      * (1 + CFG.MENT_TIRO * Math.max(0, A.tattica.mentalita)) * (1 + 0.6 * p.slancio) * (dPorta > 20 ? A.piano.lungo : A.piano.vicino);
+      * (1 + (A.tattica.mentalita < 0 ? CFG.MENT_TIRO_DIF : CFG.MENT_TIRO) * A.tattica.mentalita) * (1 + 0.6 * p.slancio) * (dPorta > 20 ? A.piano.lungo : A.piano.vicino);
     if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr, bonus: dPorta > 20 ? 0 : A.piano.qualita });
   }
 
@@ -362,7 +369,8 @@ function ripresa(p) {
 //  Ordini dell'allenatore (o del piano partita). Valgono dall'azione successiva:
 //  le tattiche subito, i cambi alla prima palla ferma.
 // ------------------------------------------------------------
-const LIMITI = { mentalita: [-1, 2], pressing: [-1, 1], linea: [-1, 1] };
+// mentalita' e velocita' vanno a decimi (il piano le da' a gradini di 0,4 e 0,2), pressing e linea a gradini interi
+const LIMITI = { mentalita: [-2, 2, 10], velocita: [-1, 1, 10], pressing: [-1, 1, 1], linea: [-1, 1, 1] };
 
 export function ordina(p, lato, ordine) {
   if (p.finita) return false;
@@ -381,7 +389,7 @@ function applicaTattiche(p) {
       if (o.tipo !== 'tattica') continue;
       for (const k in LIMITI) {
         if (typeof o[k] !== 'number') continue;
-        const v = clamp(Math.round(o[k]), LIMITI[k][0], LIMITI[k][1]);
+        const v = clamp(Math.round(o[k] * LIMITI[k][2]) / LIMITI[k][2], LIMITI[k][0], LIMITI[k][1]);
         if (v !== sq.tattica[k]) { sq.tattica[k] = v; sq.tatticaBase[k] = v; cambiata = true; }
       }
     }

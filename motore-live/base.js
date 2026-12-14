@@ -37,6 +37,15 @@ export const CFG = {
 
   // --- tempo ---
   SEC_TOCCO: 3.0,            // quanto si tiene palla prima di giocarla (in media)
+
+  // --- la velocita' di manovra (14/12/2026): una scelta del piano partita, da 0 (lenta) a 10 (veloce) ---
+  // Nel motore vale da -1 a +1 (tattica.velocita). Veloce: si tiene meno palla (la difesa ha meno tempo per
+  // risistemarsi), si cerca di piu' la giocata in avanti e il filtrante, ma i passaggi sono piu' rischiosi e ci si
+  // stanca di piu'. Lenta: il contrario, piu' possesso sicuro e azioni piu' lunghe.
+  VEL_TOCCO: 0.3,            // quanto cambia il tempo di un tocco agli estremi (+-30%)
+  VEL_SPINTA: 0.35,          // quanto si cerca il compagno piu' avanti
+  VEL_PRECISIONE: 3,         // punti tolti (veloce) o dati (lenta) a ogni passaggio (a 4 la manovra verticale non rendeva mai)
+  VEL_FILTRANTE: 0.4,        // quanto si cerca la palla dietro la linea
   VEL_PALLA: 15,             // metri al secondo di un passaggio
 
   // --- pressione ---
@@ -100,6 +109,7 @@ export const CFG = {
   SLANCIO_SPAZIO: 0.6,
   MENT_SPINTA: 0.5,          // quanto la mentalita' offensiva spinge in avanti la giocata (per ogni gradino)
   MENT_TIRO: 0.16,           // e quanto fa tirare di piu'
+  MENT_TIRO_DIF: 0.10,       // la mentalita' difensiva fa tirare di meno (per ogni gradino sotto zero)
   SLANCIO_MENTALITA: 0.08,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
   SLANCIO_SGANCIATI: 0.002,  // lo stesso per i singoli, per ogni metro di cui giocano piu' su del loro posto (ruoli.js). E' poco perche' chi
                              // sale si conta gia' fra gli uomini tagliati fuori: a 0,006 lo si pagava due volte
@@ -144,6 +154,8 @@ export const CFG = {
   // --- stanchezza ---
   PESO_FATICA: 7,            // punti persi a fatica piena
   FATICA_PRESSING: 0.22,     // il pressing alto stanca di piu', quello basso di meno
+  FATICA_VELOCITA: 0.08,     // la manovra veloce stanca di piu', quella lenta di meno
+  FATICA_MENTALITA: 0.03,    // chi attacca con tanti uomini corre di piu' (solo la mentalita' offensiva)
 };
 
 // I pesi dicono quanto ciascun attributo conta in quel gesto. Sommano a 1:
@@ -252,7 +264,8 @@ export function tempo(p, dt, fermo) {
   p.s += dt; p.t += dt;
   if (!fermo) p.possSec[p.poss] += dt;
   for (const sq of p.sq) {
-    const k = dt * (1 + CFG.FATICA_PRESSING * sq.tattica.pressing);
+    const k = dt * (1 + CFG.FATICA_PRESSING * sq.tattica.pressing + CFG.FATICA_VELOCITA * (sq.tattica.velocita ?? 0)
+      + CFG.FATICA_MENTALITA * Math.max(0, sq.tattica.mentalita));
     // lo sforzo: i secondi giocati, pesati per pressing, stile di difesa e compito. Serve a fine partita per la condizione.
     for (const g of sq.inCampo) { g.fatica = Math.min(1, g.fatica + g.rateFatica * k); g.sforzo += k * g.rateFatica / g.rateNeutro; }
   }

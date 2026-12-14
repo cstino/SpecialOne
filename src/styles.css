@@ -1193,6 +1193,28 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .piano__riga small { color: rgba(255,255,255,.62); font-size: .76rem; line-height: 1.4; }
 .piano__riga small i { font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--fz-luce, #b78bff) 55%, #fff); margin-right: 4px; }
 .piano__riga .piano__rischio i { color: #ffb86b; }
+/* I selettori del piano (14/12/2026): mentalita' da -5 a +5 e velocita' di manovra da 0 a 10. La barra si colora
+   dal centro (mentalita': blu verso la difesa, rosso verso l'attacco) o da sinistra (velocita'). */
+.piano-selettore { display: grid; gap: 8px; padding: 12px 14px 13px; }
+.piano-selettore__testa { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 12px; align-items: end; }
+.piano-selettore__testa .battitori__cosa { grid-column: 1; grid-row: 1; }
+.piano-selettore__nome { grid-column: 1; grid-row: 2; min-width: 0; color: #fff; font: 700 1.12rem/1.15 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.piano-selettore__valore { grid-column: 2; grid-row: 1 / 3; align-self: center; min-width: 2.2ch; color: var(--sel-colore, #fff); font: 800 1.9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-align: right; font-variant-numeric: tabular-nums; text-shadow: 0 0 18px color-mix(in srgb, var(--sel-colore, #fff) 45%, transparent); }
+.piano-selettore--mentalita { --sel-dif: #5ab8ff; --sel-att: #ff6a5c; }
+.piano-selettore__barra { appearance: none; -webkit-appearance: none; width: 100%; height: 30px; margin: 0; padding: 0; background: transparent; cursor: pointer; touch-action: pan-y; }
+.piano-selettore__barra:disabled { opacity: .5; cursor: default; }
+.piano-selettore__barra:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 8px; }
+.piano-selettore__barra::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: var(--sel-traccia); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.piano-selettore__barra::-moz-range-track { height: 8px; border-radius: 8px; background: var(--sel-traccia); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
+.piano-selettore__barra::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 26px; height: 26px; margin-top: -9px; border: 3px solid #fff; border-radius: 50%; background: var(--sel-colore, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 14px color-mix(in srgb, var(--sel-colore, #fff) 55%, transparent); }
+.piano-selettore__barra::-moz-range-thumb { width: 20px; height: 20px; border: 3px solid #fff; border-radius: 50%; background: var(--sel-colore, #fff); box-shadow: 0 2px 10px rgba(0,0,0,.45), 0 0 14px color-mix(in srgb, var(--sel-colore, #fff) 55%, transparent); }
+.piano-selettore--mentalita .piano-selettore__barra { --sel-traccia: linear-gradient(90deg, rgba(255,255,255,.12) 0 min(var(--quota), 50%), var(--sel-dif) min(var(--quota), 50%) 50%, var(--sel-att) 50% max(var(--quota), 50%), rgba(255,255,255,.12) max(var(--quota), 50%) 100%); }
+.piano-selettore--velocita .piano-selettore__barra { --sel-traccia: linear-gradient(90deg, #34e0a1 0, var(--sel-colore) var(--quota), rgba(255,255,255,.12) var(--quota) 100%); }
+.piano-selettore__estremi { display: flex; justify-content: space-between; gap: 12px; margin-top: -4px; color: rgba(255,255,255,.5); font-size: .72rem; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+.piano-selettore__cosa { margin: 2px 0 0; color: rgba(255,255,255,.84); font-size: .86rem; line-height: 1.4; }
+.piano-selettore small { color: rgba(255,255,255,.64); font-size: .78rem; line-height: 1.4; }
+.piano-selettore small i { font-style: normal; font-weight: 700; margin-right: 4px; color: #6fe6b4; }
+.piano-selettore .piano-selettore__contro i { color: #ffb86b; }
 .battitori__stato { min-height: 1.2em; margin: 0 4px; color: rgba(255,255,255,.6); font-size: .78rem; text-align: right; }
 .formazione-scheda { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; height: 46px; margin: 0; padding: 0 8px; border: 1px solid rgba(255,255,255,.14); border-radius: 6px; color: rgba(255,255,255,.74); background: rgba(8,10,28,.55); backdrop-filter: blur(8px); font: 700 .9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
 .formazione-scheda b { display: grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px; border-radius: 999px; color: rgba(255,255,255,.6); background: rgba(255,255,255,.08); font: 800 .72rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: 0; }

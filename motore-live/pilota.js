@@ -49,10 +49,14 @@ function cambiDelPilota(p, lato, intervallo) {
 function mentalitaDelPilota(p, lato) {
   if (!PILOTA.MENTALITA) return;
   const sq = p.sq[lato], m = minuto(p), diff = p.gol[lato] - p.gol[1 - lato];
-  let voluta = sq.tatticaBase.mentalita;
-  if (diff < 0 && m >= 82) voluta = 2;
-  else if (diff < 0 && m >= 70) voluta = Math.max(voluta, 1);
-  else if (diff > 0 && m >= 80) voluta = Math.min(voluta, -1);
+  // parte dalla mentalita' scelta dall'allenatore e la ritocca di poco (14/12/2026): al massimo 2 punti della scala
+  // da -5 a +5 (0,8 nel motore). Sotto nel finale si spinge, avanti si copre.
+  const base = sq.tatticaBase.mentalita;
+  let voluta = base;
+  if (diff < 0 && m >= 82) voluta = base + 0.8;
+  else if (diff < 0 && m >= 70) voluta = base + 0.4;
+  else if (diff > 0 && m >= 80) voluta = base - 0.8;
+  voluta = Math.max(-2, Math.min(2, Math.round(voluta * 10) / 10));
   if (voluta !== sq.tattica.mentalita) {
     sq.tattica.mentalita = voluta;
     ev(p, 'tattica', lato, null, { tattica: { ...sq.tattica } });

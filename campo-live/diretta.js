@@ -939,7 +939,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   const foglio = nelDoc('#foglio');
   if (foglio) {
     const TATTICA = [
-      ['mentalita', 'Mentalità', [[-1, 'Difensiva'], [0, 'Equilibrata'], [1, 'Offensiva'], [2, 'Tutti avanti']]],
+      // mentalita' e velocita' sono quelle del piano partita (14/12/2026): -5..+5 e 0..10, nel motore -2..2 e -1..1
+      ['mentalita', 'Mentalità', [[-2, 'Ultra difensiva'], [-1.2, 'Difensiva'], [0, 'Equilibrata'], [1.2, 'Offensiva'], [2, 'Ultra offensiva']]],
+      ['velocita', 'Velocità di manovra', [[-1, 'Possesso'], [-0.4, 'Ragionata'], [0, 'Normale'], [0.4, 'Veloce'], [1, 'Verticale']]],
       ['pressing', 'Pressing', [[-1, 'Basso'], [0, 'Medio'], [1, 'Alto']]],
       ['linea', 'Linea difensiva', [[-1, 'Bassa'], [0, 'Media'], [1, 'Alta']]],
     ];
@@ -1227,8 +1229,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         const ora = scelta.tattica ?? { ...sq.tatticaBase };
         scelta.tattica = ora;
         nelDoc('#foglioTitolo').textContent = 'Tattica'; nelDoc('#foglioSotto').textContent = 'Vale dall’azione successiva';
-        corpo.innerHTML = TATTICA.map(([k, nome, voci]) => `<h3>${nome}</h3><div class="gruppo">${voci.map(([v, n]) => `<button data-t="${k}" data-v="${v}" aria-pressed="${ora[k] === v}">${n}</button>`).join('')}</div>`).join('');
-        const manca = Math.ceil(SEC_FRA_TATTICHE - (performance.now() - ultimaTattica) / 1000), uguale = TATTICA.every(([k]) => ora[k] === sq.tatticaBase[k]);
+        // acceso il gradino piu' vicino al valore di adesso (il piano puo' averne scelto uno in mezzo, per esempio +1)
+        const vicino = (k, voci) => voci.reduce((m, [v]) => (Math.abs(v - (ora[k] ?? 0)) < Math.abs(m - (ora[k] ?? 0)) ? v : m), voci[0][0]);
+        corpo.innerHTML = TATTICA.map(([k, nome, voci]) => { const acceso = vicino(k, voci); return `<h3>${nome}</h3><div class="gruppo">${voci.map(([v, n]) => `<button data-t="${k}" data-v="${v}" aria-pressed="${acceso === v}">${n}</button>`).join('')}</div>`; }).join('');
+        const manca = Math.ceil(SEC_FRA_TATTICHE - (performance.now() - ultimaTattica) / 1000), uguale = TATTICA.every(([k]) => (ora[k] ?? 0) === (sq.tatticaBase[k] ?? 0));
         const ok = nelDoc('#foglioOk'); ok.disabled = manca > 0 || uguale;
         ok.textContent = manca > 0 ? `Aspetta ${manca} secondi` : uguale ? 'Cambia qualcosa per dare l’ordine' : 'Dai l’ordine';
         nelDoc('#foglioNota').textContent = `Fra un ordine tattico e l’altro devono passare ${SEC_FRA_TATTICHE} secondi.`;
