@@ -53,9 +53,9 @@ export function Avvisi({ membership, onNavigate }: Props) {
           {([['tutte', 'Tutte'], ['calcio', 'Solo calcio'], ['betone', 'Solo BetOne']] as const).map(([k, l]) =>
             <button key={k} type="button" role="radio" aria-checked={scelta === k} className={scelta === k ? 'is-scelta' : ''} disabled={salvo} onClick={() => void cambiaScelta(k)}>{l}</button>)}
         </div>
-        <p>{scelta === 'tutte' ? 'Ricevi tutto: partite, mercato, squadra e anche SchedOne, giochi del casinò, QuizOne e Album.'
+        <p>{scelta === 'tutte' ? 'Ricevi tutto: partite, mercato, squadra e anche SchedOne, giochi del casinò, QuizOne e AlbumOne.'
           : scelta === 'calcio' ? 'Ricevi solo le notifiche del calcio (partite, formazione, mercato, scambi, conferenze, spogliatoio). Niente notifiche di BetOne.'
-            : 'Ricevi solo le notifiche di BetOne: SchedOne, giochi del casinò, QuizOne e Album.'} Vale per questa lega, sul telefono e qui negli avvisi.</p>
+            : 'Ricevi solo le notifiche di BetOne: SchedOne, giochi del casinò, QuizOne e AlbumOne.'} Vale per questa lega, sul telefono e qui negli avvisi.</p>
       </section>
 
       {centro?.caricamento ? <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Carico gli avvisi…</h2><span className="caricamento-barra" aria-hidden="true" /></section>

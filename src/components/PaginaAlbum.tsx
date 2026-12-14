@@ -10,7 +10,7 @@ export function PaginaAlbum({ membership, onNavigate }: { membership: Membership
   const dati = useSeasonData(membership)
   return <main className="app-shell season-shell bet-shell">
     <GameNav league={league} active="album" onNavigate={onNavigate} />
-    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>Album</span></header>
+    <header className="topbar season-topbar"><div className="brand-lockup brand-lockup--dark"><img src="/specialone-mark.svg" alt="" /><span>SpecialOne</span></div><span>AlbumOne</span></header>
     <div className="season-page season-page--narrow bet-page alb-pagina-intera">
       <section className="bet-hero">
         <div className="bet-hero__testo">

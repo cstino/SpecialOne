@@ -629,7 +629,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
   },
   {
     id: '$One-betone-album',
-    titolo: 'Crediti, BetOne e Album',
+    titolo: 'Crediti, BetOne e AlbumOne',
     corpo: <>
       <p>I <strong>$One</strong> sono una moneta a parte: <strong>non toccano mai la squadra</strong>
         né il tetto ingaggi. Si vincono con sponsor, schedine, giochi, quiz e pagine dell'album
@@ -641,7 +641,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p><strong>CasinOne</strong>: AviatOne, CrazyOne, BlackjackOne e SlotOne, tutti a $One.</p>
       <p><strong>QuizOne</strong>: ogni ora una domanda sulla lega, uguale per tutti. Si entra nei
         primi 10 minuti, gratis o puntando, e chi risponde giusto vince $One.</p>
-      <p><strong>Album</strong>: le figurine della lega, una pagina per squadra. Compri le bustine con i
+      <p><strong>AlbumOne</strong>: le figurine della lega, una pagina per squadra. Compri le bustine con i
         crediti, ricicli i doppioni e scambi le figurine con gli altri. Ogni pagina completa ti dà
         $One.</p>
     </>,

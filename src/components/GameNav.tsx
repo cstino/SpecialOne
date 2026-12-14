@@ -237,7 +237,7 @@ export function GameNav({ league, active, onNavigate }: GameNavProps) {
     ...(quizAttivo ? [{ view: 'quizzone' as GameView, label: 'QuizOne' }] : []),
   ] }
   const gruppoAltro: NavGroup = { group: 'altro', label: 'Altro', children: [
-    ...(albumAttivo ? [{ view: 'album' as GameView, label: 'Album' }] : []),
+    ...(albumAttivo ? [{ view: 'album' as GameView, label: 'AlbumOne' }] : []),
     // dal 15/11 la live non sta piu' qui: si apre dalla dashboard e dai Risultati (ElencoLive)
     ...(lootAttivo ? [{ view: 'lootone' as GameView, label: 'LootOne' }] : []),
   ] }

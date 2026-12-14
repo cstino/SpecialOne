@@ -152,8 +152,8 @@ const TAPPE: Tappa[] = [
     testo: 'Ogni ora una domanda sulla lega, uguale per tutti. Entri nei primi 10 minuti, gratis o puntando, e se rispondi giusto vinci $One.',
   },
   {
-    id: 'album', view: 'album', percorso: ['Altro', 'Album'], quando: (c) => novita(c) && c.album,
-    titolo: 'Album',
+    id: 'album', view: 'album', percorso: ['Altro', 'AlbumOne'], quando: (c) => novita(c) && c.album,
+    titolo: 'AlbumOne',
     testo: 'Le figurine della lega, una pagina per squadra. Compri bustine con i crediti, ricicli i doppioni e scambi con gli altri. Ogni pagina completa ti dà $One.',
   },
   {
