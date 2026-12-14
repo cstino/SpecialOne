@@ -6,9 +6,10 @@
 // dominanti dello stemma, cosi' ogni squadra ha comunque i suoi colori.
 import { FANTASIE, hex, DIVISE_INIZIALI, LOGO_INFO, figuraLogo } from '../lib/divisaDisegno';
 import { media } from '../lib/media';
+import { perTela } from '../lib/perTela';
 
 const S = 720;
-const carica = (src, cors = true) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const carica = (src, cors = true) => new Promise((ok) => { if (!src) return ok(null); const i = new Image(); if (cors) i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = cors ? perTela(src) : src; });
 const esa = (r, g, b) => '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
 const distanza = (a, b) => { const x = hex(a), y = hex(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
 

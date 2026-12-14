@@ -9,6 +9,7 @@ import {
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
 import { LoadingLogo } from './LoadingLogo'
+import { perTela } from '../lib/perTela'
 
 // Il creatore di divise (LootOne, docs/decisioni-lootone.md §8): casa, trasferta e portiere. Si sceglie fra le fantasie
 // e gli sponsor che si possiedono; gli altri restano nascosti finche' non si trovano nei PallOni. Lo sponsor e' uno
@@ -81,7 +82,7 @@ export function PaginaDivise({ membership, onNavigate }: { membership: Membershi
   useEffect(() => {
     if (!sorgenteStemma) { setStemma(null); return }
     const i = new Image(); i.crossOrigin = 'anonymous'
-    i.onload = () => setStemma(i); i.onerror = () => setStemma(null); i.src = sorgenteStemma
+    i.onload = () => setStemma(i); i.onerror = () => setStemma(null); i.src = perTela(sorgenteStemma)
   }, [sorgenteStemma])
 
   const mie = useMemo(() => ({

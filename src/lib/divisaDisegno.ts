@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { media } from './media'
+import { perTela } from './perTela';
 // Il disegno delle divise (LootOne, docs/decisioni-lootone.md §8): portato tale e quale dal creatore di prova approvato
 // il 12/11/2026 (tools/divise/creatore-divise.html). Le fantasie Comuni e Rare sono disegnate qui; le Ultimate e le
 // Special ricolorano una texture. Niente tipi: e' codice di disegno su tela, tenuto identico alla versione approvata.
@@ -193,7 +194,7 @@ const ORDINE = ['libera', 'comune', 'rara', 'ultimate', 'special']; FANTASIE.sor
 export { FANTASIE, hex };
 
 // ---------- immagini ----------
-const carica = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+const carica = (src) => new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = perTela(src); });
 const datiBase = {}, loghi = {}, testoSvg = {};
 let avvisa = () => {};   // chi mostra le divise si fa avvisare quando arriva un'immagine, per ridisegnare
 export function quandoArrivaUnImmagine(f) { avvisa = f; }

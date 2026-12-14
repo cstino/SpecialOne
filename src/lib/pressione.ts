@@ -1,4 +1,5 @@
 import { isEventoGol, type EventoPartita } from '../types'
+import { perTela } from './perTela'
 
 // La pressione offensiva minuto per minuto, per il grafico sotto la
 // telecronaca: sopra lo zero attacca la squadra di casa, sotto l'ospite.
@@ -61,7 +62,7 @@ export async function coloreStemma(url: string | undefined | null): Promise<stri
   try {
     const img = new Image()
     img.crossOrigin = 'anonymous'
-    img.src = url
+    img.src = perTela(url)
     await img.decode()
     const lato = 32
     const canvas = document.createElement('canvas')

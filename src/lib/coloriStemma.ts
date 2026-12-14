@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { perTela } from './perTela'
 
 // I due colori principali di uno stemma, per lo sfondo delle figurine FUT (Season 3). Si leggono dall'immagine con un
 // canvas piccolo: pixel opachi raggruppati per tinta e luminosita', il gruppo piu' numeroso e' il primo colore, il
@@ -97,7 +98,7 @@ export function coloriStemma(url: string): Promise<ColoriStemma> {
       img.crossOrigin = 'anonymous'
       img.onload = () => { try { risolvi(estrai(img)) } catch { risolvi(COLORI_PREDEFINITI) } }
       img.onerror = () => risolvi(COLORI_PREDEFINITI)
-      img.src = url
+      img.src = perTela(url)
     })
     cache.set(url, p)
   }

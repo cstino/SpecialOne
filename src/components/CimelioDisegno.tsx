@@ -3,6 +3,7 @@ import { coloriStemma } from '../lib/coloriStemma'
 import { stemmaPresetDaValore } from '../lib/teamCrests'
 import type { Team } from '../types'
 import { media } from '../lib/media'
+import { perTela } from '../lib/perTela'
 
 // I cimeli della bacheca (LootOne, docs/decisioni-lootone.md §11): li disegna l'app su una tela, partendo da tre basi
 // bianche (gagliardetto, spilla, sciarpa: public/lootone/cimeli) che prendono i colori e lo stemma della squadra.
@@ -31,7 +32,7 @@ function carica(src: string | null | undefined): Promise<HTMLImageElement | null
   if (!src) return Promise.resolve(null)
   let p = immagini.get(src)
   if (!p) {
-    p = new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src })
+    p = new Promise((ok) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = perTela(src) })
     immagini.set(src, p)
   }
   return p
