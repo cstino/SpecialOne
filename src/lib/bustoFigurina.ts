@@ -29,7 +29,7 @@ export function bustoFigurina(chiaveSquadra: string, d: DivisaFigurina, playerId
   let p = immagini.get(chiave)
   if (!p) {
     p = figure(chiaveSquadra, d).then(async (f) => {
-      const tela = document.createElement('canvas'); tela.width = LARGO; tela.height = ALTO
+      const tela = document.createElement('canvas'); tela.width = LARGO; tela.height = ALTO; tela.dataset.fuoriPagina = '1'
       await f.figura(tela, { id: playerId, slot: portiere ? 'GK' : 'ST' }, 0, volto)
       // una foto arrivata senza permesso di lettura rende la tela illeggibile: la carta tiene la foto di prima
       return await new Promise<string | null>((ok) => { try { tela.toBlob((b) => ok(b ? URL.createObjectURL(b) : null), 'image/png') } catch { ok(null) } })

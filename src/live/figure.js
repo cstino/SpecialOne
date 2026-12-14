@@ -170,7 +170,7 @@ export async function creaFigure(squadre) {
     divise: [casa, ospite], portieri: [scelte[0].porta.c1, scelte[1].porta.c1],
     // disegna subito quello che c'e' e ridisegna quando arrivano busti e foto
     figura(tela, g, l, urlFoto) {
-      const rifai = () => { if (tela.isConnected !== false) disegna(tela, g, l); };
+      const rifai = () => { if (tela.isConnected !== false || tela.dataset?.fuoriPagina) disegna(tela, g, l); };   // fuoriPagina: le figurine disegnano su una tela mai attaccata
       pronte.then(rifai);
       let attesa = null;
       if (urlFoto && !foto.has(g.id)) { const p = inAttesa.get(g.id) ?? carica(urlFoto, true).then((img) => img ?? carica(urlFoto, false)).then((img) => { if (img) { foto.set(g.id, img); const t = tonoDelVolto(img); if (t) toni.set(g.id, t); } }); inAttesa.set(g.id, p); attesa = p; p.then(rifai); }

@@ -16,7 +16,7 @@
 //   node tools/grafica/controlla.mjs --schermi=duo --sezioni=table,squad --leghe=63
 //   node tools/grafica/controlla.mjs --cartella=../SpecialOne-s4     prova il codice di un'altra worktree
 //   node tools/grafica/controlla.mjs --url=http://127.0.0.1:5173     usa un server già acceso
-// Altre opzioni: --ispeziona=<selettore css>  --utente=<email>  --senza-extra (niente menu/scheda/partita)  --senza-schede (niente schede interne)
+// Altre opzioni: --ispeziona=<selettore css>  --valuta=<espressione js>  --utente=<email>  --senza-extra (niente menu/scheda/partita)  --senza-schede (niente schede interne)
 // Esce con codice 1 se ci sono problemi gravi.
 
 import { spawn, execFileSync } from 'node:child_process'
@@ -363,6 +363,11 @@ async function misura(page, scenario, ripetuta = false) {
       return { el: `${el.tagName.toLowerCase()}.${String(el.className).split(' ').join('.')}`, rett: `x${Math.round(r.left)} y${Math.round(r.top)} ${Math.round(r.width)}×${Math.round(r.height)}`, display: s.display, griglia: s.gridTemplateColumns, posizione: s.position, overflow: s.overflow, testo: (el.innerText || '').replace(/\s+/g, ' ').slice(0, 60), figli }
     }), String(arg.ispeziona)).catch(() => [])
     if (trovati.length) console.log(`\n[${page.__schermo}] ${scenario}\n` + JSON.stringify(trovati, null, 1))
+  }
+  // --valuta=<espressione>: un'espressione JavaScript calcolata nella pagina (puo' essere asincrona), stampata col risultato.
+  if (arg.valuta) {
+    const v = await page.evaluate((x) => (0, eval)(x), String(arg.valuta)).catch((e) => `errore: ${e.message.slice(0, 160)}`)
+    console.log(`\n[${page.__schermo}] ${scenario} → ${JSON.stringify(v)}`)
   }
   // Lo stesso difetto visto in cima e in fondo conta una volta.
   const visti = new Set()
