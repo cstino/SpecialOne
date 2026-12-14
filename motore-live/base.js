@@ -108,9 +108,9 @@ export const CFG = {
   SLANCIO_UOMINI: 0.8,
   SLANCIO_SPAZIO: 0.6,
   MENT_SPINTA: 0.5,          // quanto la mentalita' offensiva spinge in avanti la giocata (per ogni gradino)
-  MENT_TIRO: 0.16,           // e quanto fa tirare di piu'
+  MENT_TIRO: 0.10,           // e quanto fa tirare di piu' (era 0,16: con la scala da -5 a +5 l'offensiva rendeva sempre un po' di piu', 14/12)
   MENT_TIRO_DIF: 0.10,       // la mentalita' difensiva fa tirare di meno (per ogni gradino sotto zero)
-  SLANCIO_MENTALITA: 0.08,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro
+  SLANCIO_MENTALITA: 0.13,// chi attacca con tanti uomini, quando perde palla ne ha meno dietro (era 0,08, ritarato il 14/12)
   SLANCIO_SGANCIATI: 0.002,  // lo stesso per i singoli, per ogni metro di cui giocano piu' su del loro posto (ruoli.js). E' poco perche' chi
                              // sale si conta gia' fra gli uomini tagliati fuori: a 0,006 lo si pagava due volte
   CALO_SLANCIO: 0.7,
