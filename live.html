@@ -602,7 +602,7 @@
   .gruppo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; border-radius: 16px; background: rgba(0, 0, 0, .28); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
   .gruppo button { min-height: 44px; padding: 6px 4px; border-radius: 12px; color: rgba(255, 255, 255, .7); font: 600 14px var(--carattere-card); transition: background .15s ease, color .15s ease; }
   /* cinque gradini (mentalita' e velocita' del piano): scritta piu' piccola, su due righe se serve */
-  .gruppo:has(> button:nth-child(5)) button { padding: 6px 2px; font-size: 12px; line-height: 1.15; hyphens: manual; }
+  .gruppo:has(> button:nth-child(5)) button { padding: 6px 1px; font-size: min(12px, 3vw); line-height: 1.15; hyphens: manual; }
   .gruppo button[aria-pressed="true"] { background: linear-gradient(180deg, #c9a4ff, #a66bff); color: #150a2a; box-shadow: 0 4px 14px rgba(166, 107, 255, .45), inset 0 1px 0 rgba(255, 255, 255, .45); }
   .foglioPiede { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, .08); background: rgba(8, 6, 16, .35); display: grid; gap: 8px; }
   .foglioPiede p { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, .6); } .foglioPiede p:empty { display: none; }
