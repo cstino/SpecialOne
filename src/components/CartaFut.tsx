@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import type { useSeasonData } from '../lib/useSeasonData'
 import { urlFotoGiocatore } from '../lib/fotoGiocatore'
 import { cognome } from '../lib/nomi'
@@ -6,6 +6,7 @@ import { macroRuolo, ruoloIt } from '../lib/ruoli'
 import { stemmaPresetDaValore } from '../lib/teamCrests'
 import { useColoriStemma, COLORI_PREDEFINITI } from '../lib/coloriStemma'
 import { bandiera } from '../lib/bandiere'
+import { bustoFigurina, type DivisaFigurina } from '../lib/bustoFigurina'
 
 // Figurina in stile card FUT (Season 3, docs/DIARIO-SEASON3.md §8-9): sagoma a scudo, sfondo nei colori dello stemma
 // della squadra SpecialOne, overall e ruolo in alto a sinistra, foto scontornata, nome, sei statistiche, bandiera e
@@ -29,9 +30,30 @@ export function urlStemma(dati: Dati, teamId: number | null | undefined): string
   return dati.crestUrlByTeamId.get(teamId) ?? stemmaPresetDaValore(team?.stemma_url ?? null)?.src
 }
 
-type Props = { f: Figurina; ana?: Anagrafica; dati: Dati; versione: Versione; vuota?: boolean; numero?: number; piccola?: boolean }
+// divisa: con quale divisa disegnare il mezzo busto (chiave = squadra e stagione, per non ridisegnarlo); senza, la foto.
+export type DivisaCarta = DivisaFigurina & { chiave: string }
+type Props = { f: Figurina; ana?: Anagrafica; dati: Dati; versione: Versione; vuota?: boolean; numero?: number; piccola?: boolean; divisa?: DivisaCarta | null }
 
-export function Carta({ f, ana, dati, versione, vuota, numero, piccola }: Props) {
+// Il mezzo busto si disegna quando la carta si avvicina allo schermo: l'album intero sono centinaia di carte.
+// Finche' non e' pronto la carta resta senza figura; se non si puo' disegnare, torna la foto.
+function BustoCarta({ divisa, playerId, portiere, volto, foto }: { divisa: DivisaCarta; playerId: number; portiere: boolean; volto: string | null; foto: string | null }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [url, setUrl] = useState<string | null | undefined>(undefined)
+  useEffect(() => {
+    let vivo = true
+    const el = ref.current
+    if (!el) return
+    const avvia = () => { void bustoFigurina(divisa.chiave, divisa, playerId, portiere, volto).then((u) => { if (vivo) setUrl(u) }) }
+    if (typeof IntersectionObserver === 'undefined') { avvia(); return () => { vivo = false } }
+    const oss = new IntersectionObserver((voci) => { if (voci.some((v) => v.isIntersecting)) { oss.disconnect(); avvia() } }, { rootMargin: '400px' })
+    oss.observe(el)
+    return () => { vivo = false; oss.disconnect() }
+  }, [divisa, playerId, portiere, volto])
+  const src = url === undefined ? null : url ?? foto
+  return <div ref={ref} className={`fut__foto${url ? ' fut__foto--busto' : ''}`}>{src ? <img src={src} alt="" /> : null}</div>
+}
+
+export function Carta({ f, ana, dati, versione, vuota, numero, piccola, divisa }: Props) {
   const team = f.team_id != null ? dati.teamById.get(f.team_id) : undefined
   const stemma = urlStemma(dati, f.team_id)
   const coloriSquadra = useColoriStemma(f.tipo === 'conferenza' ? undefined : stemma)
@@ -76,11 +98,14 @@ export function Carta({ f, ana, dati, versione, vuota, numero, piccola }: Props)
   const portiere = macroRuolo(posizioni) === 'GK'
   const foto = urlFotoGiocatore(ana?.foto_figurina ?? ana?.foto_url)
   const flag = bandiera(ana?.nazionalita)
-  return <div className={`${classe}${ana?.foto_figurina ? ' fut--scontornata' : ''}`} style={stile}
+  const busto = divisa && ana?.foto_url && f.player_id != null
+  return <div className={`${classe}${ana?.foto_figurina || busto ? ' fut--scontornata' : ''}`} style={stile}
     aria-label={`${ana?.nome ?? 'Giocatore'}, ${f.overall ?? ''} di overall, figurina ${NOME_VERSIONE[versione]}`}>
     {fondo}
     <div className="fut__alto"><b>{f.overall ?? ''}</b><span>{ruoloIt(posizioni[0] ?? '')}</span></div>
-    <div className="fut__foto">{foto ? <img src={foto} alt="" loading="lazy" /> : null}</div>
+    {busto
+      ? <BustoCarta divisa={divisa} playerId={f.player_id!} portiere={portiere} volto={urlFotoGiocatore(ana.foto_url) ?? null} foto={foto ?? null} />
+      : <div className="fut__foto">{foto ? <img src={foto} alt="" loading="lazy" /> : null}</div>}
     <div className="fut__basso">
       <strong>{ana ? cognome(ana.nome) : '—'}</strong>
       <dl className="fut__stat">

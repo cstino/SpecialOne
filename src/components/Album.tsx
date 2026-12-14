@@ -8,9 +8,10 @@ import { urlFotoGiocatore } from '../lib/fotoGiocatore'
 import { cognome } from '../lib/nomi'
 import { macroRuolo, ruoloIt } from '../lib/ruoli'
 import { Crest } from './Crest'
+import { stemmaPresetDaValore } from '../lib/teamCrests'
 import { LogoSeason } from './LogoSeason'
 import { FacciataPromo } from './BustinaPromo'
-import { Carta, type Anagrafica, type Figurina, type Versione } from './CartaFut'
+import { Carta, urlStemma as urlStemmaCarta, type Anagrafica, type DivisaCarta, type Figurina, type Versione } from './CartaFut'
 
 // Album delle figurine (docs/decisioni-conferenze-stampa.md §BetOne): una pagina per squadra, stemma + giocatori.
 // Bustina da 250 crediti, 3 figurine; l'estrazione la fa il server (album_compra_bustina). Dalla Season 3 quattro
@@ -308,6 +309,23 @@ export function Bustina({ stagione, nuova, premiati = [], onAperta }: { stagione
   </div>
 }
 
+// Divise per i mezzi busti delle figurine di un album: la copia di fine stagione se c'e'; per la stagione aperta le
+// divise attuali (anche le squadre senza divisa creata: figure.js usa i colori dello stemma); per una stagione chiusa
+// senza copia (chiusa prima dei busti) nessuna, e le figurine restano con le foto.
+type RigaDivisa = { team_id: number; divise: DivisaCarta['divise']; stemma_url: string | null; aggiornata_il?: string | null }
+async function caricaDiviseAlbum(leagueId: number, stagione: number) {
+  const { data: copia } = await supabase.from('album_divise_stagione').select('team_id, divise, stemma_url').eq('league_id', leagueId).eq('stagione', stagione)
+  if (copia && copia.length > 0) return { stagione, righe: copia as RigaDivisa[], copia: true }
+  const { data: st } = await supabase.from('seasons').select('stato').eq('league_id', leagueId).eq('numero', stagione).maybeSingle()
+  if ((st as { stato?: string } | null)?.stato === 'conclusa') return null
+  const [{ data: sq }, { data: dv }] = await Promise.all([
+    supabase.from('teams').select('id, stemma_url').eq('league_id', leagueId),
+    supabase.from('team_divise').select('team_id, divise, aggiornata_il').eq('league_id', leagueId),
+  ])
+  const divise = new Map(((dv ?? []) as Array<{ team_id: number; divise: RigaDivisa['divise']; aggiornata_il: string }>).map((d) => [d.team_id, d]))
+  return { stagione, copia: false, righe: ((sq ?? []) as Array<{ id: number; stemma_url: string | null }>).map((t) => ({ team_id: t.id, stemma_url: t.stemma_url, divise: divise.get(t.id)?.divise ?? null, aggiornata_il: divise.get(t.id)?.aggiornata_il ?? null })) }
+}
+
 type Props = { leagueId: number; teamId: number; dati: Dati; conferenze: boolean }
 
 export function Album({ leagueId, teamId, dati, conferenze }: Props) {
@@ -346,6 +364,8 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
   const [chiedo, setChiedo] = useState<Voce[]>([])
   const [contro, setContro] = useState<number | null>(null)
   const [lavoro, setLavoro] = useState(false)
+  // Le divise con cui si disegnano i mezzi busti delle figurine (righe grezze; gli indirizzi degli stemmi piu' sotto).
+  const [diviseAlbum, setDiviseAlbum] = useState<{ stagione: number; righe: RigaDivisa[]; copia: boolean } | null>(null)
 
   const carica = useCallback(async () => {
     const { data: a, error } = await supabase.rpc('album_apri', { p_league_id: leagueId })
@@ -370,6 +390,7 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
     ])
     const figs = (f ?? []) as Figurina[]
     setFigurine(figs)
+    void caricaDiviseAlbum(leagueId, vedi ?? st).then(setDiviseAlbum).catch(() => setDiviseAlbum(null))
     // L'album della stagione in corso e' nato dopo l'arrivo della bustina v4?
     const { data: primo } = await supabase.from('album_figurine').select('creata_il').eq('league_id', leagueId).eq('stagione', st).order('id').limit(1).maybeSingle()
     const v4 = primo != null && Date.parse((primo as { creata_il: string }).creata_il) >= BUSTINA_V4_DAL
@@ -415,9 +436,23 @@ export function Album({ leagueId, teamId, dati, conferenze }: Props) {
   const mostrata = vedi ?? stagione
   const classica = mostrata != null && mostrata < nuovaDal
   // La figurina giusta per l'album: quella di prima o la card FUT con la sua versione.
+  // Mezzo busto in divisa della squadra della figurina: divise attuali finche' la stagione e' aperta, la copia
+  // salvata alla chiusura per gli album passati (senza copia, gli album vecchi restano con le foto).
+  const divisaPerSquadra = useMemo(() => {
+    const m = new Map<number, DivisaCarta>()
+    if (!diviseAlbum || diviseAlbum.stagione !== mostrata) return m
+    for (const r of diviseAlbum.righe) {
+      const attuale = dati.teamById.get(r.team_id)?.stemma_url ?? null
+      const v = r.stemma_url
+      const stemma = !diviseAlbum.copia || v === attuale ? urlStemmaCarta(dati, r.team_id) ?? null
+        : v?.startsWith('preset:') ? stemmaPresetDaValore(v)?.src ?? null : v && /^https?:\/\//.test(v) ? v : null
+      m.set(r.team_id, { chiave: `${leagueId}-${diviseAlbum.stagione}-${r.team_id}-${diviseAlbum.copia ? 'copia' : r.aggiornata_il ?? ''}-${stemma ?? ''}`, divise: r.divise, stemma })
+    }
+    return m
+  }, [diviseAlbum, mostrata, dati, leagueId])
   const carta = (p: { f: Figurina; ana?: Anagrafica; versione: Versione; vuota?: boolean; numero?: number; piccola?: boolean }) => classica
     ? <CartaClassica {...p} dati={dati} ultra={speciale(p.versione) || p.f.tipo === 'conferenza'} />
-    : <Carta {...p} dati={dati} />
+    : <Carta {...p} dati={dati} divisa={p.f.team_id != null ? divisaPerSquadra.get(p.f.team_id) ?? null : null} />
   const ce = (id: number) => totale(possesso.get(id)) > 0
   // Nella pagina si vede la versione migliore che possiedi.
   const migliore = (id: number): Versione => VERSIONI.find((v) => copie(possesso.get(id), v) > 0) ?? 'common'

@@ -1,0 +1,40 @@
+// Il mezzo busto in divisa delle figurine (decisione del 16/11/2026, docs/DIARIO-SEASON4.md): lo stesso disegno
+// delle formazioni della partita live (src/live/figure.js), fatto una volta per giocatore e tenuto come immagine.
+// Una tela per figurina costerebbe troppa memoria con centinaia di carte nell'album: si disegna, se ne fa un file
+// in memoria e la carta mostra quello.
+import { creaFigure, type DiviseSquadra } from '../live/figure.js'
+
+export type DivisaFigurina = { divise: DiviseSquadra; stemma: string | null }
+
+type Figure = Awaited<ReturnType<typeof creaFigure>>
+const figurePerSquadra = new Map<string, Promise<Figure>>()
+const immagini = new Map<string, Promise<string | null>>()
+
+// Tela piu' alta che larga: il busto mostra la maglia fino in fondo, braccia comprese (come sulla bustina).
+const LARGO = 300, ALTO = 384
+
+function figure(chiave: string, d: DivisaFigurina) {
+  let f = figurePerSquadra.get(chiave)
+  if (!f) {
+    const sq = { stemma: d.stemma, divise: d.divise }
+    f = creaFigure([sq, sq])
+    figurePerSquadra.set(chiave, f)
+  }
+  return f
+}
+
+/** L'indirizzo (in memoria) del busto di un giocatore con la divisa data; null se non si puo' disegnare. */
+export function bustoFigurina(chiaveSquadra: string, d: DivisaFigurina, playerId: number, portiere: boolean, volto: string | null): Promise<string | null> {
+  const chiave = `${chiaveSquadra}|${playerId}|${portiere ? 'p' : 'c'}`
+  let p = immagini.get(chiave)
+  if (!p) {
+    p = figure(chiaveSquadra, d).then(async (f) => {
+      const tela = document.createElement('canvas'); tela.width = LARGO; tela.height = ALTO
+      await f.figura(tela, { id: playerId, slot: portiere ? 'GK' : 'ST' }, 0, volto)
+      // una foto arrivata senza permesso di lettura rende la tela illeggibile: la carta tiene la foto di prima
+      return await new Promise<string | null>((ok) => { try { tela.toBlob((b) => ok(b ? URL.createObjectURL(b) : null), 'image/png') } catch { ok(null) } })
+    }).catch(() => null)
+    immagini.set(chiave, p)
+  }
+  return p
+}

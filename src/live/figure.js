@@ -172,8 +172,11 @@ export async function creaFigure(squadre) {
     figura(tela, g, l, urlFoto) {
       const rifai = () => { if (tela.isConnected !== false) disegna(tela, g, l); };
       pronte.then(rifai);
-      if (urlFoto && !foto.has(g.id)) { const p = inAttesa.get(g.id) ?? carica(urlFoto, true).then((img) => img ?? carica(urlFoto, false)).then((img) => { if (img) { foto.set(g.id, img); const t = tonoDelVolto(img); if (t) toni.set(g.id, t); } }); inAttesa.set(g.id, p); p.then(rifai); }
+      let attesa = null;
+      if (urlFoto && !foto.has(g.id)) { const p = inAttesa.get(g.id) ?? carica(urlFoto, true).then((img) => img ?? carica(urlFoto, false)).then((img) => { if (img) { foto.set(g.id, img); const t = tonoDelVolto(img); if (t) toni.set(g.id, t); } }); inAttesa.set(g.id, p); attesa = p; p.then(rifai); }
       rifai();
+      // finisce quando busto, loghi e volto sono arrivati e il disegno e' quello definitivo (le figurine ne fanno un'immagine)
+      return Promise.all([pronte, attesa ?? inAttesa.get(g.id)]).then(rifai);
     },
   };
 }
