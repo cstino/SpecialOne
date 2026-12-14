@@ -180,7 +180,13 @@ export function useVisitaGuidata(membership: Membership | undefined, userId: str
     if (!candidata || !userId) return
     let vivo = true
     void supabase.from('hint_visti').select('hint_key').eq('user_id', userId).eq('hint_key', CHIAVE).maybeSingle()
-      .then(({ data, error }) => { if (vivo && !error && !data) setAttiva(true) })
+      .then(({ data, error }) => {
+        if (!vivo || error || data) return
+        setAttiva(true)
+        // Segnata come vista appena parte, non solo alla fine: chi chiudeva l'app a meta'
+        // giro se la ritrovava da capo a ogni apertura. Rifarla resta possibile dall'Aiuto.
+        void supabase.from('hint_visti').insert({ user_id: userId, hint_key: CHIAVE })
+      })
     return () => { vivo = false }
   }, [candidata, userId])
 
