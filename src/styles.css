@@ -1232,7 +1232,9 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .formazione-broadcast .formation-module-menu > button, .formazione-broadcast .formation-module-menu__personale > button:first-child { grid-template-columns: 30px minmax(0, 1fr) auto; column-gap: 9px; }
 .formazione-broadcast .formation-module-menu > button .mini-modulo, .formazione-broadcast .formation-module-menu__personale > button:first-child .mini-modulo { grid-column: 1; grid-row: 1 / 3; align-self: center; }
 .formazione-broadcast .formation-module-menu > button strong, .formazione-broadcast .formation-module-menu > button small, .formazione-broadcast .formation-module-menu__personale > button:first-child strong, .formazione-broadcast .formation-module-menu__personale > button:first-child small { grid-column: 2; min-width: 0; }
-.formazione-broadcast .formation-module-menu > button strong, .formazione-broadcast .formation-module-menu__personale > button:first-child strong { white-space: nowrap; }
+/* Il nome va a capo solo fra le parole («4-3-3 / offensivo»), mai dentro «4-3-3»: sugli schermi stretti (iPhone Duo) usciva dalla scheda. */
+.formazione-broadcast .formation-module-menu > button strong, .formazione-broadcast .formation-module-menu__personale > button:first-child strong { white-space: normal; overflow-wrap: anywhere; }
+.formation-module-menu .nome-modulo__parola { white-space: nowrap; }
 .formazione-broadcast .formation-module-menu > button span:last-child, .formazione-broadcast .formation-module-menu__personale > button:first-child span:last-child { grid-column: 3; grid-row: 1 / 3; color: var(--fz-luce); }
 .mini-modulo { position: relative; display: block; width: 30px; height: 40px; border-radius: 4px; background: rgba(255,255,255,.04); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
 .mini-modulo__punto { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #4ed27f; transform: translate(-50%, -50%); }
