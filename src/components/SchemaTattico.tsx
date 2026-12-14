@@ -483,8 +483,8 @@ export default function SchemaTattico({
           <section className="schema__foglio">
             <header>
               <button className="schema__fatto" type="button" onClick={() => setAperto(null)}>Fatto</button>
-              <strong>{slotAperto}</strong>
-              <small>{slotAperto === standard[postoAperto.index] ? 'Posizione di partenza' : `Era ${standard[postoAperto.index]}`}</small>
+              <strong>{ruoloIt(slotAperto)}</strong>
+              <small>{slotAperto === standard[postoAperto.index] ? 'Posizione di partenza' : `Era ${ruoloIt(standard[postoAperto.index])}`}</small>
             </header>
 
             {slotAperto === 'GK'
@@ -500,7 +500,7 @@ export default function SchemaTattico({
                       <button key={s} type="button" disabled={!libera}
                         className={s === slotAperto ? 'is-attiva' : ''}
                         title={libera ? undefined : 'Non c’è una postazione libera lì'}
-                        onClick={() => scrivi(postoAperto.index, 'slot', s)}>{s}</button>
+                        onClick={() => scrivi(postoAperto.index, 'slot', s)}>{ruoloIt(s)}</button>
                     )
                   })}
                 </div>
