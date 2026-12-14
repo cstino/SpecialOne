@@ -7544,6 +7544,8 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 .fut__foto img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 4cqw 4cqw rgba(0,0,0,.4));
   -webkit-mask: linear-gradient(180deg, #000 82%, transparent 100%); mask: linear-gradient(180deg, #000 82%, transparent 100%); }
 .fut:not(.fut--scontornata) .fut__foto { left: 34%; right: 8%; top: 16%; bottom: 40%; }
+/* Mezzo busto in divisa (figurine dalla Season 4): riquadro piu' largo, la figura arriva quasi ai bordi della carta. */
+.fut .fut__foto--busto { left: 5%; right: 5%; top: 7%; bottom: 33%; }
 .fut__basso { position: absolute; left: 7%; right: 7%; bottom: 9%; z-index: 3; display: grid; justify-items: center; gap: 1.5cqw; text-align: center; color: var(--fut-testo-basso, inherit); }
 .fut__basso strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10cqw; font-weight: 800; letter-spacing: -.01em; line-height: 1.05; text-shadow: 0 1px 3px rgba(0,0,0,.4); }
 .fut--chiara-basso .fut__basso strong { text-shadow: none; }
