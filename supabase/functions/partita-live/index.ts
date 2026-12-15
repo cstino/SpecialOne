@@ -332,6 +332,8 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
     mentalita: (piano?.mentalita as number | undefined) ?? 0, velocita: (piano?.velocita as number | undefined) ?? 5,
     // l'indice FTSG prima della partita (0..1): sotto il pieno i giocatori di movimento rendono un po' meno
     familiarita: familiaritaDi(xpModulo, xpPiano, slots, piano),
+    // la condizione con cui ognuno arriva alla partita pesa sul rendimento (15/12/2026)
+    condConta: true,
     ruoli: f.ruoli && f.ruoli.length === 11 ? f.ruoli : null,
     compiti: f.compiti && f.compiti.length === 11 ? f.compiti : null,
     pilota: true,

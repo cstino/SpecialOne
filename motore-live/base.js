@@ -16,6 +16,7 @@ import { rnd, rndInf } from './rng.js';
 import { CAMPO, GEO, clamp, inSquadra, inCampo, posizione, forma, insegue } from './campo.js';
 import { bonusRuolo, energiaCompito } from './ruoli.js';
 import { REPARTO, penalitaRuolo } from '../engine/config.js';
+export { fattoreCondizione } from '../engine/engine.js';
 
 // ------------------------------------------------------------
 //  Costanti da tarare. Stanno tutte qui: sono l'unica cosa che si tocca
@@ -198,7 +199,9 @@ export function voto(g, gesto) {
   if (g.alt && (gesto === 'testa' || gesto === 'aereo')) somma += (g.alt - CFG.ALTEZZA_RIF) * CFG.PESO_ALTEZZA;
   // g.bonus: quanto il giocatore sa fare il ruolo che gli e' stato dato (ruoli.js), zero col ruolo base
   // g.fam: il malus di familiarita' della squadra (preparaSquadra), zero per il portiere e a indice pieno
-  return somma - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus - (g.fam ?? 0);
+  // g.fc: la condizione con cui e' arrivato alla partita (15/12/2026), con la scala del motore validato: pieno da 85 in su,
+  // 0,975 a 70, 0,94 a 55. Vale 1 nelle partite registrate prima, che si rigiocano identiche.
+  return somma * (g.fc ?? 1) - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus - (g.fam ?? 0);
 }
 
 // Duello logistico: quanto spesso A la spunta su B.

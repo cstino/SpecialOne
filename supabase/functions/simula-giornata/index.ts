@@ -1027,7 +1027,7 @@ function correggiFasiCronaca(cronaca: EventoPartita[], r: RisultatoPerControllo,
 //  risultato di simulaPartita. Qui si rimettono le Map al loro posto e si aggiornano le rose come fa il motore:
 //  condizione spesa e recuperata, infortuni nuovi, conto alla rovescia di quelli vecchi, esperienza di modulo e stile.
 // ------------------------------------------------------------
-type UfficialeLive = { v: number; risultato: JsonMap; cronaca: JsonMap[]; pagelle: Array<{ id: number; voto: number | null; lato: number; dettaglio?: JsonMap }>; migliore: number | null; dopo: Array<{ id: number; giocato: boolean; consumo: number; giornateFuori: number }> }
+type UfficialeLive = { v: number; risultato: JsonMap; cronaca: JsonMap[]; pagelle: Array<{ id: number; voto: number | null; lato: number; dettaglio?: JsonMap }>; migliore: number | null; dopo: Array<{ id: number; giocato: boolean; consumo: number; giornateFuori: number; recupero?: number; affaticato?: boolean }> }
 
 function risultatoDaLive(u: UfficialeLive, rose: EngineRoster[], moduli: string[], stili: Array<string | null>) {
   const r = u.risultato
@@ -1040,7 +1040,9 @@ function risultatoDaLive(u: UfficialeLive, rose: EngineRoster[], moduli: string[
       const d = dopo.get(g.id)
       if (d?.giornateFuori) { g.condizione = Math.max(0, g.condizione - d.consumo); g.infortunatoFinoA = d.giornateFuori; continue }
       if (g.infortunatoFinoA > 0) { g.infortunatoFinoA--; if (g.infortunatoFinoA === 0) g.condizione = 65; continue }
-      if (d?.giocato) g.condizione = Math.min(100, Math.max(0, g.condizione - d.consumo) + CFG.REC_GIOCATO)
+      // il recupero di chi ha giocato lo dice la partita live (motore-live/ufficiale.js, +27 dal 15/12/2026); le partite
+      // registrate prima non l'hanno e restano a +36
+      if (d?.giocato) g.condizione = Math.min(100, Math.max(0, g.condizione - d.consumo) + (d.recupero ?? CFG.REC_GIOCATO))
       else g.condizione = Math.min(100, g.condizione + (d ? CFG.REC_PANCHINA : CFG.REC_TRIBUNA))
     }
     rosa.esperienzaModulo[moduli[i]] = (rosa.esperienzaModulo[moduli[i]] || 0) + 1
@@ -1511,6 +1513,8 @@ export default {
       // Il pubblico (leghe con le conferenze stampa): moltiplicatore del bonus casa di ogni squadra,
       // 1 = pubblico contento al massimo. Nelle altre leghe la mappa resta vuota e il motore usa 1.
       const moltiplicatoriCasa = new Map<number, number>()
+      // chi esce affaticato dalla partita live (motore-live/ufficiale.js): l'allenatore lo sa con una notifica
+      const affaticati: Array<{ teamId: number; playerId: number; nome: string }> = []
       {
         const { data: righe } = await ctx.supabaseAdmin.rpc('moltiplicatori_casa', { p_league_id: leagueId })
         for (const r of (righe ?? []) as Array<{ team_id: number; moltiplicatore: number }>) moltiplicatoriCasa.set(r.team_id, Number(r.moltiplicatore))
@@ -1731,6 +1735,13 @@ export default {
         // Season 4: se la partita si e' giocata dal vivo, e' quella. Le eliminatorie decisive restano al motore di
         // sempre finche' la live non ha supplementari e rigori.
         const dalVivo = !decisiva ? ufficialiLive.get(fixture.id) ?? null : null
+        if (dalVivo) for (const x of dalVivo.dopo) {
+          if (!x.affaticato) continue
+          for (const [teamId, rosa] of [[fixture.home_team_id, homeRoster], [fixture.away_team_id, awayRoster]] as const) {
+            const g = rosa.giocatori.find((y) => y.id === x.id)
+            if (g) affaticati.push({ teamId, playerId: g.id, nome: g.nome })
+          }
+        }
         if (league.partita_live && !dalVivo && !decisiva) {
           await ctx.supabaseAdmin.rpc('segnala_anomalia', { p_titolo: 'Partita live non trovata', p_corpo: `Partita ${fixture.id} (giornata ${giornata}): manca la partita giocata dal vivo, il risultato viene dal motore di sempre.`, p_dati: { fixture_id: fixture.id } })
         }
@@ -2136,6 +2147,20 @@ export default {
               dati: { match_id: esito.match_id, giornata },
             })
           }
+        }
+
+        for (const a of affaticati) {
+          if (!squadreConPartitaNuova.has(a.teamId)) continue
+          const userId = teamUsers.get(a.teamId)
+          if (!userId) continue
+          righe.push({
+            user_id: userId,
+            league_id: leagueId,
+            tipo: 'infortunio',
+            titolo: `${a.nome} ha accusato un affaticamento`,
+            corpo: 'Ha speso più del solito ed è sceso di condizione: valuta se farlo riposare nella prossima partita.',
+            dati: { view: 'squad', player_instance_id: a.playerId, giornata },
+          })
         }
 
         for (const infortunio of nuoviInfortuni) {

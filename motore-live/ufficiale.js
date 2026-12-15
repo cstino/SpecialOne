@@ -112,10 +112,24 @@ export function risultatoUfficiale(p) {
 // difesa aggressiva costava il 30% in piu' a partita, troppo per quello che rende; con 0,5 costa circa il 15%.
 export const CONSUMO = { base: 10.5, stamina: 4.0, peso: 0.5 };
 
+// Turnover (15/12/2026, deciso col committente): i giocatori sembravano sempre in forma e si poteva schierare sempre
+// lo stesso undici. Chi ha giocato recupera +27 fino alla giornata dopo (era +36 come nel motore vecchio; panchina +40 e
+// tribuna +45 restano): chi gioca sempre cala di circa 15 punti a partita, chi ne gioca due su tre resta in piedi.
+// In piu' l'affaticamento: dopo la partita qualcuno esce piu' stanco del normale (10-20 punti in meno), piu' facile
+// per chi ha giocato tutta la partita, ha poca stamina, e' arrivato gia' stanco o ha superato i 30 anni.
+export const RECUPERO_GIOCATO = 27;
+export const AFFATICAMENTO = { base: 0.09, min: 10, max: 20 };
+// Gli anziani (committente, 15/12/2026): dai 36 anni una partita consuma il 12% in piu' per ogni anno (36: +12%, 38: +36%).
+export const ETA_FATICA = { da: 36, perAnno: 0.12 };
+const caricoEta = (eta) => (eta != null && eta >= ETA_FATICA.da ? 1 + ETA_FATICA.perAnno * (eta - ETA_FATICA.da + 1) : 1);
+
 export function dopoPartita(p) {
   let stato = (p.semeInf ^ 0x9e3779b9) >>> 0;
   const rng = () => { stato = (stato * 1664525 + 1013904223) >>> 0; return stato / 4294967296; };
   const durata = () => { const r = rng(); return r < 0.60 ? 1 + Math.floor(rng() * 2) : r < 0.90 ? 3 + Math.floor(rng() * 4) : 8 + Math.floor(rng() * 8); };
+  // un generatore a parte per gli affaticamenti, cosi' le durate degli infortuni restano quelle di prima
+  let statoAff = (p.semeInf ^ 0x85ebca6b) >>> 0;
+  const rngAff = () => { statoAff = (statoAff * 1664525 + 1013904223) >>> 0; return statoAff / 4294967296; };
   const out = new Map();
   for (let i = 0; i < 2; i++) {
     const sq = p.sq[i];
@@ -125,8 +139,16 @@ export function dopoPartita(p) {
       const fineGioco = p.eventi.find((e) => e.tipo === 'rigori_inizio')?.t ?? p.t;
       const secondi = Math.max(0, Math.min(g.uscito ?? fineGioco, fineGioco) - g.entrato), blocchi = secondi / fineGioco * (p.gol90 ? 8 : 6);
       const intensita = secondi > 0 ? 1 + CONSUMO.peso * (g.sforzo / secondi - 1) : 1;
-      const consumo = portiere ? 0 : blocchi * intensita * (CONSUMO.base - CONSUMO.stamina * ((g.a.stamina ?? 65) / 100));
-      out.set(g.id, { lato: LATO[i], giocato: true, consumo: Math.round(consumo * 10) / 10, giornateFuori: g.infortunato ? durata() : 0 });
+      let consumo = portiere ? 0 : blocchi * intensita * (CONSUMO.base - CONSUMO.stamina * ((g.a.stamina ?? 65) / 100)) * caricoEta(g.eta);
+      const giornateFuori = g.infortunato ? durata() : 0;
+      let affaticato = false;
+      if (!portiere && !giornateFuori && secondi > 0) {
+        const stamina = g.a.stamina ?? 65, cond = g.cond ?? 100, eta = g.eta ?? 26;
+        const pAff = AFFATICAMENTO.base * Math.min(1, secondi / (fineGioco * 0.95))
+          * (1 + (70 - stamina) / 50) * (1 + Math.max(0, 85 - cond) / 40) * (eta >= 30 ? 1 + (eta - 29) * 0.08 : 1);
+        if (rngAff() < pAff) { affaticato = true; consumo += AFFATICAMENTO.min + Math.floor(rngAff() * (AFFATICAMENTO.max - AFFATICAMENTO.min + 1)); }
+      }
+      out.set(g.id, { lato: LATO[i], giocato: true, consumo: Math.round(consumo * 10) / 10, giornateFuori, recupero: RECUPERO_GIOCATO, affaticato });
     }
     for (const g of sq.panchina) out.set(g.id, { lato: LATO[i], giocato: false, consumo: 0, giornateFuori: 0 });
   }

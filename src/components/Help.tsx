@@ -373,6 +373,12 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         senza entrare, che a sua volta recupera più di chi gioca. Una condizione bassa riduce
         l'overall efficace in campo, quindi ruotare la rosa non è solo una scelta di gestione:
         è anche una scelta di prestazione.</p>
+      <p>Chi gioca una partita intera la paga: dal giorno dopo ha in media una quindicina di
+        punti di condizione in meno (meno se ha molta stamina, di più se ne ha poca). Chi gioca
+        sempre si spegne in poche giornate, chi gioca due partite su tre resta in forma: in media
+        conviene cambiare tre o quattro titolari a partita. A volte, dopo la partita, un giocatore
+        accusa un <strong>affaticamento</strong> e scende di altri 10-20 punti: capita più spesso
+        a chi ha poca stamina, a chi era già stanco e ai più anziani, e te lo dice una notifica.</p>
       <p>Ogni partita giocata comporta anche un piccolo rischio di <strong>infortunio</strong>,
         più alto quanto più bassa è la condizione del giocatore e quanto più è avanti con
         l'età (i giocatori sopra i 34 anni si infortunano più spesso). La maggior parte degli

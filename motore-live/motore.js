@@ -17,7 +17,7 @@
 
 import { rnd, tra, scegliPesato } from './rng.js';
 import { CAMPO, REP, clamp, inCampo, basiDaSlot, schieramenti } from './campo.js';
-import { CFG, PIANI, DIFESE, infortunio, sostituzioniInfortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
+import { CFG, PIANI, DIFESE, fattoreCondizione, infortunio, sostituzioniInfortunio, voto, duello, ev, xy, r1, tempo, segui, pressione, forzaPressione, cambiaPossesso, minuto } from './base.js';
 import { tiro, crossInArea, fallo, calcioInizio, calcioAngolo, calcioPunizione, calcioRigore, preparaRinvio, preparaRimessa, iniziaRigori, tiroDiRigori } from './esiti.js';
 import { giocoFermo } from './pilota.js';
 import { assegna } from './ruoli.js';
@@ -65,7 +65,10 @@ function preparaSquadra(s) {
   // familiarita' col modulo e col piano (0..1, l'indice FTSG): senza il dato vale piena, nessun malus
   const familiarita = Number.isFinite(Number(s.familiarita)) && s.familiarita != null ? clamp(Number(s.familiarita), 0, 1) : 1;
   const malusFam = CFG.FAM_MALUS * (1 - familiarita);
-  const conFam = (x) => { x.fam = x.repNaturale === 'GK' ? 0 : malusFam; return x; };
+  // la condizione d'ingresso conta solo dove la partita lo dice (condConta, dal 15/12/2026): le partite registrate prima
+  // si rigiocano senza, come le hanno viste gli allenatori
+  const condConta = !!s.condConta;
+  const conFam = (x) => { x.fam = x.repNaturale === 'GK' ? 0 : malusFam; x.fc = condConta ? fattoreCondizione(x.cond) : 1; return x; };
   return {
     piano, difesa,
     nome: s.nome, sigla: s.sigla ?? s.nome.slice(0, 3).toUpperCase(),
