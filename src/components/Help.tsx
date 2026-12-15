@@ -309,6 +309,16 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         la partita, se lasci la squadra al pilota automatico, la mentalità si sposta al massimo di 2 punti nel
         finale: in avanti se stai perdendo, indietro se stai vincendo. Se guidi tu, mentalità e velocità le
         cambi dal pannello Tattica della diretta.</p>
+      <p>Nel pannello Cambi della diretta tocchi un giocatore in campo: puoi farlo uscire per uno della panchina
+        oppure <strong>scambiarlo di posto</strong> con un compagno, per esempio la punta al posto del centrocampista
+        e il centrocampista in attacco. Lo scambio non conta come cambio, si può fare anche dopo aver fatto entrare
+        qualcuno ed entra alla prima palla ferma insieme ai cambi. Ruolo e compito restano del posto: chi si sposta
+        prende quelli della posizione nuova. Il portiere non si sposta, si può solo cambiare.</p>
+      <p>Il piano ha una <strong>familiarità</strong>, come il modulo: ogni partita giocata con la stessa
+        coppia di piano d'attacco e stile di difesa vale +20%, e dopo 5 partite è piena. L'indice FTSG della
+        Formazione è la media tra la familiarità col modulo e quella col piano. Sotto il 100% i giocatori di
+        movimento rendono un po' meno: a 0% costa circa un punto in classifica ogni quattro partite. Mentalità
+        e velocità di manovra invece si cambiano liberamente, senza perdere familiarità.</p>
       <p>A ogni titolare puoi dare un <strong>ruolo</strong> e un <strong>compito</strong> dalla card
         «Schema e ruoli». Un ruolo adatto alle sue caratteristiche dà un bonus, uno sbagliato una penalità.
         Il compito sposta il suo peso fra <strong>più difesa</strong>, <strong>equilibrio</strong> e

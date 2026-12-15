@@ -170,7 +170,7 @@ export function fotografia(squadre, seme, ordini = [], tm = 0, r = 0, dove = 'gi
     mappe: mappe(p.eventi),   // dove gioca ogni squadra e da che parte attacca (analisi.js)
     sq: p.sq.map((q) => ({
       pilota: q.pilota, cambi: q.cambi, finestre: q.finestre, tattica: q.tattica, tatticaBase: q.tatticaBase, stat: q.stat,
-      ordini: q.ordini.filter((o) => o.tipo === 'cambio'),
+      ordini: q.ordini.filter((o) => o.tipo === 'cambio' || o.tipo === 'scambio'),
       inCampo: q.inCampo.map(gio), panchina: q.panchina.map(gio), usciti: q.usciti.map(gio),
     })),
   });

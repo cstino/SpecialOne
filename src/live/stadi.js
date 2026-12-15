@@ -4,12 +4,15 @@
 // una (tools della grafica: misura-stadio.py da' il riquadro di partenza, angoli-stadio.py cerca gli angoli). Conta che
 // tornino gli angoli e le linee di fondo: li' si battono i calci d'angolo e li' sta il portiere.
 //
+// 14/12/2026: l'arena base (n1) aveva il lato destro a 627, sulla pista color sabbia: la linea vera e' a 571 (la
+// conferma il cerchio di centrocampo, centrato a 380 fra 189 e 571), e i giocatori sulla fascia destra uscivano dal campo.
+//
 // Chi non ha scelto un'arena dei PallOni (Gestione -> Stadio) gioca in casa nell'arena base, uguale per tutti e per
 // ogni livello (19/11, decisione del committente): il livello dello Stadio serve solo a montare le arene piu' rare.
 import { media } from '../lib/media';
 
 export const STADI = [
-  { id: 'n1', nome: "Di paese", rarita: 'comune', box: [189.0, 343.0, 627.0, 1021.5] },
+  { id: 'n1', nome: "Di paese", rarita: 'comune', box: [189.0, 343.0, 571.0, 1021.5] },
   { id: 'n2', nome: "Universitario", rarita: 'comune', box: [231.0, 448.0, 541.0, 915.0] },
   { id: 'n3', nome: "Sul fiume", rarita: 'comune', box: [160.0, 329.0, 598.0, 1031.0] },
   { id: 'n4', nome: "Fra i palazzi popolari", rarita: 'comune', box: [223.0, 433.0, 547.0, 931.0] },

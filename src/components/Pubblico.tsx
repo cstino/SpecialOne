@@ -85,7 +85,7 @@ export function PaginaPubblico({ membership, onNavigate }: Props) {
   const andamento = useAndamento(league.id, membership.id, league.stagione_corrente ?? 1)
   const righe = useMemo(() => [...dati.teamById.values()]
     .filter((t) => t.attiva !== false)
-    .map((t) => ({ team: t, pubblico: Number(t.pubblico ?? 100) }))
+    .map((t) => ({ team: t, pubblico: Number(t.pubblico ?? 50) }))
     .sort((a, b) => b.pubblico - a.pubblico || a.team.nome.localeCompare(b.team.nome)), [dati.teamById])
   const mio = righe.find((r) => r.team.id === membership.id)
   const livelliStadio = useLivelliStadio(league.id, league.stadio_attivo)
@@ -134,7 +134,7 @@ export function PaginaPubblico({ membership, onNavigate }: Props) {
           <h3>Cosa lo muove</h3>
           <ul>
             <li><b>Conferenze stampa</b> — è la leva più forte. Rispetto per i tifosi, ambizione e difesa del club lo alzano; dare la colpa a loro o allo stadio lo affonda. Lo scherno verso gli avversari lo fa salire.</li>
-            <li><b>Risultati</b> — in casa vittoria +4, pareggio −1, sconfitta −4 (in trasferta la metà).</li>
+            <li><b>Risultati</b> — in casa vittoria +8, pareggio −2, sconfitta −8 (in trasferta la metà, nei derby il doppio).</li>
             <li><b>Derby</b> — contro la rivale dichiarata o con una rivalità oltre il 90% il risultato vale <b>il doppio</b>: vincere il derby in casa +8, perderlo −8.</li>
             <li><b>Il capitano</b> — se la protesta è forte, un buon capitano risponde ai tifosi e li calma un po'.</li>
           </ul>

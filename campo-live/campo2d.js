@@ -40,15 +40,27 @@ export function creaCampo(canvas, info = {}) {
   let arredi = null;   // { sponsor: [immagini], stemma: immagine } oppure niente
   let sfondo = null, giro = 0;   // giro: quale dei due filmati delle tribune e' in primo piano
 
-  // dal campo (metri) allo schermo (punti)
-  const P = (x, y) => (C.vert ? [C.ox + y * C.s, C.oy + (CAMPO.L - x) * C.s] : [C.ox + x * C.s, C.oy + y * C.s]);
+  // dal campo (metri) allo schermo (punti). girato: nel secondo tempo (e nel secondo supplementare) le squadre cambiano
+  // campo, come nel calcio vero (14/12/2026). Il motore gioca sempre con la casa verso x = L: si gira solo il disegno,
+  // qui, cosi' tutto quello che passa da P (giocatori, palla, scie, linee, inquadratura) cambia lato insieme e la partita
+  // calcolata resta identica. Il prato e lo stadio sono simmetrici e non si toccano.
+  let girato = () => false;
+  const P = (x0, y0) => {
+    const g = girato(), x = g ? CAMPO.L - x0 : x0, y = g ? CAMPO.W - y0 : y0;
+    return C.vert ? [C.ox + y * C.s, C.oy + (CAMPO.L - x) * C.s] : [C.ox + x * C.s, C.oy + y * C.s];
+  };
 
   function ridimensiona() {
     const W = canvas.clientWidth || 360, H = canvas.clientHeight || 560;
     C.dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     // Sul telefono il campo e' sempre in verticale (deciso dal committente il 15/11/2026): prima dipendeva dallo spazio
     // rimasto, e bastava un bottone in piu' sotto il campo per girarlo. Sugli schermi larghi decide la forma del riquadro.
-    C.W = W; C.H = H; C.vert = (globalThis.innerWidth ?? 9999) <= 560 ? true : H >= W;
+    // Eccezione (14/12/2026): se il riquadro e' nettamente piu' largo che alto (iPhone Duo chiuso: 386 x 230 punti) il
+    // campo va in orizzontale, dove viene grande il 45% in piu'. Soglia larga e con un margine per tornare indietro
+    // (1,4 per girarlo, sotto 1,2 per rimetterlo dritto): i telefoni normali (al massimo 1,2) restano sempre in verticale.
+    const forma = W / Math.max(1, H), telefono = (globalThis.innerWidth ?? 9999) <= 560;
+    C.W = W; C.H = H; C.vert = telefono ? !(forma >= 1.4 || (C.orizTelefono && forma >= 1.2)) : H >= W;
+    C.orizTelefono = telefono && !C.vert;
     // metri di margine dietro le porte e ai lati: con uno stadio da immagine se ne lascia di piu', perche' attorno
     // al campo si devono vedere le tribune (e' li' che gli stadi Ultimate e Special si animano)
     // Con lo stadio le inquadrature sono due: la PANORAMICA (margini larghi: e' la misura con cui si disegna tutto) e
@@ -450,5 +462,5 @@ export function creaCampo(canvas, info = {}) {
     ctx.setLineDash([]);
   }
 
-  return { ridimensiona, disegna, effetto, azzera, misure: C, punto: P, posti: () => pos, usaGiocatori: (m) => { giocatori = m; }, usaColori: (due) => { COLORI.squadre = due; if (C.prato) C.arredi = telaArredi(); }, usaArredi: (x) => { arredi = x; if (C.prato) C.arredi = telaArredi(); }, usaSfondo: (x) => { const cambia = !sfondo !== !x; sfondo = x; giro = 0; if (C.prato) { if (cambia) ridimensiona(); else C.prato = prato(); } } };
+  return { ridimensiona, disegna, effetto, azzera, misure: C, punto: P, gira: (v) => { girato = typeof v === 'function' ? v : () => !!v; }, posti: () => pos, usaGiocatori: (m) => { giocatori = m; }, usaColori: (due) => { COLORI.squadre = due; if (C.prato) C.arredi = telaArredi(); }, usaArredi: (x) => { arredi = x; if (C.prato) C.arredi = telaArredi(); }, usaSfondo: (x) => { const cambia = !sfondo !== !x; sfondo = x; giro = 0; if (C.prato) { if (cambia) ridimensiona(); else C.prato = prato(); } } };
 }

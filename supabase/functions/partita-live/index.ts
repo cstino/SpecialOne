@@ -155,11 +155,16 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
     for (const k of ['mentalita', 'velocita', 'pressing', 'linea']) if (typeof grezzo[k] === 'number' && Number.isFinite(grezzo[k])) ordine[k] = k === 'mentalita' || k === 'velocita' ? Math.round((grezzo[k] as number) * 10) / 10 : Math.round(grezzo[k] as number)
     if (Object.keys(ordine).length === 1) ordine = null
   } else if (grezzo?.tipo === 'cambio' && Number.isInteger(grezzo.esce) && Number.isInteger(grezzo.entra)) ordine = { tipo: 'cambio', esce: grezzo.esce, entra: grezzo.entra }
-  else if (grezzo?.tipo === 'cambi' && Array.isArray(grezzo.lista) && grezzo.lista.length >= 1 && grezzo.lista.length <= 5
-    && (grezzo.lista as Riga[]).every((x) => Number.isInteger(x?.esce) && Number.isInteger(x?.entra))) {
-    // piu' cambi confermati insieme dalla live (18/11): entrano tutti alla stessa palla ferma
+  else if (grezzo?.tipo === 'cambi' && Array.isArray(grezzo.lista) && grezzo.lista.length <= 5
+    && (grezzo.lista as Riga[]).every((x) => Number.isInteger(x?.esce) && Number.isInteger(x?.entra))
+    && (grezzo.scambi == null || (Array.isArray(grezzo.scambi) && grezzo.scambi.length <= 5 && (grezzo.scambi as Riga[]).every((x) => Number.isInteger(x?.a) && Number.isInteger(x?.b) && x.a !== x.b)))) {
+    // piu' cambi confermati insieme dalla live (18/11): entrano tutti alla stessa palla ferma. Dal 14/12 anche gli
+    // scambi di posto fra due giocatori in campo, che entrano subito dopo i cambi (chi entra si puo' gia' spostare)
     const lista = (grezzo.lista as Riga[]).map((x) => ({ esce: x.esce as number, entra: x.entra as number }))
-    if (new Set(lista.map((x) => x.esce)).size === lista.length && new Set(lista.map((x) => x.entra)).size === lista.length) ordine = { tipo: 'cambi', lista }
+    const scambi = ((grezzo.scambi ?? []) as Riga[]).map((x) => ({ a: x.a as number, b: x.b as number }))
+    const coinvolti = scambi.flatMap((x) => [x.a, x.b])
+    if ((lista.length || scambi.length) && new Set(lista.map((x) => x.esce)).size === lista.length && new Set(lista.map((x) => x.entra)).size === lista.length
+      && new Set(coinvolti).size === coinvolti.length) ordine = scambi.length ? { tipo: 'cambi', lista, scambi } : { tipo: 'cambi', lista }
   }
   else if (grezzo?.tipo === 'sostituto' && Number.isInteger(grezzo.entra)) ordine = { tipo: 'sostituto', entra: grezzo.entra }   // chi entra al posto dell'infortunato
   else if (grezzo?.tipo === 'pilota' && typeof grezzo.attivo === 'boolean') ordine = { tipo: 'pilota', attivo: grezzo.attivo, ...(grezzo.auto === true ? { auto: true } : {}), ...(diSistema && grezzo.espulso === true ? { espulso: true } : {}) }   // espulso: il gioco si ferma (flusso.js)
@@ -199,6 +204,18 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
         if (inAttesa.some((o: Riga) => o.esce === c.esce || o.entra === c.entra)) return json(409, { errore: 'Per uno di questi giocatori c’è già un cambio in attesa.' })
         if (!sq.inCampo.some((g: Riga) => g.id === c.esce)) return json(409, { errore: 'Chi deve uscire non è in campo.' })
         if (!sq.panchina.some((g: Riga) => g.id === c.entra)) return json(409, { errore: 'Chi deve entrare non è in panchina.' })
+      }
+      // gli scambi di posto: fra chi sara' in campo dopo i cambi (chi resta, o chi entra con questo ordine), mai il portiere
+      const esconoOra = new Set([...inAttesa, ...nuoviCambi].map((c: Riga) => c.esce))
+      const postoDi = (id: number): string | null => {
+        const c = nuoviCambi.find((x) => x.entra === id)
+        const g = sq.inCampo.find((x: Riga) => x.id === (c ? c.esce : id))
+        return g && (c || !esconoOra.has(id)) ? ((g.rep as string | null) ?? 'MID') : null
+      }
+      for (const x of ((ordine.scambi ?? []) as Riga[])) {
+        const ra = postoDi(x.a as number), rb = postoDi(x.b as number)
+        if (!ra || !rb) return json(409, { errore: 'Uno dei giocatori da spostare non sarà in campo.' })
+        if (ra === 'GK' || rb === 'GK') return json(409, { errore: 'Il portiere non si sposta: si può solo cambiare.' })
       }
     }
     // Il sostituto di un infortunato: vale solo durante la sosta dell'infortunio della propria squadra, finche' il
@@ -257,7 +274,29 @@ const semeDi = (fixtureId: number, versione: number) => (fixtureId * 7919 + vers
 // Stessa regola della simulazione di oggi (simula-giornata, buildLineup): chi e' infortunato, squalificato o non piu'
 // in rosa viene rimpiazzato dal migliore nel ruolo, cercato prima in panchina, poi fra chi non sta in nessun elenco;
 // la tribuna si tocca solo se altrimenti non si arriva a undici. La panchina si completa fino a 9 senza la tribuna.
-function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocatore[], battitori: Riga | null = null, piano: Riga | null = null) {
+// L'indice FTSG (familiarita'), come lo mostra la schermata Formazione (src/components/SchemaTattico.tsx,
+// quotaDisposizioneDi): meta' modulo e meta' piano. Il modulo conta le partite con questa disposizione, o eredita dalla
+// piu' simile (stessa formula di private.avanza_familiarita); il piano conta le partite con la stessa coppia
+// attacco + difesa (tabella piano_xp, dal 14/12/2026). 5 partite = pieno.
+const FAM_PIENA = 5
+const resaFamiliarita = (distanza: number) => Math.max(0, Math.min(1, 1 - 1.6 * Math.max(0, Math.min(1, distanza))))
+function quotaModulo(xp: Riga[], schema: string[]): number {
+  const uguali = (a: string[]) => a.reduce((n, s, i) => n + (s === schema[i] ? 1 : 0), 0)
+  const righe = xp.filter((r) => Array.isArray(r.disposizione) && (r.disposizione as string[]).length === 11)
+  const esatta = righe.find((r) => uguali(r.disposizione as string[]) === 11)
+  if (esatta) return Math.min(1, (esatta.partite_giocate as number) / FAM_PIENA)
+  let migliore = 0
+  for (const r of righe) migliore = Math.max(migliore, Math.min(1, (r.partite_giocate as number) / FAM_PIENA) * resaFamiliarita(1 - uguali(r.disposizione as string[]) / 11))
+  return Math.min(1, Math.round(migliore * FAM_PIENA) / FAM_PIENA)
+}
+function familiaritaDi(xpModulo: Riga[], xpPiano: Riga[], slots: string[], piano: Riga | null): number {
+  const attacco = (piano?.attacco as string | undefined) ?? 'equilibrato', difesa = (piano?.difesa as string | undefined) ?? 'equilibrato'
+  const riga = xpPiano.find((r) => r.attacco === attacco && r.difesa === difesa)
+  const quotaPiano = Math.min(1, ((riga?.partite_giocate as number | undefined) ?? 0) / FAM_PIENA)
+  return Math.round(((quotaModulo(xpModulo, slots) + quotaPiano) / 2) * 100) / 100
+}
+
+function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocatore[], battitori: Riga | null = null, piano: Riga | null = null, xpModulo: Riga[] = [], xpPiano: Riga[] = []) {
   const slots = f.disposizione && f.disposizione.length === 11 ? f.disposizione : (MODULI as Record<string, string[]>)[f.modulo]
   if (!slots || slots.length !== 11 || f.titolari.length !== 11) throw new Error(`formazione non valida (modulo ${f.modulo})`)
   const perId = new Map(rosa.map((g) => [g.id, g]))
@@ -291,6 +330,8 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
     // ampiezza, velocita') non contano piu' dal 14/12/2026: restano solo ruoli e compiti.
     piano: (piano?.attacco as string | undefined) ?? 'equilibrato', difesa: (piano?.difesa as string | undefined) ?? 'equilibrato',
     mentalita: (piano?.mentalita as number | undefined) ?? 0, velocita: (piano?.velocita as number | undefined) ?? 5,
+    // l'indice FTSG prima della partita (0..1): sotto il pieno i giocatori di movimento rendono un po' meno
+    familiarita: familiaritaDi(xpModulo, xpPiano, slots, piano),
     ruoli: f.ruoli && f.ruoli.length === 11 ? f.ruoli : null,
     compiti: f.compiti && f.compiti.length === 11 ? f.compiti : null,
     pilota: true,
@@ -409,6 +450,14 @@ export default {
       const battitoriDi = new Map(((scelte ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
       const { data: piani } = await db.from('team_piano').select('team_id, attacco, difesa, mentalita, velocita').in('team_id', idSquadre)
       const pianoDi = new Map(((piani ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
+      const [{ data: xpMod, error: eXm }, { data: xpPia, error: eXp }] = await Promise.all([
+        db.from('formation_xp').select('team_id, disposizione, partite_giocate').in('team_id', idSquadre),
+        db.from('piano_xp').select('team_id, attacco, difesa, partite_giocate').in('team_id', idSquadre),
+      ])
+      if (eXm) throw eXm
+      if (eXp) throw eXp
+      const xpModuloDi = (id: number) => ((xpMod ?? []) as Riga[]).filter((r) => r.team_id === id)
+      const xpPianoDi = (id: number) => ((xpPia ?? []) as Riga[]).filter((r) => r.team_id === id)
       const { data: giaFatte } = await db.from('partite_live').select('fixture_id, versione').in('fixture_id', partite.map((p) => p.id))
       const versioni = new Map((giaFatte ?? []).map((r) => [r.fixture_id as number, r.versione as number]))
 
@@ -417,8 +466,8 @@ export default {
         try {
           const fc = perSquadra.get(fx.home_team_id), fo = perSquadra.get(fx.away_team_id)
           if (!fc || !fo) throw new Error('manca la formazione di una delle due squadre')
-          const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null, pianoDi.get(fx.home_team_id) ?? null)
-          const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null, pianoDi.get(fx.away_team_id) ?? null)
+          const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null, pianoDi.get(fx.home_team_id) ?? null, xpModuloDi(fx.home_team_id), xpPianoDi(fx.home_team_id))
+          const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null, pianoDi.get(fx.away_team_id) ?? null, xpModuloDi(fx.away_team_id), xpPianoDi(fx.away_team_id))
           // body.seme (solo prove di sistema): un seme scelto a mano, per rigiocare una partita in cui succede una certa cosa
           const versione = (versioni.get(fx.id) ?? 0) + 1, seme = Number.isInteger(body.seme) && body.fixture_id ? (body.seme as number) : semeDi(fx.id, versione)
           const inizio = performance.now()

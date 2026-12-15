@@ -8,7 +8,7 @@
 //  si accende solo dopo che la validazione ne ha misurato l'effetto.
 // ============================================================
 
-import { cambio, minuto, ev, MAX_CAMBI, MAX_FINESTRE } from './base.js';
+import { cambio, scambio, minuto, ev, MAX_CAMBI, MAX_FINESTRE } from './base.js';
 
 export const PILOTA = {
   MINUTI_FINESTRE: [58, 68, 78],   // da che minuto si apre ciascuna finestra (piu' lo scarto della squadra)
@@ -76,6 +76,10 @@ export function giocoFermo(p, intervallo) {
     for (const o of attesa) {
       if (cambio(p, lato, o.esce, o.entra)) fatti++;
     }
+    // gli scambi di posto dopo i cambi: cosi' chi e' appena entrato si puo' gia' spostare
+    const scambi = sq.ordini.filter((o) => o.tipo === 'scambio');
+    sq.ordini = sq.ordini.filter((o) => o.tipo !== 'scambio');
+    for (const o of scambi) scambio(p, lato, o.a, o.b);
     if (sq.pilota) { fatti += cambiDelPilota(p, lato, intervallo); mentalitaDelPilota(p, lato); }
     if (fatti && !intervallo) sq.finestre++;
   }

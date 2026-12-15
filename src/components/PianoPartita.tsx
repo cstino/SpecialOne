@@ -13,7 +13,8 @@ const FASI: { fase: Fase; titolo: string; voci: Voce[] }[] = [
   { fase: 'difesa', titolo: 'Stile di difesa', voci: STILI_DIFESA },
 ]
 
-export function PianoPartita({ leagueId, teamId }: { leagueId: number; teamId: number }) {
+// onSalvato: avvisa la Formazione quando cambia la coppia attacco + difesa, per aggiornare l'indice FTSG
+export function PianoPartita({ leagueId, teamId, onSalvato }: { leagueId: number; teamId: number; onSalvato?: (attacco: string, difesa: string) => void }) {
   const [scelte, setScelte] = useState<Scelte>({ attacco: 'equilibrato', difesa: 'equilibrato', mentalita: 0, velocita: 5 })
   const [aperta, setAperta] = useState<Fase | null>(null)
   const [stato, setStato] = useState<'carico' | 'pronto' | 'salvo' | 'salvato'>('carico')
@@ -21,6 +22,8 @@ export function PianoPartita({ leagueId, teamId }: { leagueId: number; teamId: n
   // l'ultimo piano salvato davvero (per tornarci se il salvataggio fallisce) e l'attesa dei selettori
   const salvate = useRef<Scelte | null>(null)
   const attesa = useRef<number | null>(null)
+  // le partite giocate con ogni coppia attacco + difesa (tabella piano_xp): la meta' «piano» dell'indice FTSG
+  const [xp, setXp] = useState<Record<string, number> | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -30,6 +33,9 @@ export function PianoPartita({ leagueId, teamId }: { leagueId: number; teamId: n
       else if (data) { const s = { attacco: data.attacco, difesa: data.difesa, mentalita: data.mentalita ?? 0, velocita: data.velocita ?? 5 }; setScelte(s); salvate.current = s }
       setStato('pronto')
     })
+    void supabase.from('piano_xp').select('attacco, difesa, partite_giocate').eq('team_id', teamId).then(({ data }) => {
+      if (vivo) setXp(Object.fromEntries((data ?? []).map((r) => [`${r.attacco}|${r.difesa}`, r.partite_giocate])))
+    })
     return () => { vivo = false; if (attesa.current) window.clearTimeout(attesa.current) }
   }, [teamId])
 
@@ -37,7 +43,7 @@ export function PianoPartita({ leagueId, teamId }: { leagueId: number; teamId: n
     setStato('salvo'); setErrore(null)
     const { error } = await supabase.rpc('salva_piano', { p_league_id: leagueId, p_attacco: nuove.attacco, p_difesa: nuove.difesa, p_mentalita: nuove.mentalita, p_velocita: nuove.velocita })
     if (error) { if (salvate.current) setScelte(salvate.current); setErrore(error.message); setStato('pronto'); return }
-    salvate.current = nuove; setStato('salvato')
+    salvate.current = nuove; setStato('salvato'); onSalvato?.(nuove.attacco, nuove.difesa)
   }
 
   function scegli(fase: Fase, chiave: string) {
@@ -80,8 +86,19 @@ export function PianoPartita({ leagueId, teamId }: { leagueId: number; teamId: n
         </div>}
       </section>
     })}
+    {xp && stato !== 'carico' && <Familiarita partite={xp[`${scelte.attacco}|${scelte.difesa}`] ?? 0} />}
     <p className="battitori__stato" aria-live="polite">{stato === 'salvo' ? 'Salvo…' : stato === 'salvato' ? 'Salvato.' : stato === 'carico' ? 'Carico il tuo piano…' : ''}</p>
   </div>
+}
+
+// Quanto la squadra conosce la coppia attacco + difesa scelta ora: meta' dell'indice FTSG della Formazione.
+// 5 partite = 100%. Mentalita' e velocita' non contano.
+function Familiarita({ partite }: { partite: number }) {
+  const pct = Math.min(100, partite * 20)
+  return <p className="piano__familiarita">
+    Familiarità con questo piano d’attacco e questo stile di difesa: <b>{pct}%</b>
+    {pct < 100 ? ` (${partite} ${partite === 1 ? 'partita' : 'partite'} su 5). Sotto il 100% i giocatori rendono un po’ meno: cambiare attacco o difesa riparte dalle partite già giocate con la nuova coppia.` : '. Mentalità e velocità si cambiano senza perdere familiarità.'}
+  </p>
 }
 
 // Un selettore del piano: il valore, il suo nome, la barra e cosa cambia in partita a quel valore.

@@ -132,6 +132,9 @@ e criticare un giocatore non converrebbe mai. Quindi:
 - Proposte da confermare: tutti **partono al massimo** (al lancio non cambia niente); il
   bonus è **pieno già da circa 80/100** (non lineare), sotto cala fino a 0; i risultati
   pesano poco, per evitare la **spirale** (perdi → pubblico scontento → meno bonus → perdi).
+- **Cambiato (15/12/2026, committente)**: non si parte più da 100 ma da **50**, e i risultati pesano il
+  **doppio**: in casa +8 / −2 / −8, in trasferta +4 / −1 / −4, nei derby ancora il doppio. Da 100 il bonus,
+  pieno già da 80, non si muoveva per mezza stagione. Migrazione `20261215100000_pubblico_parte_da_50.sql`.
 - Tecnica: opzione "moltiplicatore del bonus casa" in `engine/engine.js` (`opt.campoNeutro`
   oggi vale 0 o 2,0, riga ~566), **default 1**, così senza l'opzione il motore resta identico;
   poi si rilancia la suite di validazione e si confrontano i numeri con

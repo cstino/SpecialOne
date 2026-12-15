@@ -156,6 +156,11 @@ export const CFG = {
   FATICA_PRESSING: 0.22,     // il pressing alto stanca di piu', quello basso di meno
   FATICA_VELOCITA: 0.08,     // la manovra veloce stanca di piu', quella lenta di meno
   FATICA_MENTALITA: 0.03,    // chi attacca con tanti uomini corre di piu' (solo la mentalita' offensiva)
+  // familiarita' (indice FTSG, 14/12/2026): media tra modulo e piano (attacco + difesa), da 0 a 1. A 0 ogni giocatore
+  // di movimento perde questi punti in ogni giocata. Piu' basso dei 3,5 del motore vecchio (engine/config.js
+  // FAM_MALUS_MAX) perche' qui tocca ogni gesto, in attacco e in difesa: a 3,5 un indice al 50% costava 12 punti a
+  // stagione e nessuna contromossa conveniva piu'. A 1,5: 50% circa -5, 0% circa -10 (prova-familiarita-live.mjs)
+  FAM_MALUS: 1.5,
 };
 
 // I pesi dicono quanto ciascun attributo conta in quel gesto. Sommano a 1:
@@ -192,7 +197,8 @@ export function voto(g, gesto) {
   // chi e' alto salta piu' su: conta nei colpi di testa e nei duelli aerei (se l'altezza si conosce)
   if (g.alt && (gesto === 'testa' || gesto === 'aereo')) somma += (g.alt - CFG.ALTEZZA_RIF) * CFG.PESO_ALTEZZA;
   // g.bonus: quanto il giocatore sa fare il ruolo che gli e' stato dato (ruoli.js), zero col ruolo base
-  return somma - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus;
+  // g.fam: il malus di familiarita' della squadra (preparaSquadra), zero per il portiere e a indice pieno
+  return somma - CFG.PESO_FATICA * g.fatica * g.fatica + g.bonus - (g.fam ?? 0);
 }
 
 // Duello logistico: quanto spesso A la spunta su B.
@@ -442,6 +448,19 @@ export function cambio(p, lato, esceId, entraId) {
   sq.usciti.push(esce);
   sq.cambi++;
   ev(p, 'cambio', lato, entra, { g2: esce.id });
+  return true;
+}
+
+// Due giocatori in campo si scambiano il posto (14/12/2026, richiesta degli allenatori: dopo un cambio senza un
+// sostituto dello stesso ruolo, si adatta la squadra). Come nel cambio il ruolo e il compito sono della posizione: chi
+// si sposta prende quelli del posto nuovo. Non consuma cambi. Il portiere non si scambia (si cambia e basta).
+export function scambio(p, lato, aId, bId) {
+  const sq = p.sq[lato];
+  const a = sq.inCampo.find((g) => g.id === aId), b = sq.inCampo.find((g) => g.id === bId);
+  if (!a || !b || a === b || a.rep === 'GK' || b.rep === 'GK') return false;
+  for (const k of ['slot', 'rep', 'base', 'ruolo', 'compito', 'su']) { const t = a[k]; a[k] = b[k]; b[k] = t; }
+  for (const g of [a, b]) { g.bonus = bonusRuolo(g, g.ruolo); g.rateFatica = g.rateBase * energiaCompito(g.slot, g.compito); }
+  ev(p, 'scambio', lato, a, { g2: b.id });
   return true;
 }
 

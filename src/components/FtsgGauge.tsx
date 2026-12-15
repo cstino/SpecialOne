@@ -1,6 +1,8 @@
 type FtsgGaugeProps = {
   moduloPct: number
   stilePct: number
+  // nome della meta' turchese: lo stile di gioco, o il piano partita nelle leghe con la partita live
+  secondaMeta?: string
   onClick?: () => void
 }
 
@@ -15,7 +17,7 @@ type FtsgGaugeProps = {
 // punto (ore 3): il modulo cresce in senso orario passando sopra, lo
 // stile in senso antiorario passando sotto — due lancette che corrono in
 // direzioni opposte da un'origine comune, non due archi indipendenti.
-export function FtsgGauge({ moduloPct, stilePct, onClick }: FtsgGaugeProps) {
+export function FtsgGauge({ moduloPct, stilePct, secondaMeta = 'stile di gioco', onClick }: FtsgGaugeProps) {
   const indice = Math.round((moduloPct + stilePct) / 2)
   const cx = 50
   const cy = 50
@@ -27,7 +29,7 @@ export function FtsgGauge({ moduloPct, stilePct, onClick }: FtsgGaugeProps) {
   // dirette, senza calcolare la circonferenza a mano.
   const orario = `M ${oreNove} A ${r} ${r} 0 0 1 ${oreTre}` // modulo: ore 9 -> sopra -> ore 3
   const antiorario = `M ${oreNove} A ${r} ${r} 0 0 0 ${oreTre}` // stile: ore 9 -> sotto -> ore 3
-  const label = `Indice FTSG ${indice}%: modulo ${Math.round(moduloPct)}%, stile di gioco ${Math.round(stilePct)}%. Tocca per i dettagli.`
+  const label = `Indice FTSG ${indice}%: modulo ${Math.round(moduloPct)}%, ${secondaMeta} ${Math.round(stilePct)}%. Tocca per i dettagli.`
   return (
     <button type="button" className="ftsg-gauge__ring" onClick={onClick} aria-label={label}>
       <svg viewBox="0 0 100 100">

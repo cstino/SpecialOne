@@ -174,6 +174,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   for (const b of radice.querySelectorAll('[data-senti]')) b.addEventListener('click', () => { audio = true; segnaAudio(); sblocca(); accendiTifo(true); suonaEsultanza(0); });
   const campo = creaCampo(el('#campo'));
   let p, reg, regia, seme = 0, iTempo = 0, r = 0, iF = 0, iE = 0;
+  // secondo tempo e secondo supplementare: le squadre hanno cambiato campo (14/12/2026). Lo legge il disegno a ogni
+  // punto, anche per gli effetti (gol, parate) che scattano prima del fotogramma. I rigori si tirano dove capita.
+  campo.gira(() => iTempo === 1 || iTempo === 3);
   let fase = 'gioco', pausa = false, vel = 1, attesa = 0, salto = true, ultimo = 0;
   let gol = [0, 0], num = null, righe = [], marcatori = [[], []];
   const scritto = new Map();
@@ -804,6 +807,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l, `Infortunio \u00b7 ${siglaSq(l)}`, `${nome(e.g)} deve uscire`); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
     else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l, `Esce ${nome(e.g2)} \u00b7 ${siglaSq(l)}`, `Entra ${nome(e.g)}`);
+    else if (e.tipo === 'scambio') cronaca(`${sq}: ${nome(e.g)} e ${nome(e.g2)} si scambiano di posto`, m, '', 'cambio', l, `${siglaSq(l)} cambia posizioni`, `${nome(e.g)} ⇄ ${nome(e.g2)}`);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l, siglaSq(l), 'Cambio di tattica');
   }
 
@@ -972,7 +976,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         + '</svg>';
     }
     let scelta = { esce: null, entra: null, tattica: null }, quale = null, vista = 'squadre', latoAnalisi = 0;
-    let bozza = [], menuDi = null;   // i cambi preparati e non ancora confermati; il titolare di cui si sceglie il sostituto
+    let bozza = [], menuDi = null, scambiB = [];   // scambiB: gli scambi di posto preparati, { a, b } = due posti (l'id del titolare)   // i cambi preparati e non ancora confermati; il titolare di cui si sceglie il sostituto
     const VERSO = { avversario: 'All\u2019avversario', arbitro: 'All\u2019arbitro', giocatori: 'Ai tuoi', tutti: 'A tutti' };
     const RARITA = { comune: '#d9dbe3', rara: '#58b6ff', ultimate: '#d07bff', special: '#ffcf5a' };
     const pc = (a, b) => (b ? Math.round((100 * a) / b) : 0);
@@ -1065,7 +1069,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       const soloDaGuardare = tipo === 'analisi' || tipo === 'cronaca';
       if ((arb.espulso || fase === 'fine') && !soloDaGuardare) return;
       if (ric && !soloDaGuardare && com?.lato == null) return;   // chi guarda una partita non sua non da' ordini
-      quale = tipo; foglio.dataset.tipo = tipo; scelta = { esce: null, entra: null, tattica: null }; bozza = []; menuDi = null; disegnaFoglio(); foglio.hidden = false;
+      quale = tipo; foglio.dataset.tipo = tipo; scelta = { esce: null, entra: null, tattica: null }; bozza = []; scambiB = []; menuDi = null; disegnaFoglio(); foglio.hidden = false;
       if (ric) aggiornaFoto();
     }
     function disegnaFoglio() {
@@ -1162,23 +1166,34 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
           const attesaEsce = new Set(inAttesa.map((o) => o.esce)), attesaEntra = new Set(inAttesa.map((o) => o.entra));
           // la bozza perde da sola quello che nel frattempo non vale piu' (un infortunio, un'espulsione, un cambio del secondo)
           bozza = bozza.filter((x) => sq.inCampo.some((g) => g.id === x.esce) && sq.panchina.some((g) => g.id === x.entra) && !attesaEsce.has(x.esce) && !attesaEntra.has(x.entra));
+          // gli scambi di posto gia' confermati e non ancora entrati: quei giocatori restano fermi finche' non avviene
+          const attesaScambio = new Set(sq.ordini.filter((o) => o.tipo === 'scambio').flatMap((o) => [o.a, o.b]));
+          for (const id of attesaScambio) attesaEsce.add(id);
+          scambiB = scambiB.filter((x) => [x.a, x.b].every((id) => sq.inCampo.some((g) => g.id === id) && !attesaEsce.has(id)));
           const liberi = rimasti - bozza.length;
           nelDoc('#foglioTitolo').textContent = 'Formazione';
           nelDoc('#foglioSotto').textContent = rimasti <= 0 ? 'Hai finito i cambi' : `${liberi === 1 ? 'Ti resta 1 cambio' : `Ti restano ${liberi} cambi`} su 5${bozza.length ? ` · ${bozza.length} da confermare` : ''}`;
           const nelCampo = sq.inCampo.map((g) => ({ ...g, slot: g.slot ?? g.posizioni?.[0] ?? 'CM' }));
           if (menuDi != null && !nelCampo.some((g) => g.id === menuDi)) menuDi = null;
-          const mostrati = nelCampo.map((t) => { const x = bozza.find((y) => y.esce === t.id), e = x && sq.panchina.find((g) => g.id === x.entra);
-            return e ? { ...e, slot: t.slot, _tit: t, _nuovo: true } : { ...t, _tit: t }; });
+          // chi sta in ogni posto dopo i cambi della bozza, poi dopo gli scambi di posto (14/12/2026): lo scambio sposta le
+          // persone, il posto (slot, ruolo, compito) resta dov'e'
+          const chiIn = new Map(nelCampo.map((t) => { const x = bozza.find((y) => y.esce === t.id), e = x && sq.panchina.find((g) => g.id === x.entra);
+            return [t.id, e ? { ...e, _nuovo: true } : { ...t }]; }));
+          const persona = new Map(chiIn);
+          for (const x of scambiB) { const pa = chiIn.get(x.a), pb = chiIn.get(x.b); persona.set(x.a, { ...pb, _scambio: true }); persona.set(x.b, { ...pa, _scambio: true }); }
+          const mostrati = nelCampo.map((t) => ({ ...persona.get(t.id), slot: t.slot, _tit: t }));
           const linee = lineeDi(mostrati);
-          const firma = JSON.stringify([nelCampo.map((g) => [g.id, g.slot, Math.round(energiaDi(g) / 5), g.gialli, g.infortunato]), sq.panchina.map((g) => g.id), inAttesa.map((o) => [o.esce, o.entra]), rimasti, bozza, menuDi]);
+          const firma = JSON.stringify([nelCampo.map((g) => [g.id, g.slot, Math.round(energiaDi(g) / 5), g.gialli, g.infortunato]), sq.panchina.map((g) => g.id), inAttesa.map((o) => [o.esce, o.entra]), [...attesaScambio], rimasti, bozza, scambiB, menuDi]);
           if (corpo.dataset.formazione !== firma) {
             corpo.dataset.formazione = firma;
             const tela = (id, slot) => `<canvas width="300" height="300" data-busto="${id}" data-slot="${esc(slot ?? '')}"></canvas>`;
             const ICONA_CAMBIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v11M3.5 11.5 7 15l3.5-3.5M17 20V9M13.5 12.5 17 9l3.5 3.5"/></svg>';
-            const pedina = (m, stile) => { const t = m._tit, en = energiaDi(m), attesa = attesaEsce.has(t.id), apri = !attesa && (m._nuovo || liberi > 0), aperto = menuDi === t.id;
-              return `<button class="fmGio ${m._nuovo ? 'nuovo' : ''} ${aperto ? 'sel' : ''} ${attesa ? 'attesa' : ''}" data-posto="${t.id}" ${apri ? '' : 'disabled'} ${stile}`
-                + ` aria-label="${esc(m.nome)}${m._nuovo ? `, entra al posto di ${esc(t.nome)}` : ''}">`
-                + `<span class="fmFig">${tela(m.id, m.slot)}${m._nuovo ? `<i class="fmCambio">${ICONA_CAMBIO}</i>` : ''}</span>`
+            const ICONA_SCAMBIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14.5 4.5 18 8l-3.5 3.5M20 16H6M9.5 12.5 6 16l3.5 3.5"/></svg>';
+            // ogni giocatore di movimento si puo' toccare anche a cambi finiti: lo si puo' sempre spostare di posto
+            const pedina = (m, stile) => { const t = m._tit, en = energiaDi(m), attesa = attesaEsce.has(t.id) || attesaEsce.has(m.id), apri = !attesa && (m._nuovo || liberi > 0 || t.slot !== 'GK'), aperto = menuDi === t.id;
+              return `<button class="fmGio ${m._nuovo || m._scambio ? 'nuovo' : ''} ${aperto ? 'sel' : ''} ${attesa ? 'attesa' : ''}" data-posto="${t.id}" ${apri ? '' : 'disabled'} ${stile}`
+                + ` aria-label="${esc(m.nome)}${m._nuovo ? `, entra al posto di ${esc(t.nome)}` : m._scambio ? `, spostato in ${esc(t.slot)}` : ''}">`
+                + `<span class="fmFig">${tela(m.id, m.slot)}${m._nuovo ? `<i class="fmCambio">${ICONA_CAMBIO}</i>` : m._scambio ? `<i class="fmCambio">${ICONA_SCAMBIO}</i>` : ''}</span>`
                 + `<b>${esc(cognome(m.nome))}</b><small>${esc(m.slot)}${segni(m, attesa)}${m._nuovo ? '' : `<em title="Energia ${en}%"><i style="width:${en}%;background:${tinta(en)}"></i></em>`}</small></button>`; };
             let campoHtml = '';
             linee.forEach((R, j) => { const y = linee.length > 1 ? 88.5 - j * (77 / (linee.length - 1)) : 50, larghi = R.length === 2 && R.every((g) => /^[LR]/.test(g.slot)), passo = larghi ? 56 : Math.min(24, 88 / R.length);
@@ -1204,17 +1219,28 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
               const riga = ({ g, v, fit }) => `<button class="fmRiga ${g.id === x?.entra ? 'sel' : ''}" data-metti="${g.id}"><span class="fmFig">${tela(g.id, t.slot)}</span>`
                 + `<span class="fmChi"><b>${esc(cognome(g.nome))}</b><small>${(g.posizioni ?? []).slice(0, 3).map((pz) => etichetta(pz)).join('')}</small></span>`
                 + `<i class="fmFit ${fit}">${NOME_FIT[fit]}</i><span class="fmOvr"><b class="${v < g.ovr ? 'ridotto' : ''}">${v}</b>${v !== g.ovr ? `<s>${g.ovr}</s>` : ''}</span></button>`;
-              menu = `<div class="fmMenu" role="dialog" aria-label="Chi entra al posto di ${esc(t.nome)}"><div class="fmMenuTesta"><span>Chi entra per <b>${esc(cognome(t.nome))}</b> ${etichetta(t.slot)}</span><button class="fmVia" data-via="1">Indietro</button></div>`
+              // lo scambio di posto (14/12/2026): chi sta in questo posto va in un altro posto di movimento, e chi c'era viene qui.
+              // Il numero e' quello di chi si sposta nel posto nuovo, come nell'elenco della panchina.
+              const qui = chiIn.get(t.id), sc = scambiB.find((y) => y.a === t.id || y.b === t.id);
+              const altri = t.slot === 'GK' ? [] : nelCampo.filter((u) => u.id !== t.id && u.slot !== 'GK' && !attesaEsce.has(u.id) && !attesaEsce.has(chiIn.get(u.id)?.id));
+              const rigaSposta = (u) => { const lui = chiIn.get(u.id), v = Math.round(ovrNelPosto(qui, u.slot)), sel = sc && (sc.a === u.id || sc.b === u.id);
+                return `<button class="fmRiga ${sel ? 'sel' : ''}" data-scambia="${u.id}"><span class="fmFig">${tela(lui.id, u.slot)}</span>`
+                  + `<span class="fmChi"><b>${esc(cognome(lui.nome))}</b><small>${esc(cognome(qui.nome))} va ${etichetta(u.slot)} · lui ${etichetta(t.slot)}</small></span>`
+                  + `<span class="fmOvr"><b class="${v < qui.ovr ? 'ridotto' : ''}">${v}</b>${v !== qui.ovr ? `<s>${qui.ovr}</s>` : ''}</span></button>`; };
+              const puoEntrare = liberi > 0 || x;
+              menu = `<div class="fmMenu" role="dialog" aria-label="Cambia o sposta ${esc(qui.nome)}"><div class="fmMenuTesta"><span>${puoEntrare ? 'Chi entra per' : 'Sposta'} <b>${esc(cognome(qui.nome))}</b> ${etichetta(t.slot)}</span><button class="fmVia" data-via="1">Indietro</button></div>`
                 + `<div class="fmMenuLista">${x ? `<button class="fmRiga rimetti" data-rimetti="${t.id}"><span class="fmFig">${tela(t.id, t.slot)}</span><span class="fmChi"><b>Rimetti ${esc(cognome(t.nome))}</b><small>Annulla questo cambio</small></span></button>` : ''}`
-                + `${cand.length ? cand.map(riga).join('') : '<p>Nessuno in panchina può entrare.</p>'}</div></div>`;
+                + `${!puoEntrare ? '' : cand.length ? cand.map(riga).join('') : '<p>Nessuno in panchina può entrare.</p>'}`
+                + `${altri.length ? `<h4 class="fmSposta">Oppure cambia posto con un compagno</h4>${sc ? `<button class="fmRiga rimetti" data-disfa="${t.id}"><span class="fmChi"><b>Annulla lo spostamento</b><small>Torna ognuno al suo posto</small></span></button>` : ''}${altri.map(rigaSposta).join('')}` : ''}</div></div>`;
             }
             corpo.innerHTML = `<div class="fmCampo"><i class="fmArea su"></i><i class="fmArea giu"></i><i class="fmCerchio"></i>${campoHtml}</div>`
-              + `<h3>Panchina <span>${bozza.length ? 'tocca chi è uscito per rimetterlo' : 'tocca un giocatore in campo per cambiarlo'}</span></h3>${panca.length ? `<div class="fmPanca">${panca.join('')}</div>` : '<p>Panchina vuota.</p>'}` + menu;
+              + `<h3>Panchina <span>${bozza.length ? 'tocca chi è uscito per rimetterlo' : 'tocca un giocatore in campo per cambiarlo o spostarlo'}</span></h3>${panca.length ? `<div class="fmPanca">${panca.join('')}</div>` : '<p>Panchina vuota.</p>'}` + menu;
             for (const c of corpo.querySelectorAll('canvas[data-busto]')) { const id = Number(c.dataset.busto); opzioni.figura(c, { id, slot: c.dataset.slot, numero: reg.giocatori.get(id)?.numero }, IO, foto[id] ?? null); }
           }
-          const ok = nelDoc('#foglioOk'), n = bozza.length;
-          ok.disabled = n === 0; ok.textContent = n ? `Conferma ${n === 1 ? 'il cambio' : `${n} cambi`}` : 'Tocca un giocatore in campo per cambiarlo';
-          nelDoc('#foglioNota').textContent = n ? 'Finché non confermi puoi annullare. Confermati, i cambi non si annullano più.' : fase === 'intervallo' ? 'I cambi entrano all’inizio del secondo tempo.' : 'I cambi entrano tutti insieme alla prima palla ferma.';
+          const ok = nelDoc('#foglioOk'), n = bozza.length, ns = scambiB.length;
+          const testo = [n ? (n === 1 ? 'il cambio' : `${n} cambi`) : '', ns ? (ns === 1 ? 'lo spostamento' : `${ns} spostamenti`) : ''].filter(Boolean).join(' e ');
+          ok.disabled = n + ns === 0; ok.textContent = testo ? `Conferma ${testo}` : 'Tocca un giocatore in campo per cambiarlo o spostarlo';
+          nelDoc('#foglioNota').textContent = n + ns ? 'Finché non confermi puoi annullare. Confermati, non si annullano più. Gli spostamenti non contano come cambi.' : fase === 'intervallo' ? 'I cambi e gli spostamenti entrano all’inizio del secondo tempo.' : 'I cambi e gli spostamenti entrano tutti insieme alla prima palla ferma.';
           return;
         }
         {
@@ -1249,6 +1275,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       else if (b.dataset.via) menuDi = null;
       else if (b.dataset.metti && menuDi != null) { bozza = [...bozza.filter((x) => x.esce !== menuDi), { esce: menuDi, entra: Number(b.dataset.metti) }]; menuDi = null; }
       else if (b.dataset.rimetti) { bozza = bozza.filter((x) => x.esce !== Number(b.dataset.rimetti)); menuDi = null; }
+      else if (b.dataset.scambia && menuDi != null) { const u = Number(b.dataset.scambia), gia = scambiB.some((x) => (x.a === menuDi && x.b === u) || (x.a === u && x.b === menuDi));
+        scambiB = scambiB.filter((x) => ![x.a, x.b].includes(menuDi) && ![x.a, x.b].includes(u)); if (!gia) scambiB.push({ a: menuDi, b: u }); menuDi = null; }
+      else if (b.dataset.disfa) { const u = Number(b.dataset.disfa); scambiB = scambiB.filter((x) => x.a !== u && x.b !== u); menuDi = null; }
       else if (b.dataset.annulla) { bozza = bozza.filter((x) => x.esce !== Number(b.dataset.annulla)); menuDi = null; }
       else
       if (b.dataset.esce) scelta.esce = Number(b.dataset.esce) === scelta.esce ? null : Number(b.dataset.esce);
@@ -1256,10 +1285,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       else if (b.dataset.t) scelta.tattica = { ...scelta.tattica, [b.dataset.t]: Number(b.dataset.v) };
       else if (b.id === 'foglioOk') {
         if (quale === 'cambi' && opzioni.figura) {
-          if (!bozza.length) return;
+          if (!bozza.length && !scambiB.length) return;
           const lista = bozza.map((x) => ({ esce: x.esce, entra: x.entra }));
-          if (ordina0(lista.length === 1 ? { tipo: 'cambio', ...lista[0] } : { tipo: 'cambi', lista })) avviso(lista.length === 1 ? 'CAMBIO IN ARRIVO' : `${lista.length} CAMBI IN ARRIVO`, 'chiaro');
-          bozza = []; menuDi = null;
+          // negli scambi i posti diventano persone: chi ci sara' dopo i cambi (il sostituto, se il posto ne ha uno)
+          const chi = (posto) => bozza.find((x) => x.esce === posto)?.entra ?? posto;
+          const scambi = scambiB.map((x) => ({ a: chi(x.a), b: chi(x.b) }));
+          const ordine = !scambi.length && lista.length === 1 ? { tipo: 'cambio', ...lista[0] } : { tipo: 'cambi', lista, ...(scambi.length ? { scambi } : {}) };
+          if (ordina0(ordine)) avviso(!lista.length ? (scambi.length === 1 ? 'SPOSTAMENTO IN ARRIVO' : 'SPOSTAMENTI IN ARRIVO') : lista.length === 1 ? 'CAMBIO IN ARRIVO' : `${lista.length} CAMBI IN ARRIVO`, 'chiaro');
+          bozza = []; scambiB = []; menuDi = null;
         } else if (quale === 'cambi' && scelta.esce != null && scelta.entra != null) {
           if (ordina0({ tipo: 'cambio', esce: scelta.esce, entra: scelta.entra })) avviso('CAMBIO IN ARRIVO', 'chiaro');
         } else if (quale === 'tattica') {

@@ -23,6 +23,7 @@ import { LoadingLogo } from './LoadingLogo'
 import { PopupSpiegazione } from './PopupSpiegazione'
 import { SFONDO_FASE_VERTICALE, useFaseSquadra } from '../lib/faseSquadra'
 import { FtsgGauge } from './FtsgGauge'
+import { PIANI_ATTACCO, STILI_DIFESA } from '../lib/piano'
 import { Icona } from './Icona'
 import { ruoloIt, ruoliIt } from '../lib/ruoli'
 
@@ -397,6 +398,10 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   const [giornata, setGiornata] = useState(1)
   const [esperienzaModulo, setEsperienzaModulo] = useState<Record<string, number>>({})
   const [esperienzaStile, setEsperienzaStile] = useState<Record<string, number>>({})
+  // Leghe con la partita live: la meta' turchese dell'indice e' il piano partita (coppia attacco + difesa salvata nel
+  // Piano), non piu' lo stile di gioco. pianoPartite = partite giocate con quella coppia (tabella piano_xp).
+  const [pianoFtsg, setPianoFtsg] = useState<{ attacco: string; difesa: string; partite: number } | null>(null)
+  const [pianoXpTutte, setPianoXpTutte] = useState<Record<string, number>>({})
   const [ftsgInfoOpen, setFtsgInfoOpen] = useState(false)
 
   // La scheda giocatore gestisce da se' Escape e blocco dello scorrimento:
@@ -457,6 +462,15 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
       if (active) setModuliPersonalizzati((moduliSalvati ?? []) as ModuloPersonalizzato[])
       if (formationXpError) { setError(formationXpError.message); setLoading(false); return }
       if (stileXpError) { setError(stileXpError.message); setLoading(false); return }
+      if (league.partita_live) {
+        const [{ data: pianoOra }, { data: pianoXp }] = await Promise.all([
+          supabase.from('team_piano').select('attacco, difesa').eq('team_id', membership.id).maybeSingle(),
+          supabase.from('piano_xp').select('attacco, difesa, partite_giocate').eq('team_id', membership.id),
+        ])
+        const attacco = pianoOra?.attacco ?? 'equilibrato', difesa = pianoOra?.difesa ?? 'equilibrato'
+        const tutte = Object.fromEntries((pianoXp ?? []).map((r) => [`${r.attacco}|${r.difesa}`, r.partite_giocate as number]))
+        if (active) { setPianoXpTutte(tutte); setPianoFtsg({ attacco, difesa, partite: tutte[`${attacco}|${difesa}`] ?? 0 }) }
+      }
       if (active) {
         setEsperienzaModulo(Object.fromEntries((formationXp ?? []).map((riga) => [riga.modulo, riga.partite_giocate])))
         setEsperienzaStile(Object.fromEntries((stileXp ?? []).map((riga) => [riga.stile, riga.partite_giocate])))
@@ -648,7 +662,10 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
   // l'esperienza del solo nome del modulo: lo stesso modulo ha una riga per ogni disposizione provata, e prendere
   // quella sbagliata mostrava per esempio 60% a chi ha giocato 12 partite con il suo 3-4-3 (21/11/2026).
   const ftsgModuloPct = Math.round(quotaDisposizioneDi(xpDisposizione, slots) * 100)
-  const ftsgStilePct = Math.min(100, ((esperienzaStile[stile] ?? 0) / FAM_PARTITE_PIENA) * 100)
+  const ftsgStilePct = Math.min(100, (((senzaStile ? pianoFtsg?.partite : esperienzaStile[stile]) ?? 0) / FAM_PARTITE_PIENA) * 100)
+  const pianoFtsgNome = pianoFtsg
+    ? `${PIANI_ATTACCO.find((v) => v.chiave === pianoFtsg.attacco)?.nome ?? pianoFtsg.attacco} + ${STILI_DIFESA.find((v) => v.chiave === pianoFtsg.difesa)?.nome ?? pianoFtsg.difesa}`
+    : null
 
   const locations: Record<PlayerZone, PlayerLocation[]> = {
     starter: titolari.map((id, index) => ({ zone: 'starter', index, id })),
@@ -1188,7 +1205,7 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
               <span>OVR titolari</span>
             </div>}
             <div className="formation-ftsg">
-              <FtsgGauge moduloPct={ftsgModuloPct} stilePct={ftsgStilePct} onClick={() => setFtsgInfoOpen(true)} />
+              <FtsgGauge moduloPct={ftsgModuloPct} stilePct={ftsgStilePct} secondaMeta={senzaStile ? 'piano partita' : 'stile di gioco'} onClick={() => setFtsgInfoOpen(true)} />
               <span>Familiarità</span>
             </div>
             <div className="formation-tattica">
@@ -1246,7 +1263,8 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
               <span>Piano</span>
             </button>}
           </div>
-          {piazzati && <PianoPartita leagueId={league.id} teamId={membership.id} />}
+          {piazzati && <PianoPartita leagueId={league.id} teamId={membership.id}
+            onSalvato={(attacco, difesa) => setPianoFtsg({ attacco, difesa, partite: pianoXpTutte[`${attacco}|${difesa}`] ?? 0 })} />}
           {piazzati && <h3 className="piano__titolo">Calci piazzati</h3>}
           {piazzati && <Battitori leagueId={league.id} teamId={membership.id}
             titolari={posti.flatMap(({ slot, index }) => { const g = players.find((x) => x.id === titolari[index]); return g ? [{ id: g.id, nome: g.nome, attributi: g.attributi, slot }] : [] })} />}
@@ -1404,7 +1422,18 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
       {ftsgInfoOpen && <div className="popup-spiegazione-sfondo" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) setFtsgInfoOpen(false) }}>
         <div className="popup-spiegazione" role="dialog" aria-modal="true" aria-label="Indice FTSG">
           <h2>Indice FTSG</h2>
-          <div className="popup-spiegazione__corpo">
+          {senzaStile ? <div className="popup-spiegazione__corpo">
+            <p><strong>Familiarità tattiche e stile di gioco.</strong> La percentuale al centro è la media
+              tra quanto la squadra conosce il modulo schierato ora (metà viola) e quanto conosce il piano
+              partita (metà turchese): il piano d'attacco insieme allo stile di difesa.</p>
+            <p>Ogni partita giocata vale <strong>+20%</strong> di familiarità con quel modulo e con quella
+              coppia di attacco e difesa. Cambiare modulo, piano d'attacco o stile di difesa fa scendere
+              l'indice. Mentalità e velocità di manovra invece si cambiano liberamente, anche in partita.</p>
+            <p>Sotto il 100% i giocatori di movimento rendono un po' meno in ogni giocata. Il calo è
+              piccolo, ma pesa su tutta la partita: a 0% vale circa un punto in classifica ogni quattro
+              partite, a 50% la metà.</p>
+            <p>Modulo <strong>{Math.round(ftsgModuloPct)}%</strong> · Piano <strong>{Math.round(ftsgStilePct)}%</strong>{pianoFtsgNome ? <> ({pianoFtsgNome})</> : null}</p>
+          </div> : <div className="popup-spiegazione__corpo">
             <p><strong>Familiarità tattiche e stile di gioco.</strong> La percentuale al centro è la media
               tra quanto la squadra conosce il modulo scelto ora (metà viola) e quanto conosce lo stile di
               gioco scelto ora (metà turchese).</p>
@@ -1412,7 +1441,7 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
               stile. Cambiarne anche solo uno per una giornata fa scendere l'indice: un modulo nuovo insieme
               a uno stile nuovo equivalgono a 0%.</p>
             <p>Modulo <strong>{Math.round(ftsgModuloPct)}%</strong> · Stile di gioco <strong>{Math.round(ftsgStilePct)}%</strong></p>
-          </div>
+          </div>}
           <button className="button button--primary" type="button" onClick={() => setFtsgInfoOpen(false)}>Ho capito</button>
         </div>
       </div>}

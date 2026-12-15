@@ -1193,6 +1193,8 @@ li.is-mia .dash-vetta__pos { color: var(--fz-luce); }
 .piano__riga small { color: rgba(255,255,255,.62); font-size: .76rem; line-height: 1.4; }
 .piano__riga small i { font-style: normal; font-weight: 700; color: color-mix(in srgb, var(--fz-luce, #b78bff) 55%, #fff); margin-right: 4px; }
 .piano__riga .piano__rischio i { color: #ffb86b; }
+.piano__familiarita { margin: 14px 2px 0; color: rgba(255,255,255,.72); font-size: .84rem; line-height: 1.45; }
+.piano__familiarita b { color: #3fc7d6; font-weight: 800; }
 /* I selettori del piano (14/12/2026): mentalita' da -5 a +5 e velocita' di manovra da 0 a 10. La barra si colora
    dal centro (mentalita': blu verso la difesa, rosso verso l'attacco) o da sinistra (velocita'). */
 .piano-selettore { display: grid; gap: 8px; padding: 12px 14px 13px; }

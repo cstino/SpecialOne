@@ -49,6 +49,7 @@ function giocatore(g, slot, base) {
 
 // squadra = { nome, sigla, slots: ['GK','LB',...], titolari: [{ id, nome, posizioni, ovr, a }], panchina: [...],
 //             mentalita: -5..+5 e velocita: 0..10 (il piano partita, come li sceglie l'allenatore),
+//             familiarita: 0..1 (indice FTSG: media modulo + piano; assente = 1, nessun malus),
 //             tattica: { mentalita: -2..2, velocita: -1..1, pressing: -1..1, linea: -1..1 } (vince su quelli), pilota: true,
 //             ruoli: ['terzino_offensivo', null, ...], compiti: ['attacco', null, ...] }
 // ruoli e compiti sono facoltativi, uno per titolare nell'ordine degli slot, come nella tabella lineups:
@@ -61,6 +62,10 @@ function preparaSquadra(s) {
   const mentalita = clamp(Number(s.mentalita) || 0, -5, 5) / 2.5;
   const velocita = (clamp(Number.isFinite(Number(s.velocita)) && s.velocita != null ? Number(s.velocita) : 5, 0, 10) - 5) / 5;
   const tattica = { mentalita, velocita, pressing: difesa.pressing, linea: difesa.linea, ...(s.tattica ?? {}) };
+  // familiarita' col modulo e col piano (0..1, l'indice FTSG): senza il dato vale piena, nessun malus
+  const familiarita = Number.isFinite(Number(s.familiarita)) && s.familiarita != null ? clamp(Number(s.familiarita), 0, 1) : 1;
+  const malusFam = CFG.FAM_MALUS * (1 - familiarita);
+  const conFam = (x) => { x.fam = x.repNaturale === 'GK' ? 0 : malusFam; return x; };
   return {
     piano, difesa,
     nome: s.nome, sigla: s.sigla ?? s.nome.slice(0, 3).toUpperCase(),
@@ -68,9 +73,10 @@ function preparaSquadra(s) {
       const x = giocatore(g, s.slots[i], basi[i]);
       x.rateBase *= difesa.fatica; x.rateFatica *= difesa.fatica;
       if (s.ruoli?.[i] || s.compiti?.[i]) assegna(x, basi[i], s.ruoli?.[i], s.compiti?.[i]);
-      return x;
+      return conFam(x);
     }),
-    panchina: (s.panchina ?? []).map((g) => { const x = giocatore(g); x.rateBase *= difesa.fatica; x.rateFatica *= difesa.fatica; return x; }),
+    panchina: (s.panchina ?? []).map((g) => { const x = giocatore(g); x.rateBase *= difesa.fatica; x.rateFatica *= difesa.fatica; return conFam(x); }),
+    familiarita,
     usciti: [], tattica, tatticaBase: { ...tattica },
     cambi: 0, finestre: 0, pilota: s.pilota !== false, scartoPilota: 0, ordini: [], stat: statSquadra(),
     // chi batte i calci piazzati, scelto dall'allenatore: { rigori, punizioni, angoli } con l'id del giocatore.
@@ -375,7 +381,12 @@ const LIMITI = { mentalita: [-2, 2, 10], velocita: [-1, 1, 10], pressing: [-1, 1
 export function ordina(p, lato, ordine) {
   if (p.finita) return false;
   // piu' cambi confermati insieme (18/11): diventano cambi singoli, che entrano tutti alla stessa palla ferma
-  if (ordine.tipo === 'cambi') { for (const x of ordine.lista ?? []) p.sq[lato].ordini.push({ tipo: 'cambio', esce: x.esce, entra: x.entra }); return true; }
+  // dal 14/12 l'ordine «cambi» porta anche gli scambi di posto (scambi: [{ a, b }]), che entrano dopo i cambi
+  if (ordine.tipo === 'cambi') {
+    for (const x of ordine.lista ?? []) p.sq[lato].ordini.push({ tipo: 'cambio', esce: x.esce, entra: x.entra });
+    for (const x of ordine.scambi ?? []) p.sq[lato].ordini.push({ tipo: 'scambio', a: x.a, b: x.b });
+    return true;
+  }
   p.sq[lato].ordini.push({ ...ordine });
   return true;
 }
