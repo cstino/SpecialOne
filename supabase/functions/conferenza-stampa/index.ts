@@ -301,6 +301,19 @@ async function ultimoRisultato(admin: any, seasonId: number, giornata: number, t
 type Evento = { tipo: string; minuto: number; lato: 'casa' | 'ospite'; marcatore?: number; assist?: number | null; piazzato?: string; giocatore?: number; colore?: string; esce?: number }
 
 // deno-lint-ignore no-explicit-any
+// Toglie dall'elenco le squadre che in questa giornata non hanno il turno della stampa (private.turno_stampa: una
+// domanda ogni tre giornate, prima o dopo la partita).
+// deno-lint-ignore no-explicit-any
+async function soloColTurno(admin: any, squadre: Array<{ id: number }>, seasonId: number, giornata: number, momento: 'pre' | 'dopo') {
+  const tengo: Array<{ id: number }> = []
+  for (const t of squadre) {
+    const { data: turno, error } = await admin.rpc('turno_stampa', { p_team_id: t.id, p_season_id: seasonId, p_giornata: giornata })
+    if (error) throw error
+    if (turno === momento) tengo.push(t)
+  }
+  squadre.splice(0, squadre.length, ...tengo)
+}
+
 async function genera(admin: any, matchId: number) {
   const { data: m } = await admin.from('matches')
     .select('id, fixture_id, league_id, gol_home, gol_away, gol_home_90, gol_away_90, rigori_home, rigori_away, blocchi').eq('id', matchId).single()
@@ -313,6 +326,8 @@ async function genera(admin: any, matchId: number) {
   const { data: squadre } = await admin.from('teams').select('id, nome, user_id, controllata_da_pc, rivale_id').in('id', [f.home_team_id, f.away_team_id])
   const teamById = new Map((squadre ?? []).map((t: { id: number }) => [t.id, t]))
   const umani = (squadre ?? []).filter((t: { user_id: string | null; controllata_da_pc: boolean }) => t.user_id && !t.controllata_da_pc)
+  // Una domanda ogni tre giornate (15/12/2026): qui solo chi ha il turno dopo questa partita (private.turno_stampa)
+  await soloColTurno(admin, umani, f.season_id, f.giornata, 'dopo')
   if (!umani.length) return json(200, { domande: 0 })
 
   const { data: gia } = await admin.from('conferenze_domande').select('team_id').eq('match_id', matchId)
@@ -534,9 +549,12 @@ async function generaPre(admin: any, fixtureId: number) {
   const { data: tutte } = await admin.from('teams').select('id, nome, user_id, controllata_da_pc, rivale_id').eq('league_id', f.league_id)
   const squadra = new Map((tutte ?? []).map((x: { id: number }) => [x.id, x])) as Map<number, { id: number; nome: string; user_id: string | null; controllata_da_pc: boolean; rivale_id: number | null }>
   const umani = [f.home_team_id, f.away_team_id].map((id: number) => squadra.get(id)).filter((t) => t && t.user_id && !t.controllata_da_pc) as Array<{ id: number; nome: string; rivale_id: number | null }>
+  // Una domanda ogni tre giornate (15/12/2026): qui solo chi ha il turno prima di questa partita
+  await soloColTurno(admin, umani, f.season_id, f.giornata, 'pre')
   if (!umani.length) return json(200, { domande: 0 })
 
-  const { data: gia } = await admin.from('conferenze_domande').select('team_id').eq('fixture_id', fixtureId)
+  // la dichiarazione spontanea della stessa giornata non conta come domanda gia' fatta
+  const { data: gia } = await admin.from('conferenze_domande').select('team_id').eq('fixture_id', fixtureId).eq('tipo', 'pre')
   const giaFatte = new Set((gia ?? []).map((d: { team_id: number }) => d.team_id))
 
   const { data: classifica } = await admin.from('standings').select('team_id, posizione, punti, giocate, conferenza').eq('season_id', f.season_id)
@@ -803,20 +821,23 @@ async function rispondi(admin: any, userId: string, domandaId: number, testo: st
       const [miei, loro] = fx0?.home_team_id === d.team_id ? [m.gol_home, m.gol_away] : [m.gol_away, m.gol_home]
       return [m.id, miei > loro ? 'vittoria' : miei < loro ? 'sconfitta' : 'pareggio']
     }))
-    const pre = d.tipo === 'pre'
+    // la dichiarazione spontanea (15/12/2026) e' legata alla partita in programma, come la domanda prima della partita
+    const dichiarazione = d.tipo === 'dichiarazione'
+    const pre = d.tipo === 'pre' || dichiarazione
     // Domanda PRIMA della partita: non c'e' un risultato, solo la partita in calendario.
     const { data: fxPre } = pre ? await admin.from('fixtures').select('season_id, giornata, home_team_id, away_team_id').eq('id', d.fixture_id).single() : { data: null }
     const { data: fx } = pre ? { data: null } : await admin.from('matches').select('gol_home, gol_away, fixtures(season_id, giornata, home_team_id)').eq('id', d.match_id).single()
     const fixt = pre ? fxPre : (Array.isArray(fx?.fixtures) ? fx.fixtures[0] : fx?.fixtures)
     const [mieiOra, loroOra] = pre ? [null, null] : fixt?.home_team_id === d.team_id ? [fx?.gol_home, fx?.gol_away] : [fx?.gol_away, fx?.gol_home]
     const esitoOra = pre ? 'prepartita' : mieiOra == null ? '' : mieiOra > loroOra ? 'vittoria' : mieiOra < loroOra ? 'sconfitta' : 'pareggio'
-    const esitoDi = (x: { match_id: number | null; tipo?: string }) => x.tipo === 'pre' ? 'prepartita' : esitoPartita.get(x.match_id as number)
+    const esitoDi = (x: { match_id: number | null; tipo?: string }) => x.tipo === 'pre' || x.tipo === 'dichiarazione' ? 'prepartita' : esitoPartita.get(x.match_id as number)
     const ultime = fixt ? await formaRecente(admin, fixt.season_id, pre ? fixt.giornata : fixt.giornata + 1, d.team_id) : []
     const memoria = [
-      pre ? 'Questa conferenza viene PRIMA della partita di stasera: non c\'è ancora nessun risultato da commentare.' : esitoOra ? `Questa conferenza viene dopo una ${esitoOra} (${mieiOra}-${loroOra}).` : '',
+      dichiarazione ? 'È una DICHIARAZIONE SPONTANEA: nessun giornalista ha fatto domande, l\'allenatore ha scelto lui di parlare e di cosa. Non c\'è una domanda a cui essere pertinente: valuta il contenuto e la coerenza col momento della squadra. La partita della prossima giornata non è ancora stata giocata.'
+        : pre ? 'Questa conferenza viene PRIMA della partita di stasera: non c\'è ancora nessun risultato da commentare.' : esitoOra ? `Questa conferenza viene dopo una ${esitoOra} (${mieiOra}-${loroOra}).` : '',
       ultime.length ? `Ultimi risultati della squadra (dal più recente): ${formaInParole(ultime)}.` : '',
       (storico ?? []).length
-        ? `Le sue ultime conferenze (dalla più recente):\n${(storico ?? []).map((x: { match_id: number | null; tipo?: string; domanda: string; risposta: string; voto: number }, n: number) => `${n + 1}. [${x.tipo === 'pre' ? 'prima di una partita' : `dopo una ${esitoPartita.get(x.match_id as number) ?? 'partita'}`}] Domanda: ${x.domanda.slice(0, 160)}\n   Risposta: ${x.risposta.slice(0, 280)}\n   Esito: ${x.voto}`).join('\n')}`
+        ? `Le sue ultime conferenze (dalla più recente):\n${(storico ?? []).map((x: { match_id: number | null; tipo?: string; domanda: string; risposta: string; voto: number }, n: number) => `${n + 1}. [${x.tipo === 'pre' ? 'prima di una partita' : x.tipo === 'dichiarazione' ? 'dichiarazione spontanea' : `dopo una ${esitoPartita.get(x.match_id as number) ?? 'partita'}`}] Domanda: ${x.domanda.slice(0, 160)}\n   Risposta: ${x.risposta.slice(0, 280)}\n   Esito: ${x.voto}`).join('\n')}`
         : 'È la sua prima conferenza.',
     ].filter(Boolean).join('\n')
     const idRosa = new Set((rosa ?? []).map((g: { id: number }) => g.id))
@@ -926,6 +947,40 @@ async function rispondi(admin: any, userId: string, domandaId: number, testo: st
     console.error('conferenza-stampa rispondi', errore)
     return json(502, { errore: 'La sala stampa non risponde, riprova tra poco.' })
   }
+}
+
+// ------------------------------------------------------------
+//  DICHIARAZIONE SPONTANEA (15/12/2026): una a giornata, quando vuole l'allenatore. E' una risposta senza domanda,
+//  valutata da rispondi() con gli stessi effetti; si lega alla prossima partita in programma della squadra.
+// ------------------------------------------------------------
+// deno-lint-ignore no-explicit-any
+async function dichiara(admin: any, userId: string, teamId: number, testo: string) {
+  testo = testo.trim()
+  if (!testo) return json(400, { errore: 'Scrivi la tua dichiarazione.' })
+  if (testo.length > MAX_RISPOSTA) return json(400, { errore: `La dichiarazione può avere al massimo ${MAX_RISPOSTA} caratteri.` })
+  const { data: t } = await admin.from('teams').select('id, league_id, user_id').eq('id', teamId).single()
+  if (!t || t.user_id !== userId) return json(404, { errore: 'Squadra non trovata.' })
+  const { data: lega } = await admin.from('leagues').select('conferenze_stampa').eq('id', t.league_id).single()
+  if (!lega?.conferenze_stampa) return json(409, { errore: 'La sala stampa è spenta in questa lega.' })
+  const { data: prossime } = await admin.from('fixtures').select('id')
+    .eq('league_id', t.league_id).eq('stato', 'programmata').or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+    .order('data_sim', { ascending: true }).limit(1)
+  const fixtureId = prossime?.[0]?.id
+  if (!fixtureId) return json(409, { errore: 'Nessuna partita in programma: potrai parlare alla stampa con la prossima giornata.' })
+  const { data: riga, error } = await admin.from('conferenze_domande').insert({
+    league_id: t.league_id, tipo: 'dichiarazione', fixture_id: fixtureId, match_id: null, team_id: teamId, ordine: 2,
+    giornalista: 'Dichiarazione spontanea',
+    domanda: 'Nessuna domanda: l\'allenatore ha scelto di parlare alla stampa di sua iniziativa.',
+    scade_il: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+  }).select('id').single()
+  if (error) {
+    if (error.code === '23505') return json(409, { errore: 'Hai già rilasciato la tua dichiarazione per questa giornata.' })
+    throw error
+  }
+  const esito = await rispondi(admin, userId, riga.id, testo)
+  // valutazione fallita: la dichiarazione si toglie, cosi' l'allenatore puo' riprovare
+  if (esito.status >= 400) await admin.from('conferenze_domande').delete().eq('id', riga.id).is('voto', null)
+  return esito
 }
 
 // ------------------------------------------------------------
@@ -1077,6 +1132,11 @@ export default {
         const userId = await utenteDalToken(req)
         if (!userId) return json(401, { errore: 'Accedi per rispondere.' })
         return await rispondi(ctx.supabaseAdmin, userId, Number(body.domanda_id), String(body.risposta ?? ''))
+      }
+      if (body.azione === 'dichiara') {
+        const userId = await utenteDalToken(req)
+        if (!userId) return json(401, { errore: 'Accedi per parlare alla stampa.' })
+        return await dichiara(ctx.supabaseAdmin, userId, Number((body as { team_id?: number }).team_id), String(body.risposta ?? ''))
       }
       if (body.azione === 'rispondi_richiesta') {
         const userId = await utenteDalToken(req)

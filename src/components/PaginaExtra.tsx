@@ -32,10 +32,10 @@ export function PaginaSalaStampa({ membership, onNavigate, revealedMatchIds }: P
     <div className="season-page season-page--narrow alerts-page">
       <section className="alerts-heading">
         <div><p className="kicker">{league.nome}</p><h1>Sala stampa.</h1>
-          <p>Dopo ogni partita i giornalisti ti fanno una domanda: le tue risposte muovono il morale della rosa, l'umore del pubblico e le rivalità. Le domande compaiono dopo che hai guardato la partita. Nelle risposte puoi nominare qualsiasi squadra della lega: attaccarla fa salire la rivalità con lei, elogiarla la fa scendere.</p></div>
+          <p>I giornalisti ti fanno una domanda ogni tre giornate, prima o dopo una partita, senza preavviso; in più puoi rilasciare una dichiarazione spontanea a giornata, quando vuoi. Le tue parole muovono il morale della rosa, l'umore del pubblico e le rivalità: puoi nominare qualsiasi squadra della lega, attaccarla fa salire la rivalità con lei, elogiarla la fa scendere.</p></div>
       </section>
       <SalaStampa teamId={membership.id} revealedMatchIds={revealedMatchIds} senzaTitolo
-        quandoVuota={<Vuota titolo="Nessuna domanda per ora." testo="Dopo la prossima partita i giornalisti ti aspettano in sala stampa." />} />
+        quandoVuota={<Vuota titolo="Nessuna domanda per ora." testo="La stampa passa una volta ogni tre giornate, prima o dopo una partita: quando arriva la domanda ti avvisiamo." />} />
     </div>
   </main>
 }

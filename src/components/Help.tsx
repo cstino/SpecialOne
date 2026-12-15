@@ -378,7 +378,8 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         sempre si spegne in poche giornate, chi gioca due partite su tre resta in forma: in media
         conviene cambiare tre o quattro titolari a partita. A volte, dopo la partita, un giocatore
         accusa un <strong>affaticamento</strong> e scende di altri 10-20 punti: capita più spesso
-        a chi ha poca stamina, a chi era già stanco e ai più anziani, e te lo dice una notifica.</p>
+        a chi ha poca stamina, a chi era già stanco e ai più anziani: lo vedi dalla sua condizione in
+        formazione.</p>
       <p>Ogni partita giocata comporta anche un piccolo rischio di <strong>infortunio</strong>,
         più alto quanto più bassa è la condizione del giocatore e quanto più è avanti con
         l'età (i giocatori sopra i 34 anni si infortunano più spesso). La maggior parte degli
@@ -646,8 +647,10 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p><strong>Spogliatoio</strong>: i tuoi giocatori ti scrivono, per esempio chi vuole più minuti
         o il capitano che chiede un giorno libero. Rispondi con parole tue e la risposta muove il loro
         morale. Una richiesta lasciata scadere vale come un no.</p>
-      <p><strong>Sala stampa</strong>: prima e dopo le partite i giornalisti ti fanno domande. Le tue
-        risposte vengono valutate e toccano il morale dei giocatori.</p>
+      <p><strong>Sala stampa</strong>: una volta ogni tre giornate, prima o dopo una partita e senza
+        preavviso, i giornalisti ti fanno una domanda; in più puoi rilasciare una dichiarazione
+        spontanea a giornata. Risposte e dichiarazioni vengono valutate e toccano il morale dei
+        giocatori, il pubblico e le rivalità.</p>
       <p><strong>SocialOne</strong>: il social della lega, dove giornali, giornalisti, influencer e
         tifosi commentano partite e mercato. Se segui un profilo, in «Per te» vedi prima i suoi
         post.</p>

@@ -9,7 +9,8 @@ type Domanda = {
   id: number
   fixture_id?: number | null
   // Le domande 'pre' (prima della partita) non hanno ancora un risultato: match_id nullo.
-  tipo: 'pre' | 'dopo'
+  // 'dichiarazione': la dichiarazione spontanea dell'allenatore (una a giornata, dal 15/12/2026), senza domanda
+  tipo: 'pre' | 'dopo' | 'dichiarazione'
   match_id: number | null
   ordine: number
   giornalista: string
@@ -49,6 +50,11 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
   const [errori, setErrori] = useState<Record<number, string>>({})
   // Card che si aprono: chiuse si vede l'inizio della domanda e lo stato; aperte domanda intera e risposta.
   const [aperte, setAperte] = useState<Record<number, boolean>>({})
+  // La dichiarazione spontanea: una per la prossima partita in programma (undefined = ancora da leggere)
+  const [prossima, setProssima] = useState<number | null | undefined>(undefined)
+  const [dichiarazione, setDichiarazione] = useState('')
+  const [invioDich, setInvioDich] = useState(false)
+  const [erroreDich, setErroreDich] = useState('')
 
   const carica = useCallback(async () => {
     const tre = new Date(Date.now() - 3 * 86_400_000).toISOString()
@@ -56,7 +62,11 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
       .select('id, tipo, fixture_id, match_id, ordine, giornalista, domanda, scade_il, risposta, voto, reazione, effetto_morale, effetto_pubblico, reazione_pubblico, valutazione')
       .eq('team_id', teamId).gte('creata_il', tre)
       .order('ordine')
+    const { data: fx } = await supabase.from('fixtures').select('id')
+      .eq('stato', 'programmata').or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+      .order('data_sim', { ascending: true }).limit(1)
     setDomande((data ?? []) as Domanda[])
+    setProssima((fx?.[0]?.id as number | undefined) ?? null)
   }, [teamId])
 
   useEffect(() => { void carica() }, [carica])
@@ -71,16 +81,29 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
   }, [inAttesa, carica])
 
   // DOPO la partita: solo l'ultima partita con domande, le conferenze vecchie non servono qui.
-  const dopo = domande.filter((d) => d.tipo !== 'pre').sort((a, b) => (b.match_id ?? 0) - (a.match_id ?? 0) || a.ordine - b.ordine)
+  const dopo = domande.filter((d) => d.tipo === 'dopo').sort((a, b) => (b.match_id ?? 0) - (a.match_id ?? 0) || a.ordine - b.ordine)
   const ultimaPartita = dopo[0]?.match_id ?? null
   const correnti = dopo.filter((d) => d.match_id === ultimaPartita)
   // PRIMA della partita: la domanda di stasera, finche' e' aperta e per un'ora dopo la chiusura (si vede il giudizio).
   const pre = domande.filter((d) => d.tipo === 'pre' && Date.now() < new Date(d.scade_il).getTime() + 3_600_000)
     .sort((a, b) => (b.fixture_id ?? 0) - (a.fixture_id ?? 0)).slice(0, 2)
-  if (!correnti.length && !pre.length) return <>{quandoVuota}</>
+  const miaDichiarazione = domande.find((d) => d.tipo === 'dichiarazione' && d.fixture_id === prossima) ?? null
+  if (prossima === undefined) return null
   const vista = ultimaPartita != null && revealedMatchIds.has(ultimaPartita)
   // La domanda prima della partita aspetta che si sia risposto a quelle della partita passata (ancora aperte).
   const arretrate = correnti.some((d) => !d.risposta && new Date(d.scade_il).getTime() > Date.now())
+
+  async function dichiara() {
+    const testo = dichiarazione.trim()
+    if (!testo) return
+    setInvioDich(true)
+    setErroreDich('')
+    const { error } = await supabase.functions.invoke('conferenza-stampa', { body: { azione: 'dichiara', team_id: teamId, risposta: testo } })
+    if (error) setErroreDich(await messaggioErrore(error))
+    else setDichiarazione('')
+    setInvioDich(false)
+    await carica()
+  }
 
   async function rispondi(d: Domanda) {
     const testo = (bozze[d.id] ?? '').trim()
@@ -114,12 +137,12 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
                   {d.ordine === 3 && <span className="stampa__replica">Diritto di replica</span>}
                   <em>{d.risposta ? 'Risposta data' : scaduta ? 'Chiusa' : bloccata ? 'In attesa' : 'Da rispondere'}</em>
                 </span>
-                <span className="stampa-card__anteprima">{d.domanda}</span>
+                <span className="stampa-card__anteprima">{d.tipo === 'dichiarazione' ? d.risposta : d.domanda}</span>
               </span>
               <span className="stampa-card__freccia" aria-hidden="true">›</span>
             </button>
             {aperta && <div className="stampa-card__dettaglio">
-            <p className="stampa__domanda">{d.domanda}</p>
+            {d.tipo !== 'dichiarazione' && <p className="stampa__domanda">{d.domanda}</p>}
             {d.risposta
               ? <>
                 <blockquote className="stampa__risposta">{d.risposta}</blockquote>
@@ -131,7 +154,7 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
                   {(d.valutazione?.rivalita ?? []).map((r) => <em key={r.nome}>Rivalità con {r.nome} {r.delta > 0 ? '+' : '−'}{Math.abs(r.delta)}</em>)}
                 </div>}
                 {g && d.reazione_pubblico && <p className={`stampa__tifoso${Number(d.effetto_pubblico ?? 0) < 0 ? ' is-protesta' : ''}`}><b>Dai tifosi</b>{d.reazione_pubblico}</p>}
-                {!g && <p className="stampa__attesa">La sala stampa sta ascoltando…</p>}
+                {!g && <p className="stampa__attesa">{d.tipo === 'dichiarazione' ? 'La stampa sta raccogliendo le tue parole…' : 'La sala stampa sta ascoltando…'}</p>}
               </>
               : scaduta
                 ? <p className="stampa__nocomment">Nessuna risposta: «no comment».</p>
@@ -171,6 +194,32 @@ export function SalaStampa({ teamId, revealedMatchIds, senzaTitolo = false, quan
         ? <p className="stampa__attesa">I giornalisti ti aspettano dopo la partita: guardala prima, poi passa in sala stampa.</p>
         : correnti.map(voce)}
     </div>}
+    {!pre.length && !correnti.length && quandoVuota}
+    <div className="dash-card stampa">
+      <h3 className="stampa__sezione">Dichiarazione spontanea</h3>
+      {miaDichiarazione
+        ? voce(miaDichiarazione)
+        : prossima == null
+          ? <p className="stampa__attesa">Nessuna partita in programma: potrai parlare alla stampa con la prossima giornata.</p>
+          : <div className="stampa__form">
+            <p className="stampa__suggerimento">Una a giornata, quando vuoi: parla della squadra, di un giocatore, dei tifosi o di un avversario. Conta come una risposta in conferenza, nel bene e nel male.</p>
+            <textarea
+              value={dichiarazione}
+              maxLength={MAX}
+              rows={3}
+              placeholder="Cosa vuoi dire alla stampa?"
+              disabled={invioDich}
+              onChange={(e) => setDichiarazione(e.target.value)}
+            />
+            <div className="stampa__azioni">
+              <span>{dichiarazione.length}/{MAX}</span>
+              <button className="overview-cta-button" type="button" disabled={!dichiarazione.trim() || invioDich} onClick={() => void dichiara()}>
+                {invioDich ? 'La stampa ascolta…' : 'Rilascia'}
+              </button>
+            </div>
+            {erroreDich && <p className="stampa__errore" role="alert">{erroreDich}</p>}
+          </div>}
+    </div>
   </section>
 }
 

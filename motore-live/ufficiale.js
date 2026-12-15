@@ -116,7 +116,8 @@ export const CONSUMO = { base: 10.5, stamina: 4.0, peso: 0.5 };
 // lo stesso undici. Chi ha giocato recupera +27 fino alla giornata dopo (era +36 come nel motore vecchio; panchina +40 e
 // tribuna +45 restano): chi gioca sempre cala di circa 15 punti a partita, chi ne gioca due su tre resta in piedi.
 // In piu' l'affaticamento: dopo la partita qualcuno esce piu' stanco del normale (10-20 punti in meno), piu' facile
-// per chi ha giocato tutta la partita, ha poca stamina, e' arrivato gia' stanco o ha superato i 30 anni.
+// per chi ha giocato tutta la partita, ha poca stamina, e' arrivato gia' stanco o ha superato i 30 anni. Nessuna
+// notifica (committente, 15/12/2026): si vede dalla condizione in formazione.
 export const RECUPERO_GIOCATO = 27;
 export const AFFATICAMENTO = { base: 0.09, min: 10, max: 20 };
 // Gli anziani (committente, 15/12/2026): dai 36 anni una partita consuma il 12% in piu' per ogni anno (36: +12%, 38: +36%).

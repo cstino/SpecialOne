@@ -383,3 +383,11 @@ Voce del menu Extra campo, solo nelle leghe con le novità (`leagues.conferenze_
   escono da 2 a 90 minuti dopo l'evento. Cron `social-stampa` ogni 5 minuti, `private.social_genera_stampa`; solo eventi
   dal 6/11/2026. Schermata: scheda "Seguiti" con i profili da seguire, pagina del profilo dal nome o dall'avatar.
   Migrazione `20261106060000_socialone_profili_stampa.sql`.
+
+- **Stampa meno presente (15/12/2026, deciso dal committente; DIARIO-SEASON4 §10).** Una domanda ogni tre giornate per
+  squadra: le giornate si dividono in blocchi di tre (1-3, 4-6, ...) e in ogni blocco un sorteggio fisso per squadra,
+  stagione e blocco (`private.turno_stampa`) sceglie la giornata e il momento, prima o dopo la partita; nessuno sa in
+  anticipo quando arriva. Le domande di replica restano come prima. In più una **dichiarazione spontanea a giornata**
+  (azione `dichiara` di `conferenza-stampa`, riga di `conferenze_domande` con tipo `dichiarazione`, legata alla prossima
+  partita in programma, ordine 2): valutata come una risposta, con gli stessi effetti su morale, pubblico, rivalità e
+  replica. Migrazione `20261215170000_stampa_ogni_tre_giornate.sql`.
