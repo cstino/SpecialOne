@@ -44,12 +44,12 @@ const TAPPE: Tappa[] = [
   {
     id: 'overview', view: 'overview', percorso: ['Overview'],
     titolo: 'Overview',
-    testo: 'La tua casa: prossima partita, ultimi risultati e cose da fare. Il ritmo è sempre lo stesso: ogni sera alle 22:00 si gioca una giornata, il mercato riapre alle 22:30 e chiude alle 20:00 del giorno dopo.',
+    testo: 'La tua casa: prossima partita, ultimi risultati e cose da fare. Il ritmo è sempre lo stesso: ogni sera alle 21:00 si gioca una giornata, il mercato riapre alle 21:30 e chiude alle 19:00 del giorno dopo.',
   },
   {
     id: 'formazione', view: 'squad', percorso: ['Gestione', 'Formazione'],
     titolo: 'Formazione',
-    testo: 'Scegli modulo, stile di gioco, gli 11 titolari e la panchina entro le 22:00: la formazione salvata resta valida per le giornate dopo, finché non la cambi. Un giocatore fuori ruolo rende meno: tienili dove sanno giocare.',
+    testo: 'Scegli modulo, stile di gioco, gli 11 titolari e la panchina entro le 21:00: la formazione salvata resta valida per le giornate dopo, finché non la cambi. Un giocatore fuori ruolo rende meno: tienili dove sanno giocare.',
   },
   {
     id: 'club', view: 'team', percorso: ['Gestione', 'Club'],
@@ -139,7 +139,7 @@ const TAPPE: Tappa[] = [
   {
     id: 'schedone', view: 'betone', percorso: ['BetOne', 'SchedOne'], quando: (c) => novita(c) && inStagione(c),
     titolo: 'SchedOne',
-    testo: 'La schedina della prossima giornata: 1, X o 2 su ogni partita, al massimo 2 doppie. Si punta con i $One e chiude 15 minuti prima della simulazione delle 22:00.',
+    testo: 'La schedina della prossima giornata: 1, X o 2 su ogni partita, al massimo 2 doppie. Si punta con i $One e chiude 15 minuti prima della simulazione delle 21:00.',
   },
   {
     id: 'casinone', view: 'casinone', percorso: ['BetOne', 'CasinOne'], quando: novita,

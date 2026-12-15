@@ -21,9 +21,9 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     corpo: <>
       <p>Una lega vive in cicli. Si parte con il <strong>draft</strong>, dove ogni squadra si
         costruisce la rosa; poi si entra in <strong>stagione</strong>, dove ogni notte alle{' '}
-        <strong>22:00</strong> (fuso orario Europe/Rome) il sistema simula <strong>una
-        giornata</strong> di campionato, mai di più. Il mercato è aperto dalle <strong>22:30</strong>{' '}
-        alle <strong>20:00</strong> del giorno dopo: si scambiano giocatori e si fanno offerte sugli
+        <strong>21:00</strong> (fuso orario Europe/Rome) il sistema simula <strong>una
+        giornata</strong> di campionato, mai di più. Il mercato è aperto dalle <strong>21:30</strong>{' '}
+        alle <strong>19:00</strong> del giorno dopo: si scambiano giocatori e si fanno offerte sugli
         svincolati.</p>
       <p>Dopo la stagione regolare ci sono i <strong>playoff</strong>; poi la lega entra in
         <strong> off-season</strong>, una finestra che dura quanto deciso per la lega (il conto alla rovescia
@@ -172,7 +172,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     id: 'vivaio-under',
     titolo: 'Vivaio e mercato UNDER',
     corpo: <>
-      <p>Ogni sera alle 22:30 il sistema estrae un piccolo gruppo di quindicenni per il
+      <p>Ogni sera alle 21:30 il sistema estrae un piccolo gruppo di quindicenni per il
         <strong> mercato UNDER</strong>, con un'asta a busta chiusa identica nel meccanismo a
         quella degli svincolati (vedi quella voce), ma con un ingaggio minimo molto più basso. Come
         il mercato degli svincolati, è chiuso durante i playoff e l'off-season.
@@ -332,7 +332,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     titolo: 'Come si schiera la squadra',
     corpo: <>
       <p>Prima di ogni giornata scegli modulo, piano partita e i tuoi <strong>undici titolari</strong>,
-        più la panchina; chi resta fuori va in tribuna. La deadline è le <strong>22:00 Europe/
+        più la panchina; chi resta fuori va in tribuna. La deadline è le <strong>21:00 Europe/
         Rome</strong>, lo stesso orario in cui parte la simulazione della giornata.</p>
       <p>La formazione salvata <strong>resta valida</strong> per le giornate successive, finché non la
         cambi: non serve rifarla ogni sera. Se un titolare non è disponibile (infortunato o
@@ -436,7 +436,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     id: 'mercato-asta',
     titolo: 'Mercato — asta a busta chiusa sugli svincolati',
     corpo: <>
-      <p>Ogni sera alle 22:30, quando il mercato riapre, il sistema estrae <strong>un giocatore
+      <p>Ogni sera alle 21:30, quando il mercato riapre, il sistema estrae <strong>un giocatore
         per ruolo</strong> (portiere, difensore, centrocampista, attaccante), con almeno <strong>70 di
         overall</strong> a meno che non sia un under 21. Chi viene svincolato da
         una squadra si aggiunge invece garantito, oltre a quella quota — così chi è stato appena
@@ -635,7 +635,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         sorteggio East/West in diretta. Se una squadra fosse rimasta
         sotto il minimo di 21 giocatori, il sistema la completa automaticamente scegliendo gli
         svincolati più economici e sostenibili sotto il suo tetto ingaggi. La prima giornata della nuova
-        stagione si gioca alla prima mezzanotte di simulazione (22:00) utile dopo la chiusura.</p>
+        stagione si gioca alla prima mezzanotte di simulazione (21:00) utile dopo la chiusura.</p>
     </>,
   },
   {
@@ -673,7 +673,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         vecchio non si riciclano né si scambiano più.</p>
       <p><strong>SchedOne</strong>: la schedina della prossima giornata. Metti 1, X o 2 su ogni
         partita, con al massimo 2 doppie, e punti dei $One. Chiude 15 minuti prima della simulazione
-        delle 22:00.</p>
+        delle 21:00.</p>
       <p><strong>CasinOne</strong>: AviatOne, CrazyOne, BlackjackOne e SlotOne, tutti a $One.</p>
       <p><strong>QuizOne</strong>: ogni ora una domanda sulla lega, uguale per tutti. Si entra nei
         primi 10 minuti, gratis o puntando, e chi risponde giusto vince $One.</p>

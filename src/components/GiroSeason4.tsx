@@ -21,7 +21,7 @@ export const PAGINE_GIRO_S4: Pagina[] = [
     occhiello: '1 · Partita live',
     titolo: 'La partita si guarda dal vivo.',
     punti: [
-      <>Ogni sera alle <strong>22:00</strong> la tua partita si gioca davvero, sul campo, in poco meno di sei minuti. Prima c’è l’intro con lo stadio e le formazioni.</>,
+      <>Ogni sera alle <strong>21:00</strong> la tua partita si gioca davvero, sul campo, in poco meno di sei minuti. Prima c’è l’intro con lo stadio e le formazioni.</>,
       <>Ci entri dalla <strong>dashboard</strong>, nella scheda «La tua partita», oppure da <strong>Risultati → Partite</strong>.</>,
       <>Arbitro, <strong>VAR</strong>, rigori, cartellini e infortuni: succede tutto mentre guardi.</>,
     ],
@@ -41,7 +41,7 @@ export const PAGINE_GIRO_S4: Pagina[] = [
     occhiello: '3 · Dopo il fischio finale',
     titolo: 'Il risultato resta coperto.',
     punti: [
-      <>Se non c’eri alle 22:00, sulla scheda trovi <strong>«? – ?»</strong>: nessuno ti rovina la sorpresa.</>,
+      <>Se non c’eri alle 21:00, sulla scheda trovi <strong>«? – ?»</strong>: nessuno ti rovina la sorpresa.</>,
       <>Scegli tu come riviverla: <strong>Rivedi la live</strong> dall’intro, la <strong>Cronaca veloce</strong>, oppure le <strong>Statistiche</strong> una volta vista.</>,
     ],
   },

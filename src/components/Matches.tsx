@@ -209,7 +209,7 @@ export function Matches({ membership, onNavigate, revealedMatchIds, onOpenMatch,
     {pronta && <div className="season-page season-page--narrow">
       {/* le partite live delle ultime 24 ore, con gli stessi tasti della dashboard */}
       {conLive && <div className="live-pagina"><ElencoLive membership={membership} dati={data} raccolto elenco={elencoLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>}
-      <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Partite.</h1><p>Una giornata ogni sera, alle 22:00 ora di Roma.</p></div><div className="season-total"><strong>{completate.length}</strong><span>di {data.giornateStagione} giornate</span></div></section>
+      <section className="season-title-row"><div><p className="kicker">Stagione {league.stagione_corrente} · {league.nome}</p><h1>Partite.</h1><p>Una giornata ogni sera, alle 21:00 ora di Roma.</p></div><div className="season-total"><strong>{completate.length}</strong><span>di {data.giornateStagione} giornate</span></div></section>
 
       {confDiSquadra.size > 0 && <FiltroConferenza value={filtro} onChange={setFiltro} />}
 
