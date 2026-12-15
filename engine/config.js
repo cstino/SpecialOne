@@ -541,6 +541,11 @@ export const MODULI = {
   // il 4-4-1-1 e' lo stesso schieramento col mediano alzato a trequartista (slot 7).
   '4-5-1':   ['GK','LB','CB','CB','RB','LM','CM','CDM','CM','RM','ST'],
   '4-4-1-1': ['GK','LB','CB','CB','RB','LM','CM','CAM','CM','RM','ST'],
+  // 15 dicembre 2026 (committente): il 3-4-2-1 e' il 3-4-3 con le ali (slot 8 e 10) trequartisti; il 4-2-3-1
+  // con esterni e' il 4-2-3-1 con le ali (slot 8 e 9) esterni di centrocampo. Le posizioni si spostano solo
+  // dentro la loro linea, quindi senza moduli propri queste due forme non si potevano schierare.
+  '3-4-2-1': ['GK','CB','CB','CB','LM','CM','CM','RM','CAM','ST','CAM'],
+  '4-2-3-1 con esterni': ['GK','LB','CB','CB','RB','CDM','CDM','CAM','LM','RM','ST'],
 };
 
 // conteggi nominali per la formula di counter

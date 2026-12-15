@@ -386,6 +386,32 @@ export const MODULI: Record<string, string[]> = {
     "CM",
     "RM",
     "ST"
+  ],
+  "3-4-2-1": [
+    "GK",
+    "CB",
+    "CB",
+    "CB",
+    "LM",
+    "CM",
+    "CM",
+    "RM",
+    "CAM",
+    "ST",
+    "CAM"
+  ],
+  "4-2-3-1 con esterni": [
+    "GK",
+    "LB",
+    "CB",
+    "CB",
+    "RB",
+    "CDM",
+    "CDM",
+    "CAM",
+    "LM",
+    "RM",
+    "ST"
   ]
 }
 

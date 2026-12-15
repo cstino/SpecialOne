@@ -12,7 +12,7 @@ import { InfoProssimaPartita } from './InfoProssimaPartita'
 import { useRivalitaMie } from '../lib/useRivalita'
 import { useLivelliStadio } from '../lib/stadio'
 import { DraftLive } from './DraftLive'
-import { ElencoLive, useElencoLive } from './PartitaLive'
+import { ElencoLive, useElencoLive, type Voce } from './PartitaLive'
 import { useImmaginiPronte } from '../lib/useImmaginiPronte'
 import { stemmaPresetDaValore } from '../lib/teamCrests'
 import { VettaConferenze } from './VettaConferenze'
@@ -45,7 +45,17 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
   const conLive = Boolean(league.partita_live && league.stato === 'stagione')
   const elencoLive = useElencoLive(league.id, conLive)
   const miaLive = (elencoLive.voci ?? []).filter((v) => v.casa === membership.id || v.ospite === membership.id)
-  const liveInVista = conLive && miaLive.length > 0
+  // Se l'ultima partita giocata non ha la sua live (15/12/2026: il Mac era spento all'ora del via e la giornata e'
+  // stata simulata al riavvio, senza diretta), la scheda mostrerebbe la live della giornata prima. Al suo posto va
+  // l'ultima partita vera, con lo stesso aspetto e il tasto della live bloccato (richiesta del committente).
+  const senzaLive = useMemo(() => {
+    const f = data.lastFixture, m = ultimaPartita
+    if (!conLive || !f || !m || !elencoLive.voci) return null
+    if (elencoLive.voci.some((v) => v.fixture_id === f.id || ((v.casa === membership.id || v.ospite === membership.id) && v.stato !== 'finita'))) return null
+    const voce: Voce = { fixture_id: f.id, giornata: f.giornata, casa: f.home_team_id, ospite: f.away_team_id, inizio: f.data_sim, stato: 'finita', gol: [m.gol_home, m.gol_away], senzaLive: true }
+    return { voce, matchId: m.id }
+  }, [conLive, data.lastFixture, ultimaPartita, elencoLive.voci, membership.id])
+  const liveInVista = conLive && (miaLive.length > 0 || senzaLive != null)
   const stemmaDi = (id: number | null | undefined) => (id == null ? null : data.crestUrlByTeamId.get(id) ?? stemmaPresetDaValore(data.teamById.get(id)?.stemma_url ?? null)?.src ?? null)
   const inAlto = [SFONDO_FASE[fase], LOGO_FASE[fase], stemmaDi(membership.id), ...miaLive.flatMap((v) => [stemmaDi(v.casa), stemmaDi(v.ospite)]),
     stemmaDi(data.nextFixture?.home_team_id), stemmaDi(data.nextFixture?.away_team_id)].filter((x): x is string => !!x)
@@ -142,7 +152,7 @@ export function SeasonOverview({ membership, onNavigate, revealedMatchIds, onOpe
             guarda, dopo si sceglie come riviverla. L'elenco e' gia' caricato (vedi sopra): la scheda nasce completa. */}
         {liveInVista && <section className="dash-sezione">
           <header className="dash-testa"><h2 className="dash-linguetta">La tua partita</h2></header>
-          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia elenco={elencoLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
+          <div className="live-pagina"><ElencoLive membership={membership} dati={data} soloMia elenco={elencoLive} senzaLive={senzaLive} onCronaca={onRevealMatch} onStatistiche={onOpenMatch} visti={revealedMatchIds} onVista={onPartitaVista} /></div>
         </section>}
 
         {!liveInVista && data.lastFixture && ultimaPartita && (

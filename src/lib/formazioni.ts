@@ -18,6 +18,8 @@ export const MODULI: Record<string, string[]> = {
   '4-2-4': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'LW', 'ST', 'ST', 'RW'],
   '4-5-1': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CDM', 'CM', 'RM', 'ST'],
   '4-4-1-1': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CAM', 'CM', 'RM', 'ST'],
+  '3-4-2-1': ['GK', 'CB', 'CB', 'CB', 'LM', 'CM', 'CM', 'RM', 'CAM', 'ST', 'CAM'],
+  '4-2-3-1 con esterni': ['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CDM', 'CAM', 'LM', 'RM', 'ST'],
 }
 
 export function reparto(slot: string): 'GK' | 'DEF' | 'MID' | 'ATT' {
@@ -44,6 +46,8 @@ const RIGHE_PER_MODULO: Record<string, string[][]> = {
   '4-2-4': [['GK'], ['LB', 'CB', 'RB'], ['CM'], ['LW', 'ST', 'RW']],
   '4-5-1': [['GK'], ['LB', 'CB', 'RB'], ['CDM'], ['LM', 'CM', 'RM'], ['ST']],
   '4-4-1-1': [['GK'], ['LB', 'CB', 'RB'], ['LM', 'CM', 'RM'], ['CAM'], ['ST']],
+  '3-4-2-1': [['GK'], ['CB'], ['LM', 'CM', 'RM'], ['CAM'], ['ST']],
+  '4-2-3-1 con esterni': [['GK'], ['LB', 'CB', 'RB'], ['CDM'], ['LM', 'CAM', 'RM'], ['ST']],
   '4-3-3 offensivo': [['GK'], ['LB', 'CB', 'RB'], ['CM', 'CAM', 'CDM'], ['LW', 'ST', 'RW']],
   '4-3-3 difensivo': [['GK'], ['LB', 'CB', 'RB'], ['CM', 'CAM', 'CDM'], ['LW', 'ST', 'RW']],
 }

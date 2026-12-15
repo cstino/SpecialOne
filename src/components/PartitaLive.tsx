@@ -11,7 +11,7 @@ import { stemmaPresetDaValore } from '../lib/teamCrests'
 
 // onCronaca e onStatistiche aprono la cronaca veloce e il dettaglio della partita ufficiale (quelli di sempre)
 type Props = { membership: Membership; onNavigate: (view: GameView) => void; onCronaca: (matchId: number) => void; onStatistiche: (matchId: number) => void; visti: Set<number>; onVista: (matchId: number) => void }
-type Voce = { fixture_id: number; giornata: number; casa: number; ospite: number; inizio: string; stato: 'attesa' | 'in_corso' | 'finita'; gol: [number, number] | null }
+export type Voce = { fixture_id: number; giornata: number; casa: number; ospite: number; inizio: string; stato: 'attesa' | 'in_corso' | 'finita'; gol: [number, number] | null; senzaLive?: boolean }
 
 const ora = (iso: string) => new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
@@ -60,6 +60,9 @@ type PropsElenco = {
   raccolto?: boolean
   // l'elenco gia' caricato da chi ospita (useElencoLive): senza, lo carica da se'
   elenco?: ElencoCaricato
+  // una partita giocata senza diretta (15/12/2026: il Mac era spento all'ora del via e la giornata e' stata
+  // simulata al riavvio): si aggiunge all'elenco col suo match, e la scheda la mostra con la live bloccata
+  senzaLive?: { voce: Voce; matchId: number } | null
   // true quando almeno una scheda e' a schermo: chi lo ospita puo' nascondere quello che sostituisce
   onPresenti?: (n: number) => void
 }
@@ -124,12 +127,15 @@ export function useElencoLive(leagueId: number, attivo = true): ElencoCaricato {
   return { voci, partite, visteDb, guardateDb, errore, pronto: !attivo || voci != null || errore != null, ferma, ricarica }
 }
 
-export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti, elenco }: PropsElenco) {
+export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, onVista, soloMia = false, raccolto = false, vuoto = null, onPresenti, elenco, senzaLive = null }: PropsElenco) {
   const [tutte, setTutte] = useState(false)
   const league = membership.league as League
   // l'elenco: quello che gli passa chi lo ospita, se lo ha gia' caricato, altrimenti il suo
   const proprio = useElencoLive(league.id, !elenco)
-  const { voci, partite, visteDb, guardateDb, errore, ferma, ricarica } = elenco ?? proprio
+  const caricato = elenco ?? proprio
+  const { visteDb, guardateDb, errore, ferma, ricarica } = caricato
+  const voci = useMemo(() => (caricato.voci && senzaLive && !caricato.voci.some((v) => v.fixture_id === senzaLive.voce.fixture_id) ? [...caricato.voci, senzaLive.voce] : caricato.voci), [caricato.voci, senzaLive])
+  const partite = useMemo(() => (senzaLive ? new Map(caricato.partite).set(senzaLive.voce.fixture_id, senzaLive.matchId) : caricato.partite), [caricato.partite, senzaLive])
   const [aperta, setAperta] = useState<number | null>(null)
   // una partita finita si rivede dall'intro, senza comandi
   const [rivedi, setRivedi] = useState(false)
@@ -235,7 +241,9 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
           ? <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => apri(v, false)}>{v.stato === 'attesa' ? IC.entra : IC.gioca}<span>{v.stato === 'attesa' ? 'Entra nello stadio' : 'Guarda la diretta'}</span></button>
           : <>
             {/* a partita finita si sceglie come riviverla: la live intera dall'intro, la cronaca veloce o i numeri */}
-            <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => apri(v, true)}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>
+            {v.senzaLive
+              ? <button type="button" className="lv-tasto lv-tasto--primo" disabled>{IC.gioca}<span>Live non disponibile<small>Giornata giocata senza diretta</small></span></button>
+              : <button type="button" className="lv-tasto lv-tasto--primo" onClick={() => apri(v, true)}>{IC.gioca}<span>Rivedi la live<small>Dall’intro, senza comandi</small></span></button>}
             <div className="lv-due">
               <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id)} onClick={() => onCronaca(partite.get(v.fixture_id)!)}>{IC.lampo}<span>Cronaca veloce{!partite.has(v.fixture_id) && <small>Tra qualche minuto</small>}</span></button>
               <button type="button" className="lv-tasto" disabled={!partite.has(v.fixture_id) || coperta(v)} onClick={() => onStatistiche(partite.get(v.fixture_id)!)}>{IC.numeri}<span>Statistiche{!partite.has(v.fixture_id) ? <small>Tra qualche minuto</small> : coperta(v) && <small>Dopo aver visto la partita</small>}</span></button>

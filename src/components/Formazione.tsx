@@ -52,6 +52,8 @@ const MODULI: Record<string, string[]> = {
   '4-2-4': ['GK', 'LB', 'CB', 'CB', 'RB', 'CM', 'CM', 'LW', 'ST', 'ST', 'RW'],
   '4-5-1': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CDM', 'CM', 'RM', 'ST'],
   '4-4-1-1': ['GK', 'LB', 'CB', 'CB', 'RB', 'LM', 'CM', 'CAM', 'CM', 'RM', 'ST'],
+  '3-4-2-1': ['GK', 'CB', 'CB', 'CB', 'LM', 'CM', 'CM', 'RM', 'CAM', 'ST', 'CAM'],
+  '4-2-3-1 con esterni': ['GK', 'LB', 'CB', 'CB', 'RB', 'CDM', 'CDM', 'CAM', 'LM', 'RM', 'ST'],
 }
 
 const MODULO_DESCRIZIONI: Record<string, string> = {
@@ -66,6 +68,8 @@ const MODULO_DESCRIZIONI: Record<string, string> = {
   '4-2-4': '4 dif · 2 cen · 4 att',
   '4-5-1': '4 dif · 2 est + 2 cen + CDC · 1 att',
   '4-4-1-1': '4 dif · 4 cen · COC · 1 att',
+  '3-4-2-1': '3 dif · 4 cen · 2 COC · 1 att',
+  '4-2-3-1 con esterni': '4 dif · 2 med · ES + COC + ED · 1 att',
 }
 
 
