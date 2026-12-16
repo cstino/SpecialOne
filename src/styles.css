@@ -2016,7 +2016,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .maglia-scelta__griglia button.is-scelto { opacity: 1; border-color: #c9a6ff; background: #c9a6ff; color: #1a0b38; }
 .maglia-scelta__griglia button:focus-visible, .maglia-scelta__ok:focus-visible, .fatto-maglia__cambia:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .maglia-scelta__nota { margin: 0; color: #cfc8db; font-size: .85rem; line-height: 1.4; }
-.maglia-scelta__ok { appearance: none; margin: 0; min-height: 44px; border: 0; border-radius: 12px; background: #c9a6ff; color: #1a0b38; font: inherit; font-weight: 800; cursor: pointer; }
+.maglia-scelta__ok { appearance: none; margin: 0; min-height: 44px; border: 0; border-radius: 12px; background: #c9a6ff; color: #1a0b38; font: inherit; font-weight: 800; cursor: pointer; display: grid; place-items: center; text-align: center; padding: 0 16px; }
 .maglia-scelta__ok:disabled { opacity: .45; cursor: not-allowed; }
 .fatto-contratto { display: grid; gap: 2px; margin-top: 4px; }
 .player-modal__facts .fatto-contratto small { display: block; color: #9990aa; font-size: .66rem; font-weight: 600; line-height: 1.3; }
