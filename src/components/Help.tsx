@@ -188,6 +188,12 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         <strong> promosso</strong> in prima squadra (da quel momento è un giocatore come tutti gli altri,
         con ingaggio e contratto) oppure <strong>rilasciato</strong>: se non decidi in tempo, torna
         comunque sul mercato UNDER.</p>
+      <p>Se lo <strong>rilasci</strong> tu, il suo ingaggio <strong>resta sul tuo tetto</strong> per le
+        giornate che gli restavano (al massimo fino a fine stagione). Intanto torna all'asta UNDER ogni
+        giorno: se un'altra squadra lo prende smette di pesare su di te, se nessuno lo prende sparisce
+        quando finiscono le sue giornate. Tu non puoi fare offerte per lui, ma puoi
+        <strong> richiamarlo</strong> nel vivaio una volta per stagione, con il suo ingaggio e i suoi
+        progressi.</p>
     </>,
   },
   {

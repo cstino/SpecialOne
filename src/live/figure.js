@@ -4,7 +4,7 @@
 //
 // La divisa: quella creata dalla squadra (tabella team_divise) se c'e'; altrimenti una di ripiego coi due colori
 // dominanti dello stemma, cosi' ogni squadra ha comunque i suoi colori.
-import { FANTASIE, hex, DIVISE_INIZIALI, LOGO_INFO, figuraLogo } from '../lib/divisaDisegno';
+import { FANTASIE, hex, DIVISE_INIZIALI, LOGO_INFO, figuraLogo, caricaTexture, texturePronta } from '../lib/divisaDisegno';
 import { media } from '../lib/media';
 import { perTela } from '../lib/perTela';
 
@@ -115,12 +115,15 @@ export async function creaFigure(squadre) {
 
   const pronti = new Map();
   const loghiPronti = Promise.all([...new Set(scelte.flatMap((x) => [x.campo.principale, x.campo.tecnico, x.porta.principale, x.porta.tecnico]))].map((n) => logo(n).then((img) => { if (img) pronti.set(n, img); })));
-  const pronte = Promise.all([basiPronte, loghiPronti, braccioPronto]);
+  // le fantasie da texture dei palloni (Lava, Marmo...): si aspetta la texture, altrimenti la maglia usciva base
+  const texturePronte = Promise.all(scelte.flatMap((x) => [x.campo.fantasia, x.porta.fantasia]).map((id) => caricaTexture(id)));
+  const pronte = Promise.all([basiPronte, loghiPronti, braccioPronto, texturePronte]);
   // la maglia: la fantasia coi colori della squadra, stesa sul busto (le sue luci e le sue pieghe)
   function componi(d, l) {
     const base = basi[d.colletto] ?? basi[1]; if (!base) return null;
     const f = document.createElement('canvas'); f.width = f.height = S; const g = f.getContext('2d', { willReadFrequently: true });
-    const fant = FANTASIE.find((x) => x.id === d.fantasia && !x.tex) ?? FANTASIE[0];
+    const fant = FANTASIE.find((x) => x.id === d.fantasia) ?? FANTASIE[0];
+    if (fant.tex && !texturePronta(fant.id)) return null;   // la texture arriva: si ridisegna quando c'e'
     g.save(); fant.f(g, d.c1, d.c2); g.restore();
     try {
       // chiaro o scuro lo decide il tessuto sotto

@@ -8379,3 +8379,7 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 .svi-rarita { display: flex; flex-wrap: wrap; gap: 6px; } .svi-rarita button { flex: 1 1 auto; padding: 10px 12px; font-size: .86rem; color: var(--col); }
 .svi-rarita button[aria-pressed="true"] { background: var(--col); color: #120d1f; }
 .svi-voti button:focus-visible, .svi-rarita button:focus-visible, .svi-barra button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Ragazzi rilasciati dal vivaio che pesano ancora sul tetto (16/12/2026) */
+.vivaio-rilasciati { margin-top: 10px; }
+.free-agent-card__body .under-rilasciato { color: #f0b35a; font-size: .72rem; font-weight: 700; letter-spacing: .02em; }

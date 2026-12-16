@@ -198,6 +198,9 @@ function buonuscita(player: RosterPlayer, stagioneCorrente: number) {
   return Math.floor((residue * player.ingaggio) / 2)
 }
 
+// Un ragazzo rilasciato dal vivaio che pesa ancora sul tetto (16/12/2026): resta all'asta UNDER finche' nessuno lo
+// prende, la squadra non lo richiama o finiscono le giornate che gli restavano.
+type RilasciatoVivaio = { id: number; nome: string; posizioni: string[]; overall: number; eta: number; ingaggio: number; giornate: number; foto?: string; playerId: number }
 type Svincolato = { id: number; nome: string; posizioni: string[]; overall: number; eta: number; ingaggio: number; contrattoScadenza: number; foto?: string; richiamatoStagione: number | null }
 
 export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTeamUpdated, onProponiScambio }: Props) {
@@ -254,6 +257,8 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
   const [vivaioAperto, setVivaioAperto] = useState<{ prospetto: VivaioProspetto; scheda: SchedaVivaio } | null>(null)
   const [vivaioAzioneInCorso, setVivaioAzioneInCorso] = useState<number | null>(null)
   const [vivaioConferma, setVivaioConferma] = useState<number | null>(null)
+  const [vivaioRilasciati, setVivaioRilasciati] = useState<RilasciatoVivaio[]>([])
+  const [richiamoVivaio, setRichiamoVivaio] = useState<{ ragazzo: RilasciatoVivaio; errore: string | null; inCorso: boolean } | null>(null)
   const [vivaioTrattativa, setVivaioTrattativa] = useState<{
     id: number
     proposta: PropostaPromozione | null
@@ -562,13 +567,39 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
 
   useEffect(() => { void caricaVivaio() }, [caricaVivaio])
 
+  const caricaRilasciati = useCallback(async () => {
+    const { data } = await supabase.from('vivaio_rilasciati')
+      .select('id, ingaggio, giornate_rimanenti, player_id, prospetto, giocatore:players(nome, posizioni, overall, eta, foto_url)')
+      .eq('league_id', league.id).eq('team_id', teamId).gte('stagione', league.stagione_corrente).gt('giornate_rimanenti', 0)
+    const righe = (data ?? []) as unknown as Array<{ id: number; ingaggio: number; giornate_rimanenti: number; player_id: number
+      prospetto: { eta_corrente?: number | null; posizioni_override?: string[] | null } | null
+      giocatore: { nome: string; posizioni: string[]; overall: number; eta: number; foto_url: string | null } | null }>
+    setVivaioRilasciati(righe.map((r) => ({
+      id: r.id, playerId: r.player_id, nome: r.giocatore?.nome ?? 'Ragazzo', overall: r.giocatore?.overall ?? 0, ingaggio: r.ingaggio, giornate: r.giornate_rimanenti,
+      eta: r.prospetto?.eta_corrente ?? r.giocatore?.eta ?? 15,
+      posizioni: r.prospetto?.posizioni_override?.length ? r.prospetto.posizioni_override : r.giocatore?.posizioni ?? [],
+      foto: urlFotoGiocatore(r.giocatore?.foto_url ?? null) ?? undefined,
+    })))
+  }, [league.id, league.stagione_corrente, teamId])
+
+  useEffect(() => { void caricaRilasciati() }, [caricaRilasciati])
+
+  async function confermaRichiamoVivaio() {
+    if (!richiamoVivaio) return
+    setRichiamoVivaio({ ...richiamoVivaio, inCorso: true, errore: null })
+    const { error } = await supabase.rpc('richiama_vivaio', { p_rilascio_id: richiamoVivaio.ragazzo.id })
+    if (error) { setRichiamoVivaio({ ...richiamoVivaio, inCorso: false, errore: error.message }); return }
+    setRichiamoVivaio(null)
+    await Promise.all([caricaVivaio(), caricaRilasciati()])
+  }
+
   async function rilascia(id: number) {
     setVivaioAzioneInCorso(id); setVivaioErrore(null)
     const { error } = await supabase.rpc('rilascia_vivaio', { p_vivaio_id: id })
     setVivaioAzioneInCorso(null)
     setVivaioConferma(null)
     if (error) { setVivaioErrore(error.message); return }
-    await caricaVivaio()
+    await Promise.all([caricaVivaio(), caricaRilasciati()])
   }
 
   // La promozione non assegna piu' l'ingaggio in automatico: si tratta come
@@ -1186,7 +1217,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
                       ? <div className="player-modal__confirm">
                           <div>
                             <strong>Confermi il rilascio?</strong>
-                            <p>{g.nome} torna sul mercato UNDER: l'operazione non si può annullare. Tieni premuto il bottone rosso per 3 secondi.</p>
+                            <p>{g.nome} torna sul mercato UNDER, ma il suo ingaggio ({money(prospetto.ingaggio)}) <b>resta sul tuo tetto</b> per le {prospetto.giornate_rimanenti} giornate che gli restano, finché un'altra squadra non lo prende. Potrai richiamarlo una volta per stagione. Tieni premuto il bottone rosso per 3 secondi.</p>
                           </div>
                           <div>
                             <TieniPremuto disabled={inCorso} onConferma={() => void rilascia(prospetto.id)}>
@@ -1207,7 +1238,40 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
                 )
               })}
             </div>}
+        {vivaioRilasciati.length > 0 && <div className="team-roster-list vivaio-rilasciati">
+          {vivaioRilasciati.map((r) => <button className={`team-roster-player team-roster-player--svincolato team-roster-player--${department(r.posizioni[0])}`} type="button" key={`vr-${r.id}`}
+            onClick={() => ownTeam && setRichiamoVivaio({ ragazzo: r, errore: null, inCorso: false })} disabled={!ownTeam}
+            aria-label={`${r.nome}, rilasciato dal vivaio${ownTeam ? ': tocca per richiamarlo' : ''}`}>
+            <span className="team-roster-player__avatar">
+              <span className="team-roster-player__portrait">{r.foto ? <img src={r.foto} alt="" loading="lazy" /> : <b aria-hidden="true">{r.nome.charAt(0)}</b>}</span>
+              <i className="team-roster-player__ruolo">{r.posizioni[0] ? ruoloIt(r.posizioni[0]) : '—'}</i>
+            </span>
+            <div><strong>{r.nome}</strong><small>{ruoliIt(r.posizioni)} · {r.eta} anni · <em>{money(r.ingaggio)}/stagione</em> · sul tetto ancora {r.giornate} {r.giornate === 1 ? 'giornata' : 'giornate'}, finché nessuno lo prende</small></div>
+            <b>{r.overall}</b>
+            <span className="team-roster-player__svincolato" aria-hidden="true">Rilasciato</span>
+          </button>)}
+        </div>}
       </section>}
+
+      {richiamoVivaio && (() => {
+        const r = richiamoVivaio.ragazzo
+        const pieno = vivaioProspetti.length >= vivaioSlotMassimi
+        return <div className="popup-spiegazione-sfondo" role="dialog" aria-modal="true" aria-label={`Richiama ${r.nome}`} onClick={() => setRichiamoVivaio(null)}>
+          <div className="popup-spiegazione" onClick={(e) => e.stopPropagation()}>
+            <h2>Richiamare {r.nome}?</h2>
+            <div className="popup-spiegazione__corpo">
+              <p>Torna nel tuo vivaio con il suo ingaggio (<b>{money(r.ingaggio)}/stagione</b>) e i suoi progressi, con le <b>{r.giornate} {r.giornate === 1 ? 'giornata' : 'giornate'}</b> che gli restano per la promozione. Se è in un'asta UNDER, l'asta viene annullata e chi aveva offerto viene avvisato.</p>
+              <p>Puoi richiamare un ragazzo <b>una sola volta per stagione</b>.</p>
+              {pieno && <p className="notice notice--error">Il vivaio è pieno ({vivaioSlotMassimi} slot): libera un posto per richiamarlo.</p>}
+              {richiamoVivaio.errore && <p className="notice notice--error">{richiamoVivaio.errore}</p>}
+            </div>
+            <button className="button button--primary" type="button" disabled={pieno || richiamoVivaio.inCorso} onClick={() => void confermaRichiamoVivaio()}>
+              {richiamoVivaio.inCorso ? 'Richiamo…' : 'Richiama'}
+            </button>
+            <button className="button button--secondary" type="button" onClick={() => setRichiamoVivaio(null)}>Annulla</button>
+          </div>
+        </div>
+      })()}
 
       {vivaioAperto && <SchedaGiocatore
         fase={fase}

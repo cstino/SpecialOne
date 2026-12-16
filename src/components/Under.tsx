@@ -44,13 +44,18 @@ export function Under({ membership, onNavigate }: Props) {
   const [inCorso, setInCorso] = useState(false)
   const [azioneInCorso, setAzioneInCorso] = useState<number | null>(null)
   const [esito, setEsito] = useState<string | null>(null)
+  // Ragazzi rilasciati da un vivaio (16/12/2026): tornano all'asta ogni giorno; chi li ha rilasciati non puo' offrire.
+  const [rilasciati, setRilasciati] = useState<Map<number, { teamId: number; eta: number | null }>>(new Map())
 
   const carica = useCallback(async () => {
-    const [asteResult, offerteResult] = await Promise.all([
+    const [asteResult, offerteResult, rilasciatiResult] = await Promise.all([
       supabase.from('under_auctions').select('id, player_id, giorno, stato, vincitore_team_id, ingaggio_finale')
         .eq('league_id', league.id).order('id', { ascending: false }).limit(60),
       supabase.from('under_bids').select('id, auction_id, team_id, ingaggio_offerto').eq('team_id', membership.id),
+      supabase.from('vivaio_rilasciati').select('player_id, team_id, eta:prospetto->eta_corrente').eq('league_id', league.id),
     ])
+    setRilasciati(new Map(((rilasciatiResult.data ?? []) as Array<{ player_id: number; team_id: number; eta: number | null }>)
+      .map((r) => [r.player_id, { teamId: r.team_id, eta: r.eta }])))
     const righeAste = (asteResult.data ?? []) as Asta[]
     setAste(righeAste)
     setMieOfferte(new Map((offerteResult.data ?? []).map((o: Offerta) => [o.auction_id, o.ingaggio_offerto])))
@@ -161,6 +166,9 @@ export function Under({ membership, onNavigate }: Props) {
               const g = prospetti.get(a.player_id)
               const macro: MacroRuolo = macroRuolo(g?.posizioni ?? [])
               const mia = mieOfferte.get(a.id)
+              const ril = rilasciati.get(a.player_id)
+              const mioRilascio = ril?.teamId === membership.id
+              const daChi = ril ? dati.teams.find((t) => t.id === ril.teamId)?.nome : undefined
               return <article className="free-agent-card is-compact" key={a.id}>
                 <div className="free-agent-card__portrait">
                   {g?.foto_firmata ? <img src={g.foto_firmata} alt="" loading="lazy" /> : <span aria-hidden="true">{g?.nome.charAt(0) ?? '?'}</span>}
@@ -169,11 +177,14 @@ export function Under({ membership, onNavigate }: Props) {
                 <div className="free-agent-card__body">
                   <header><span className={`role-pill role-pill--${macro.toLowerCase()}`} style={{ background: MACRO_COLORE[macro] }}>{g?.posizioni?.[0] ? ruoloIt(g.posizioni[0]) : '—'}</span><small>{MACRO_LABEL[macro]}</small></header>
                   <strong>{g?.nome ?? `#${a.player_id}`}</strong>
-                  <p>15 anni · potenziale {g == null || g.potenziale_min == null ? 'in valutazione'
+                  {ril && <small className="under-rilasciato">{mioRilascio ? 'Rilasciato da te' : `Rilasciato da ${daChi ?? 'un\'altra squadra'}`}</small>}
+                  <p>{ril?.eta ?? 15} anni · potenziale {g == null || g.potenziale_min == null ? 'in valutazione'
                     : g.potenziale_min === g.potenziale_max ? g.potenziale_min : `${g.potenziale_min}-${g.potenziale_max}`}</p>
                   <footer><em>Ingaggio minimo 0,1 M€</em></footer>
                 </div>
-                <div className={`free-agent-card__bid${!aperto ? ' is-mercato-chiuso' : ''}`}>
+                {mioRilascio ? <div className="free-agent-card__bid is-mercato-chiuso">
+                  <small>Non puoi fare offerte per lui: puoi richiamarlo dal tuo vivaio.</small>
+                </div> : <div className={`free-agent-card__bid${!aperto ? ' is-mercato-chiuso' : ''}`}>
                   <input type="text" inputMode="decimal" disabled={!aperto}
                     placeholder={mia ? (mia / 1_000_000).toFixed(1).replace('.', ',') : 'M€'}
                     value={bozza[a.id] ?? ''}
@@ -185,7 +196,7 @@ export function Under({ membership, onNavigate }: Props) {
                     {mia !== undefined && <button className="button button--danger-ghost" type="button" disabled={inCorso || !aperto} onClick={() => void ritira(a)}>Ritira</button>}
                   </div>
                   {mia && <small>Hai offerto {milioni(mia)}</small>}
-                </div>
+                </div>}
               </article>
             })}
           </div>}

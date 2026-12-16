@@ -224,13 +224,18 @@ export function caricaBasi() {
     avvisa();
   });
 }
-const textureChieste = new Set();
+const textureChieste = new Map();
+// Ritorna una promessa che finisce quando la texture e' pronta (o non si e' potuta caricare): la partita live la
+// aspetta prima di disegnare le maglie (17/12/2026, prima le fantasie da texture uscivano come la maglia base).
 export function caricaTexture(id) {
-  const f = FANTASIE.find((x) => x.id === id); if (!f?.tex || textureChieste.has(f.tex)) return;
-  textureChieste.add(f.tex);
-  carica(media(`/lootone/divise/t${f.tex}.jpg`)).then((img) => { if (!img) return; const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(img, 0, 0, S, S); TEX[f.tex] = g.getImageData(0, 0, S, S); avvisa(); });
+  const f = FANTASIE.find((x) => x.id === id); if (!f?.tex) return Promise.resolve();
+  if (textureChieste.has(f.tex)) return textureChieste.get(f.tex);
+  const p = carica(media(`/lootone/divise/t${f.tex}.jpg`)).then((img) => { if (!img) { TEX[f.tex] = null; return; } const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'); g.drawImage(img, 0, 0, S, S); TEX[f.tex] = g.getImageData(0, 0, S, S); avvisa(); });
+  textureChieste.set(f.tex, p);
+  return p;
 }
-export const texturePronta = (id) => { const f = FANTASIE.find((x) => x.id === id); return !f?.tex || !!TEX[f.tex]; };
+// pronta anche quando non si e' potuta caricare (TEX a null): allora la fantasia esce a tinta unita invece di aspettare per sempre
+export const texturePronta = (id) => { const f = FANTASIE.find((x) => x.id === id); return !f?.tex || f.tex in TEX; };
 
 // ---------- il disegno ----------
 let foglio = null, gf = null;
