@@ -2883,6 +2883,11 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .team-roster-player--ATT .team-roster-player__ruolo { background: #ed5b73; }
 .team-roster-player > div { min-width: 0; display: grid; }
 .team-roster-player > div strong { overflow: hidden; color: #ede7f2; text-overflow: ellipsis; white-space: nowrap; }
+/* Numero di maglia davanti al nome (16/12/2026): carattere da maglia (Anton), nel colore del reparto. */
+.team-roster-player__maglia { display: inline-block; margin-right: .32em; color: #e89935; font-family: "Anton", "Bai Jamjuree", sans-serif; font-weight: 400; font-size: 1.18em; line-height: 1; letter-spacing: .01em; font-variant-numeric: tabular-nums; vertical-align: -.04em; text-shadow: 0 1px 0 rgba(0,0,0,.5); }
+.team-roster-player--DEF .team-roster-player__maglia { color: #45bde5; }
+.team-roster-player--MID .team-roster-player__maglia { color: #4ed27f; }
+.team-roster-player--ATT .team-roster-player__maglia { color: #ed5b73; }
 .team-roster-player > div small { color: #7f7789; font-size: .63rem; }
 .team-roster-player > div small em { color: #c9a6ff; font-style: normal; font-weight: 750; }
 .team-roster-player > b { color: #fff; font-size: 1.1rem; text-align: center; }

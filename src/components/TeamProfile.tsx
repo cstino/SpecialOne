@@ -1024,7 +1024,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
                         : <i className="team-roster-player__lavoro team-roster-player__lavoro--ruolo" title="Cambio ruolo in corso" aria-label="Cambio ruolo in corso"><Icona nome="cambio" /></i>)}
                     </span>}
                   </span>
-                  <div><strong>{player.nome}</strong>{player.prestitoClub && <small className="team-roster-player__prestito">{player.prestitoClub.logo && <img src={player.prestitoClub.logo} alt="" />}In prestito · {player.prestitoClub.nome}</small>}<small>{ruoliIt(player.posizioni)} · {player.eta} anni · <em>{money(player.ingaggio)}/stagione</em> · <em className={contratto(player, league.stagione_corrente).urgente ? 'contratto-urgente' : 'contratto-residuo'}>{contratto(player, league.stagione_corrente).testo}</em></small></div>
+                  <div><strong>{typeof player.numeroMaglia === 'number' && <span className="team-roster-player__maglia" aria-label={`Numero ${player.numeroMaglia}`}>{player.numeroMaglia}</span>}{player.nome}</strong>{player.prestitoClub && <small className="team-roster-player__prestito">{player.prestitoClub.logo && <img src={player.prestitoClub.logo} alt="" />}In prestito · {player.prestitoClub.nome}</small>}<small>{ruoliIt(player.posizioni)} · {player.eta} anni · <em>{money(player.ingaggio)}/stagione</em> · <em className={contratto(player, league.stagione_corrente).urgente ? 'contratto-urgente' : 'contratto-residuo'}>{contratto(player, league.stagione_corrente).testo}</em></small></div>
                   <b>
                     <span className="ovr-con-delta">
                       {player.overall}
