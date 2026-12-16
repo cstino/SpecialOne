@@ -20,6 +20,7 @@ import { Rivalita } from './components/Rivalita'
 import { PaginaSalaStampa, PaginaSpogliatoio } from './components/PaginaExtra'
 import { PaginaPubblico } from './components/Pubblico'
 import { PaginaSponsor } from './components/Sponsor'
+import { PaginaOsservatore } from './components/Osservatore'
 import { AuthScreen } from './components/AuthScreen'
 import { Manutenzione } from './components/Manutenzione'
 import { useManutenzione } from './lib/useManutenzione'
@@ -176,7 +177,7 @@ export default function App() {
     // Ogni notifica legata a una proposta (proposta ricevuta, esito, HERE WE GO) porta a quella proposta in Scambi.
     const proposta = notifica.dati?.proposta_id
     const versoScambi = notifica.dati?.view === 'scambi' || typeof proposta === 'number'
-    const viaDiretta = notifica.dati?.view === 'salastampa' || notifica.dati?.view === 'spogliatoio' || notifica.dati?.view === 'social' || notifica.dati?.view === 'rivalita' || notifica.dati?.view === 'betone' || notifica.dati?.view === 'album' || notifica.dati?.view === 'quizzone' || notifica.dati?.view === 'casinone'
+    const viaDiretta = notifica.dati?.view === 'salastampa' || notifica.dati?.view === 'spogliatoio' || notifica.dati?.view === 'social' || notifica.dati?.view === 'rivalita' || notifica.dati?.view === 'betone' || notifica.dati?.view === 'album' || notifica.dati?.view === 'quizzone' || notifica.dati?.view === 'casinone' || notifica.dati?.view === 'osservatore'
     // Il prospetto del vivaio che sta per scadere (20/11/2026) porta al Club, dove si tratta la promozione.
     const versoVivaio = notifica.dati?.view === 'team' && notifica.dati?.vivaio === true
     setGameView(viaDiretta ? notifica.dati?.view as GameView : versoVivaio ? 'team' : notifica.dati?.view === 'squad' ? 'squad' : versoScambi ? 'scambi' : 'overview')
@@ -455,6 +456,23 @@ export default function App() {
     setGameView(selected?.league?.fase_carriera === 'offseason' ? 'offseason' : 'overview')
     setOpenMatch(null)
     setViewedTeamId(null)
+    void portaAllOsservatore(leagueId)
+  }
+
+  // Osservatore (16/12/2026): la prima volta che si entra nella lega dopo l'apertura si va dritti alla pagina per
+  // sceglierlo, una volta sola (hint_visti). Lo stato della lega si rilegge qui: chi aveva l'app aperta da prima
+  // dell'apertura ha ancora la lega vecchia in memoria.
+  async function portaAllOsservatore(leagueId: number) {
+    const utente = session?.user.id
+    if (!utente) return
+    const { data: lega } = await supabase.from('leagues').select('osservatore_attivo, fase_carriera, stato').eq('id', leagueId).maybeSingle()
+    if (!lega?.osservatore_attivo || lega.stato !== 'stagione' || lega.fase_carriera === 'offseason') return
+    const chiave = `osservatore-scelta-${leagueId}`
+    const { data: visto } = await supabase.from('hint_visti').select('hint_key').eq('user_id', utente).eq('hint_key', chiave).maybeSingle()
+    if (visto) return
+    await supabase.from('hint_visti').insert({ user_id: utente, hint_key: chiave })
+    if (!memberships.find((m) => m.league_id === leagueId)?.league?.osservatore_attivo) void loadMemberships()
+    setGameView('osservatore')
   }
 
   function apriOnboarding(modo: 'choose' | 'create' | 'join') {
@@ -590,6 +608,7 @@ export default function App() {
       : gameView === 'casinone' ? <BetOne key="casinone" sezione="casino" membership={active} onNavigate={navigateGame} revealedMatchIds={partiteViste} onRevealMatch={(id) => setRevealMatch({ id, from: 'casinone' })} />
       : gameView === 'pubblico' ? <PaginaPubblico membership={active} onNavigate={navigateGame} onOpenTeam={openTeam} />
       : gameView === 'sponsor' ? <PaginaSponsor membership={active} onNavigate={navigateGame} />
+      : gameView === 'osservatore' ? <PaginaOsservatore membership={active} onNavigate={navigateGame} />
       : gameView === 'live' ? <PaginaPartitaLive membership={active} onNavigate={navigateGame} onCronaca={(id) => setRevealMatch({ id, from: 'live' })} onStatistiche={(id) => setOpenMatch({ id, from: 'live' })} visti={partiteViste} onVista={segnaPartitaVista} />
       : gameView === 'admin' ? <Admin membership={active} onNavigate={navigateGame} />
       : gameView === 'help' ? <Help membership={active} onNavigate={navigateGame} />

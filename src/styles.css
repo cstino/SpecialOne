@@ -7544,6 +7544,110 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 @media (max-width: 560px) { .sp-colonne { grid-template-columns: 1fr; } }
 
 /* ============================================================
+   OSSERVATORE (16/12/2026, docs/decisioni-osservatore.md): niente riquadri, testi appoggiati e linee sottili.
+   ============================================================ */
+.oss-page { display: grid; gap: 26px; padding-bottom: 40px; }
+.oss-etichetta { margin: 0 0 8px; color: #b48cf0; font-size: .62rem; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+.oss-nota { margin: 6px 0 0; color: #a99fb8; font-size: .78rem; line-height: 1.45; }
+.oss-nota b { color: #fff; font-weight: 800; }
+.oss-nota--blocco { color: #ffbe55; }
+.oss-sezione h2 { margin: 0 0 4px; color: #fff; font-size: 1.15rem; font-weight: 900; }
+.oss-link { justify-self: start; margin-top: 12px; padding: 0; border: 0; background: none; color: #8d84a0; font: inherit; font-size: .72rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.oss-conferma { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: #c9c0d6; font-size: .74rem; }
+.oss-conferma .button { min-height: 40px; }
+
+/* Il mirino: dieci tacche, piene quante volte ci prende */
+.oss-mirino { display: inline-grid; grid-template-columns: repeat(10, 7px); gap: 3px; }
+.oss-mirino i { height: 12px; border-radius: 2px; background: rgba(255,255,255,.1); transform: skewX(-14deg); }
+.oss-mirino i.is-pieno { background: linear-gradient(180deg, #e29bff, #8a4bff); box-shadow: 0 0 6px rgba(170,100,255,.55); }
+
+.oss-mio { position: relative; padding: 18px 0 4px; }
+.oss-mio::before { content: ""; position: absolute; inset: 0 -20px auto; height: 140px; z-index: -1; background: radial-gradient(60% 100% at 15% 0%, rgba(140,70,255,.28), transparent 70%); pointer-events: none; }
+.oss-mio__riga { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.oss-mio__riga h2 { margin: 0; color: #fff; font: 900 2rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.01em; text-transform: uppercase; }
+.oss-mio__riga b { color: #ffd84d; font: 900 1.25rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.oss-mio__riga b small { color: #8d84a0; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.oss-mio__voti { display: grid; gap: 6px; margin-top: 12px; max-width: 300px; }
+/* Un voto: etichetta, dieci tacche, numero */
+.oss-voto { display: grid; grid-template-columns: 76px auto 1.4em; align-items: center; gap: 8px; }
+.oss-voto small { color: #a99fb8; font-size: .62rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.oss-voto b { color: #fff; font: 900 .86rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; text-align: right; }
+
+.oss-livelli { display: grid; margin: 12px 0 0; padding: 0; list-style: none; }
+.oss-livelli li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+.oss-livelli li:first-child { border-top: 1px solid rgba(255,255,255,.07); }
+.oss-livelli li.is-attuale .oss-livelli__nome strong { color: #e29bff; }
+.oss-livelli__nome { display: grid; gap: 6px; min-width: 0; }
+.oss-livelli__nome strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oss-livelli__nome strong { color: #fff; font: 900 1.05rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.oss-livelli__nome small { color: #8d84a0; font-size: .66rem; font-weight: 700; }
+.oss-livelli__prezzo { display: grid; justify-items: end; color: #ffd84d; font: 900 1.05rem/1.1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
+.oss-livelli__prezzo small { color: #8d84a0; font-size: .56rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.oss-livelli__tuo { color: #e29bff; font-size: .68rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+.oss-livelli li > .button { min-height: 40px; white-space: nowrap; }
+.oss-livelli li > .oss-conferma { grid-column: 1 / -1; margin-top: 0; }
+
+.oss-trovato { position: relative; }
+.oss-trovato::before { content: ""; position: absolute; inset: -10px -20px; z-index: -1; background: radial-gradient(70% 90% at 50% 0%, rgba(255,216,77,.12), transparent 70%); pointer-events: none; }
+.oss-trovato__giocatore { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.oss-trovato__giocatore > div { display: grid; gap: 3px; min-width: 0; }
+.oss-trovato__giocatore strong { overflow: hidden; color: #fff; font: 900 1.35rem/1.05 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-overflow: ellipsis; white-space: nowrap; }
+.oss-trovato__giocatore small { color: #a99fb8; font-size: .74rem; font-weight: 700; }
+.oss-trovato__ovr { display: grid; justify-items: center; color: #fff; font: 900 1.9rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.oss-trovato__ovr small { color: #8d84a0; font-size: .56rem; letter-spacing: .14em; }
+.oss-trovato__giudizio { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.oss-trovato__giudizio strong { color: var(--oss-g, #fff); font-size: .95rem; font-weight: 900; }
+.oss-trovato__giudizio small { color: #8d84a0; font-size: .68rem; font-weight: 700; }
+
+/* La ricerca: i ruoli disposti come in campo, dall'attacco alla porta */
+.oss-ricerca { display: grid; gap: 6px; margin-top: 14px; }
+.oss-ricerca.is-bloccata .oss-campo, .oss-ricerca.is-bloccata .oss-fasce { opacity: .45; }
+.oss-campo { display: grid; gap: 8px; padding: 14px 10px; border-radius: 14px; background:
+  linear-gradient(180deg, rgba(255,255,255,.035) 0 50%, rgba(255,255,255,.015) 50% 100%) 0 0 / 100% 50%,
+  radial-gradient(120% 80% at 50% 0%, rgba(40,160,90,.2), rgba(10,40,24,.35)); }
+.oss-campo > div { display: flex; justify-content: center; gap: 8px; }
+.oss-ruolo { min-width: 62px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(8,10,14,.55); color: #fff; font: 900 .82rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .04em; cursor: pointer; transition: transform .12s ease, background .12s ease, border-color .12s ease; }
+.oss-ruolo:disabled { cursor: default; }
+.oss-ruolo--gk { --oss-r: #ffa33f; } .oss-ruolo--def { --oss-r: #55c7ee; } .oss-ruolo--mid { --oss-r: #5be08c; } .oss-ruolo--att { --oss-r: #ff5972; }
+.oss-ruolo { box-shadow: inset 0 -2px 0 var(--oss-r); }
+.oss-ruolo.is-scelto { border-color: var(--oss-r); background: color-mix(in srgb, var(--oss-r) 30%, #0c0f14); transform: translateY(-1px); box-shadow: 0 0 14px color-mix(in srgb, var(--oss-r) 45%, transparent); }
+.oss-fasce { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.oss-fasce button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 8px 6px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: center; cursor: pointer; }
+.oss-fasce button:disabled { cursor: default; }
+.oss-fasce button strong { font-size: .84rem; font-weight: 900; }
+.oss-fasce button small { color: #8d84a0; font-size: .64rem; font-weight: 700; }
+.oss-fasce button.is-scelto { border-color: #a46bff; background: rgba(140,70,255,.22); box-shadow: 0 0 12px rgba(140,70,255,.35); }
+.oss-manda { justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; }
+.oss-viaggio { position: relative; margin-top: 14px; padding: 4px 0 4px 14px; border-left: 3px solid #a46bff; }
+.oss-viaggio p { margin: 0; color: #e6def2; font-size: .9rem; line-height: 1.4; }
+.oss-viaggio b { color: #fff; font-weight: 900; }
+
+/* I cinque giudizi, con il loro colore */
+.oss-giudizio--leggenda { --oss-g: #ffd84d; } .oss-giudizio--campione { --oss-g: #c58cff; } .oss-giudizio--media { --oss-g: #5be08c; }
+.oss-giudizio--nulla { --oss-g: #9aa3b5; } .oss-giudizio--raggiunto { --oss-g: #7f8aa3; }
+.oss-giudizi { display: grid; gap: 0; margin: 10px 0 0; padding: 0; list-style: none; }
+.oss-giudizi li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0 9px 12px; border-left: 3px solid var(--oss-g); }
+.oss-giudizi li + li { margin-top: 4px; }
+.oss-giudizi strong { color: var(--oss-g); font-size: .86rem; font-weight: 900; }
+.oss-giudizi small { color: #a99fb8; font-size: .72rem; font-weight: 700; text-align: right; }
+
+.oss-storico { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
+.oss-storico li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.oss-storico li > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; }
+.oss-storico strong { overflow: hidden; color: #eee9f4; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
+.oss-storico small { color: #8d84a0; font-size: .68rem; }
+.oss-storico em { color: #b48cf0; font-size: .66rem; font-style: normal; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Riga della scheda giocatore */
+.fatto-osservatore dd { color: var(--oss-g, #fff); font-weight: 900; }
+@media (max-width: 420px) {
+  .oss-livelli li { grid-template-columns: minmax(0, 1fr) auto; }
+  .oss-livelli li > .button, .oss-livelli li > .oss-livelli__tuo { grid-column: 1 / -1; justify-self: stretch; text-align: center; }
+  .oss-ruolo { min-width: 54px; }
+  .oss-mio__riga h2 { font-size: 1.6rem; }
+}
+
+/* ============================================================
    FIGURINE FUT (Season 3): sagoma a scudo, sfondo nei colori dello stemma della squadra (--fut-c1/--fut-c2 da
    lib/coloriStemma), cornice per rarita'. Misure in cqw: la stessa carta va bene grande e in miniatura.
    ============================================================ */

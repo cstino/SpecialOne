@@ -583,6 +583,7 @@ export function Scelte({ membership, onNavigate }: Props) {
       </>}
     </div>
     {schedaPool && <SchedaGiocatore
+      osservatore={{ leagueId: league.id, playerId: schedaPool.g.id }}
       giocatore={{
         nome: schedaPool.g.nome, nomeEsteso: schedaPool.anagrafica?.nome_completo ?? null,
         club: schedaPool.anagrafica?.club ?? '—', nazionalita: schedaPool.anagrafica?.nazionalita ?? null,

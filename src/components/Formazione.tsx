@@ -74,7 +74,7 @@ const MODULO_DESCRIZIONI: Record<string, string> = {
 
 
 type PlayerStats = Record<string, number | null>
-type Player = { id: number; fc_id: number; nome: string; nomeEsteso?: string | null; club: string; nazionalita: string | null; overall_corrente: number; eta_corrente: number; posizioni: string[]; piede: string | null; altezza: number | null; condizione: number; infortunato_fino_a: number; squalificato_fino_a: number; ritiro_annunciato: boolean; attributi: PlayerStats; foto_url: string | null }
+type Player = { id: number; player_id?: number; fc_id: number; nome: string; nomeEsteso?: string | null; club: string; nazionalita: string | null; overall_corrente: number; eta_corrente: number; posizioni: string[]; piede: string | null; altezza: number | null; condizione: number; infortunato_fino_a: number; squalificato_fino_a: number; ritiro_annunciato: boolean; attributi: PlayerStats; foto_url: string | null }
 // Uno schema salvato con un nome (tabella moduli_personalizzati): posizioni,
 // ruoli, compiti e dove si attacca. Al massimo 3 per squadra, visibili solo a
 // chi li ha salvati.
@@ -1402,6 +1402,7 @@ export function Formazione({ membership, onNavigate }: FormazioneProps) {
         </section>
       </div>}
       {detailPlayer && <SchedaGiocatore
+        osservatore={detailPlayer.player_id ? { leagueId: league.id, playerId: detailPlayer.player_id } : undefined}
         fase={fase}
         tatticheAttive={Boolean(league.tattiche_attive)}
         giocatore={{

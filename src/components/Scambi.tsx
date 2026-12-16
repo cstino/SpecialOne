@@ -983,6 +983,7 @@ export function Scambi({ membership, onNavigate, scorriAConclusi = 0, preselezio
       </div>}
 
       {schedaAperta && <SchedaGiocatore
+        osservatore={{ leagueId: league.id, playerId: schedaAperta.player_id }}
         giocatore={{
           nome: schedaAperta.nome, nomeEsteso: schedaAperta.nomeEsteso, club: schedaAperta.club, nazionalita: schedaAperta.nazionalita,
           posizioni: schedaAperta.posizioni ?? [schedaAperta.ruolo], overall: schedaAperta.overall, eta: schedaAperta.eta,

@@ -45,6 +45,8 @@ type Props = {
 
 type RosterPlayer = {
   id: number
+  /** Giocatore del catalogo (players.id): serve al giudizio dell'osservatore. */
+  playerId: number
   nome: string
   club: string
   nazionalita: string | null
@@ -442,7 +444,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
         const info = catalogById.get(instance.player_id)
         const total = totals.get(instance.id) ?? { minuti: 0, gol: 0, assist: 0 }
         return {
-          id: instance.id, nome: info?.nome ?? `Giocatore ${instance.id}`, nomeEsteso: info?.nome_completo ?? null, club: info?.club ?? '—',
+          id: instance.id, playerId: instance.player_id, nome: info?.nome ?? `Giocatore ${instance.id}`, nomeEsteso: info?.nome_completo ?? null, club: info?.club ?? '—',
           nazionalita: info?.nazionalita ?? null, posizioni: instance.posizioni_override ?? info?.posizioni ?? [],
           overall: instance.overall_corrente, eta: instance.eta_corrente, ingaggio: instance.ingaggio,
           // Quanto e' cresciuto o calato da inizio stagione. Il riferimento e'
@@ -1258,6 +1260,7 @@ export function TeamProfile({ membership, teamId, onNavigate, onOpenMatch, onTea
       />}
 
       {schedaAperta && <SchedaGiocatore
+        osservatore={{ leagueId: league.id, playerId: schedaAperta.playerId }}
         fase={fase}
         tatticheAttive={Boolean(league.tattiche_attive)}
         userId={membership.user_id}

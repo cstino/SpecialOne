@@ -911,6 +911,7 @@ export function Mercato({ membership, onNavigate }: Props) {
       </section>
     </div>}
     {scheda && <SchedaGiocatore
+      osservatore={schedaApertaId != null ? { leagueId: league.id, playerId: schedaApertaId } : undefined}
       giocatore={{
         nome: scheda.nomeCompleto, nomeEsteso: scheda.nomeEsteso, club: scheda.club, nazionalita: scheda.nazionalita,
         posizioni: scheda.posizioni, overall: scheda.overall, eta: scheda.eta,

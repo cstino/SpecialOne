@@ -8,6 +8,8 @@ export type League = {
   partita_live?: boolean
   // Lo stadio (Season 3): quarto ramo delle risorse, acceso da quando parte la nuova stagione della lega.
   stadio_attivo?: boolean
+  // Osservatore (16/12/2026, docs/decisioni-osservatore.md): voce in Gestione, giudizi sul potenziale e ricerca svincolati.
+  osservatore_attivo?: boolean
   // Contratti pluriennali con opzione +1 (diario Season 3 §12): attivi da questa stagione della lega in poi.
   contratti_pluriennali_dalla?: number
   nome: string

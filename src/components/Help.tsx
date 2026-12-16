@@ -191,6 +191,31 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     </>,
   },
   {
+    id: 'osservatore',
+    titolo: 'Osservatore',
+    corpo: <>
+      <p>Dove la lega lo ha acceso, in <strong>Gestione → Osservatore</strong> puoi ingaggiare un osservatore. Ce ne
+        sono nove, ex giocatori, con due voti da 1 a 10: <strong>valutazione</strong> (il giudizio sul potenziale) e
+        <strong>ricerca</strong> (gli svincolati). Voto 8 vuol dire che sbaglia 2 volte su 10. I profili sono gli stessi
+        per tutte le squadre, i nomi no. Lo stipendio cresce con i voti, non si tratta e <strong>pesa sul tetto ingaggi</strong>
+        come quello di un giocatore. Il contratto è bloccato per tutta la stagione: a fine stagione decidi se rinnovarlo o
+        prenderne un altro, e se non fai niente se ne va. Puoi prenderne un altro anche a stagione in corso, ma lo
+        stipendio del vecchio continua a pesare fino a fine stagione.</p>
+      <p>Nella scheda di ogni giocatore che non sta nel vivaio ti dà un <strong>giudizio sul potenziale</strong>:
+        nulla di eccezionale (non arriva a 75), nella media (75-79), potenziale campione (80-85), potenziale
+        leggenda (86 e oltre), oppure ha già raggiunto il suo potenziale. Il numero non lo dice mai, e può sbagliare
+        quanto dice il suo voto di valutazione. Quando sbaglia, sbaglia di una categoria, e sullo stesso giocatore dice
+        sempre la stessa cosa.</p>
+      <p>Puoi <strong>mandarlo a cercare un giocatore</strong> di un ruolo e di una fascia d'età (giovane fino a 23
+        anni, nel pieno da 24 a 28, esperto da 29), fra chi potrebbe uscire nel mercato svincolati: da 70 a 75 di
+        overall, o under 21. Ci mette <strong>3 giornate</strong> e torna con l'estrazione delle 21:30. Anche qui può
+        sbagliare (un altro ruolo dello stesso reparto o un'altra età), quanto dice il suo voto di ricerca; con un voto
+        alto porta anche più spesso qualcuno che può crescere. Il giocatore lo puoi ingaggiare al suo ingaggio, senza
+        asta, fino alle 21:30 del giorno dopo; se lo rifiuti o non decidi va all'asta per tutti. Poi puoi rimandarlo
+        subito in giro. Se cambi osservatore mentre è in giro, la ricerca si perde.</p>
+    </>,
+  },
+  {
     id: 'cambio-ruolo',
     titolo: 'Cambio ruolo',
     corpo: <>

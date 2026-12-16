@@ -14,6 +14,7 @@ import { nomeSuDueRighe } from '../lib/nomi'
 import { GRADINI_MINUTAGGIO, nomeConSoglia, percentuale as percentualeMinuti, statoMinuti, type GradinoMinutaggio } from '../lib/minutaggio'
 import { ruoloIt, ruoliIt, ruoloEsteso } from '../lib/ruoli'
 import { NOME_OPZIONE, testoOpzione, type OpzioneContratto } from '../lib/contratti'
+import { GIUDIZIO_LABEL, useGiudizioOsservatore } from '../lib/osservatore'
 
 export type StatsStagione = {
   presenze: number
@@ -127,6 +128,8 @@ type Props = {
   /** Solo per il popup di spiegazione della pagina Training (hint_visti). */
   userId?: string
   giocatore: DatiScheda
+  /** Osservatore (16/12/2026): lega e giocatore per chiedere il giudizio sul potenziale. Senza, la riga non c'e'. */
+  osservatore?: { leagueId: number; playerId: number }
   fotoUrl?: string
   stagione?: StatsStagione
   /** Cambio del numero di maglia, solo sulla propria squadra: i numeri gia' presi (con chi li ha) e la chiamata al server,
@@ -591,8 +594,9 @@ export function SchedaGiocatore(props: Props) {
   return createPortal(<SchedaGiocatoreInterna {...props} />, document.body)
 }
 
-function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, userId, giocatore, fotoUrl, stagione, maglia, capitano, azionePericolosa, rinnovo, opzioneSquadra, listaMercato, proponiScambio, prestito, cambioRuolo, specializzazione, onClose }: Props) {
+function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, userId, giocatore, osservatore, fotoUrl, stagione, maglia, capitano, azionePericolosa, rinnovo, opzioneSquadra, listaMercato, proponiScambio, prestito, cambioRuolo, specializzazione, onClose }: Props) {
   const [confermaAperta, setConfermaAperta] = useState(false)
+  const giudizio = useGiudizioOsservatore(osservatore?.leagueId, osservatore?.playerId)
   const [prestitoConferma, setPrestitoConferma] = useState(false)
   const [prestitoInCorso, setPrestitoInCorso] = useState(false)
   const [prestitoErrore, setPrestitoErrore] = useState<string | null>(null)
@@ -1119,6 +1123,10 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
             <div><dt>Ruoli secondari</dt><dd>{ruoliIt(giocatore.posizioni.slice(1)) || 'Nessuno'}</dd></div>
             <div><dt>Piede</dt><dd>{giocatore.piede ?? '—'}</dd></div>
             <div><dt>Altezza</dt><dd>{giocatore.altezza ? `${giocatore.altezza} cm` : '—'}</dd></div>
+            {giudizio && <div className={`fatto-osservatore oss-giudizio--${giudizio.giudizio}`}>
+              <dt>Osservatore</dt>
+              <dd>{GIUDIZIO_LABEL[giudizio.giudizio]}</dd>
+            </div>}
             {typeof giocatore.numeroMaglia === 'number' && <div className="fatto-maglia">
               <dt>Maglia</dt>
               <dd>
