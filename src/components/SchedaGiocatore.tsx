@@ -1124,8 +1124,11 @@ function SchedaGiocatoreInterna({ fase = 'regular', tatticheAttive = false, user
             <div><dt>Piede</dt><dd>{giocatore.piede ?? '—'}</dd></div>
             <div><dt>Altezza</dt><dd>{giocatore.altezza ? `${giocatore.altezza} cm` : '—'}</dd></div>
             {giudizio && <div className={`fatto-osservatore oss-giudizio--${giudizio.giudizio}`}>
-              <dt>Osservatore</dt>
-              <dd>{GIUDIZIO_LABEL[giudizio.giudizio]}</dd>
+              <dt>Potenziale</dt>
+              <dd>
+                {GIUDIZIO_LABEL[giudizio.giudizio]}
+                <small>{giudizio.giudizio === 'sconosciuto' ? 'Serve un osservatore' : 'Secondo il tuo osservatore'}</small>
+              </dd>
             </div>}
             {typeof giocatore.numeroMaglia === 'number' && <div className="fatto-maglia">
               <dt>Maglia</dt>

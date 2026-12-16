@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 // Osservatore (docs/decisioni-osservatore.md): il giudizio sul potenziale, mai il numero. Lo calcola il server
 // (public.osservatore_giudizio), con l'errore del livello gia' dentro: qui si traduce in parole e basta.
 
-export type Giudizio = 'nulla' | 'media' | 'campione' | 'leggenda' | 'raggiunto'
+export type Giudizio = 'nulla' | 'media' | 'campione' | 'leggenda' | 'raggiunto' | 'sconosciuto'
 
 export const GIUDIZIO_LABEL: Record<Giudizio, string> = {
   nulla: 'Nulla di eccezionale',
@@ -12,6 +12,7 @@ export const GIUDIZIO_LABEL: Record<Giudizio, string> = {
   campione: 'Potenziale campione',
   leggenda: 'Potenziale leggenda',
   raggiunto: 'Ha già raggiunto il suo potenziale',
+  sconosciuto: 'Sconosciuto',
 }
 
 export const GIUDIZIO_FASCIA: Record<Giudizio, string> = {
@@ -20,11 +21,13 @@ export const GIUDIZIO_FASCIA: Record<Giudizio, string> = {
   campione: 'può arrivare fra 80 e 85',
   leggenda: 'può arrivare a 86 e oltre',
   raggiunto: 'non crescerà più',
+  sconosciuto: 'serve un osservatore',
 }
 
 export const ORDINE_GIUDIZI: Giudizio[] = ['leggenda', 'campione', 'media', 'nulla', 'raggiunto']
 
-/** Giudizio dell'osservatore della mia squadra su un giocatore; null se non ho l'osservatore o e' del vivaio. */
+/** Giudizio dell'osservatore della mia squadra su un giocatore: «sconosciuto» senza osservatore; null nelle leghe
+ *  senza osservatore e per i ragazzi del vivaio (la riga non si mostra). */
 export function useGiudizioOsservatore(leagueId: number | undefined, playerId: number | undefined) {
   const [giudizio, setGiudizio] = useState<{ giudizio: Giudizio; livello: number } | null>(null)
   useEffect(() => {

@@ -2010,7 +2010,7 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .fatto-maglia__cambia { appearance: none; margin: 0; padding: 5px 12px; border: 1px solid rgba(255,255,255,.22); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .maglia-scelta { display: grid; gap: 10px; margin-top: 12px; padding: 12px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(8,6,16,.55); }
 .maglia-scelta__griglia { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
-.maglia-scelta__griglia button { appearance: none; margin: 0; padding: 0; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.05); color: #f0ecfa; font: inherit; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; }
+.maglia-scelta__griglia button { appearance: none; margin: 0; padding: 0; aspect-ratio: 1; border: 1px solid rgba(255,255,255,.14); border-radius: 8px; background: rgba(255,255,255,.05); color: #f0ecfa; font: inherit; font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; display: grid; place-items: center; text-align: center; line-height: 1; min-width: 0; }
 .maglia-scelta__griglia button.is-preso { opacity: .42; }
 .maglia-scelta__griglia button.is-mio { border-color: #7be3a0; color: #7be3a0; opacity: 1; cursor: default; }
 .maglia-scelta__griglia button.is-scelto { opacity: 1; border-color: #c9a6ff; background: #c9a6ff; color: #1a0b38; }
@@ -5358,6 +5358,8 @@ button.carta__num { cursor: pointer; text-decoration: underline; text-decoration
 .player-minutaggio-avviso.is-cessione { border-color: rgba(255,107,107,.5); background: rgba(255,107,107,.1); }
 .player-minutaggio-avviso.is-cessione b { color: #ff8a80; }
 .fatto-minutaggio dd small { display: block; color: rgba(255,255,255,.55); font-size: .66rem; }
+/* «Titolare fisso (min. …)» e «Dalla gerarchia della rosa» venivano tagliati a mezza larghezza: vanno a capo. */
+.player-modal__facts .fatto-minutaggio dd, .player-modal__facts .fatto-minutaggio dd small { overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
 
 /* Cosa chiede un giocatore per firmare (mercato svincolati e a scelte). */
 .free-agent-card__chiede { justify-self: start; display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; color: rgba(255,255,255,.8); background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); font: 600 .64rem/1.2 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .1em; text-transform: uppercase; max-width: 100%; }
@@ -7624,7 +7626,7 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 
 /* I cinque giudizi, con il loro colore */
 .oss-giudizio--leggenda { --oss-g: #ffd84d; } .oss-giudizio--campione { --oss-g: #c58cff; } .oss-giudizio--media { --oss-g: #5be08c; }
-.oss-giudizio--nulla { --oss-g: #9aa3b5; } .oss-giudizio--raggiunto { --oss-g: #7f8aa3; }
+.oss-giudizio--nulla { --oss-g: #9aa3b5; } .oss-giudizio--raggiunto { --oss-g: #7f8aa3; } .oss-giudizio--sconosciuto { --oss-g: #8d84a0; }
 .oss-giudizi { display: grid; gap: 0; margin: 10px 0 0; padding: 0; list-style: none; }
 .oss-giudizi li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0 9px 12px; border-left: 3px solid var(--oss-g); }
 .oss-giudizi li + li { margin-top: 4px; }
@@ -7639,7 +7641,9 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 .oss-storico em { color: #b48cf0; font-size: .66rem; font-style: normal; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
 
 /* Riga della scheda giocatore */
-.fatto-osservatore dd { color: var(--oss-g, #fff); font-weight: 900; }
+/* Mezza larghezza come gli altri riquadri (due colonne da quattro): il giudizio va a capo invece di uscire. */
+.player-modal__facts .fatto-osservatore dd, .scheda-broadcast .player-modal__facts .fatto-osservatore dd { color: var(--oss-g, #fff); font-weight: 900; white-space: normal; overflow: visible; text-overflow: clip; }
+.fatto-osservatore dd small { display: block; margin-top: 2px; color: #8d84a0; font-weight: 700; }
 @media (max-width: 420px) {
   .oss-livelli li { grid-template-columns: minmax(0, 1fr) auto; }
   .oss-livelli li > .button, .oss-livelli li > .oss-livelli__tuo { grid-column: 1 / -1; justify-self: stretch; text-align: center; }

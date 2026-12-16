@@ -16,7 +16,7 @@
 //   node tools/grafica/controlla.mjs --schermi=duo --sezioni=table,squad --leghe=63
 //   node tools/grafica/controlla.mjs --cartella=../SpecialOne-s4     prova il codice di un'altra worktree
 //   node tools/grafica/controlla.mjs --url=http://127.0.0.1:5173     usa un server già acceso
-// Altre opzioni: --ispeziona=<selettore css>  --valuta=<espressione js>  --utente=<email>  --senza-extra (niente menu/scheda/partita)  --senza-schede (niente schede interne)
+// Altre opzioni: --ispeziona=<selettore css>  --valuta=<espressione js>  --foto=<cartella>  --finto=<rpc>=<json>  --utente=<email>  --senza-extra (niente menu/scheda/partita)  --senza-schede (niente schede interne)
 // Esce con codice 1 se ci sono problemi gravi.
 
 import { spawn, execFileSync } from 'node:child_process'
@@ -221,6 +221,9 @@ async function guardia(route) {
   if (metodo === 'GET' || metodo === 'HEAD' || metodo === 'OPTIONS') return route.continue()
   if (percorso.startsWith('/rest/v1/rpc/')) {
     const funzione = percorso.split('/').pop()
+    // --finto=funzione=<json>: risposta di prova per una funzione (per vedere uno stato che il database non ha).
+    const finta = String(arg.finto ?? '').startsWith(funzione + '=') ? String(arg.finto).slice(funzione.length + 1) : null
+    if (finta !== null) return route.fulfill({ status: 200, contentType: 'application/json', body: finta })
     if (LETTURA.has(funzione)) return route.continue()
     let corpo = {}
     try { corpo = req.postDataJSON() ?? {} } catch { /* senza corpo */ }
@@ -369,6 +372,11 @@ async function misura(page, scenario, ripetuta = false) {
     const v = await page.evaluate((x) => (0, eval)(x), String(arg.valuta)).catch((e) => `errore: ${e.message.slice(0, 160)}`)
     console.log(`\n[${page.__schermo}] ${scenario} → ${JSON.stringify(v)}`)
   }
+  // --foto=<cartella>: una foto della schermata (per farla vedere al committente; non serve alle misure).
+  if (arg.foto && !scenario.includes('menu iniziale')) {
+    const nome = `${page.__schermo}-${scenario.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`
+    await page.screenshot({ path: join(String(arg.foto), nome) }).catch(() => {})
+  }
   // Lo stesso difetto visto in cima e in fondo conta una volta.
   const visti = new Set()
   const problemi = tutti.filter((p) => { const k = `${p.tipo}|${p.dove}|${p.testo}`; if (visti.has(k)) return false; visti.add(k); return true })
@@ -508,7 +516,7 @@ async function giro(browser, indirizzo, sessione, nomeSchermo) {
   const s = SCHERMI[nomeSchermo]
   const contesto = await browser.newContext({
     viewport: { width: s.larghezza, height: s.altezza },
-    isMobile: s.telefono, hasTouch: s.telefono, deviceScaleFactor: 1,
+    isMobile: s.telefono, hasTouch: s.telefono, deviceScaleFactor: arg.foto ? 2 : 1,
     locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block',
   })
   const chiave = `sb-${new URL(URL_DB).hostname.split('.')[0]}-auth-token`
