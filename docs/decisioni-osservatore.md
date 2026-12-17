@@ -104,3 +104,16 @@ Decisioni del committente:
   Poi si riparte subito: una ricerca alla volta, nessun'altra attesa. Si parte solo se il ritorno cade almeno una
   giornata prima della fine del campionato (giornate senza tabellone). Cambiando osservatore la ricerca in corso si perde.
 - Migrazione `20261216130000_osservatore_contratti_ricerca.sql` (applicata).
+
+
+## Ritocchi del 17/12/2026
+
+- Ricerca: i giovani (fino a 23 anni) al massimo 72 di overall, gli esperti (dai 29) fino a 76, chi è nel pieno resta
+  fino a 75. Prima tutti fino a 75, e con il potenziale in più conveniva cercare sempre giovani. Solo la ricerca
+  dell'osservatore: l'estrazione giornaliera degli svincolati non cambia.
+- Quando la ricerca sbaglia (quanto dice il voto di ricerca) l'osservatore torna a mani vuote, «Questa volta non ha
+  trovato nessuno», invece di portare un altro ruolo o un'altra età.
+- Poi due fasce sole: giovani fino a 24 anni (massimo 72), esperti dai 25 (fino a 76); le richieste «nel pieno» già
+  partite sono diventate «esperto». Pagina ridisegnata (nome in grande, voti ad anello, campo con le linee, viaggio
+  a tappe, scala dei giudizi).
+- Migrazioni 20261217010000, 20261217020000, 20261217030000, 20261217040000.

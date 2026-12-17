@@ -212,10 +212,10 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         leggenda (86 e oltre), oppure ha già raggiunto il suo potenziale. Il numero non lo dice mai, e può sbagliare
         quanto dice il suo voto di valutazione. Quando sbaglia, sbaglia di una categoria, e sullo stesso giocatore dice
         sempre la stessa cosa.</p>
-      <p>Puoi <strong>mandarlo a cercare un giocatore</strong> di un ruolo e di una fascia d'età (giovane fino a 23
-        anni, nel pieno da 24 a 28, esperto da 29), fra chi potrebbe uscire nel mercato svincolati: da 70 a 75 di
-        overall, o under 21. Ci mette <strong>3 giornate</strong> e torna con l'estrazione delle 21:30. Anche qui può
-        sbagliare (un altro ruolo dello stesso reparto o un'altra età), quanto dice il suo voto di ricerca; con un voto
+      <p>Puoi <strong>mandarlo a cercare un giocatore</strong> di un ruolo e di una fascia d'età, fra chi potrebbe
+        uscire nel mercato svincolati: <strong>giovani</strong> fino a 24 anni, al massimo 72 di overall, oppure
+        <strong> esperti</strong> dai 25 anni, fino a 76. Ci mette <strong>3 giornate</strong> e torna con l'estrazione delle 21:30. Anche qui può
+        sbagliare, quanto dice il suo voto di ricerca: quando sbaglia torna a mani vuote e puoi rimandarlo subito; con un voto
         alto porta anche più spesso qualcuno che può crescere. Il giocatore lo puoi ingaggiare al suo ingaggio, senza
         asta, fino alle 21:30 del giorno dopo; se lo rifiuti o non decidi va all'asta per tutti. Poi puoi rimandarlo
         subito in giro. Se cambi osservatore mentre è in giro, la ricerca si perde.</p>

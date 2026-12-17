@@ -7559,7 +7559,7 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 .oss-nota b { color: #fff; font-weight: 800; }
 .oss-nota--blocco { color: #ffbe55; }
 .oss-sezione h2 { margin: 0 0 4px; color: #fff; font-size: 1.15rem; font-weight: 900; }
-.oss-link { justify-self: start; margin-top: 12px; padding: 0; border: 0; background: none; color: #8d84a0; font: inherit; font-size: .72rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
+.oss-link { justify-self: start; min-height: 30px; margin-top: 12px; padding: 6px 0; border: 0; background: none; color: #8d84a0; font: inherit; font-size: .72rem; font-weight: 700; text-decoration: underline; cursor: pointer; }
 .oss-conferma { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; color: #c9c0d6; font-size: .74rem; }
 .oss-conferma .button { min-height: 40px; }
 
@@ -7568,13 +7568,6 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 .oss-mirino i { height: 12px; border-radius: 2px; background: rgba(255,255,255,.1); transform: skewX(-14deg); }
 .oss-mirino i.is-pieno { background: linear-gradient(180deg, #e29bff, #8a4bff); box-shadow: 0 0 6px rgba(170,100,255,.55); }
 
-.oss-mio { position: relative; padding: 18px 0 4px; }
-.oss-mio::before { content: ""; position: absolute; inset: 0 -20px auto; height: 140px; z-index: -1; background: radial-gradient(60% 100% at 15% 0%, rgba(140,70,255,.28), transparent 70%); pointer-events: none; }
-.oss-mio__riga { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-.oss-mio__riga h2 { margin: 0; color: #fff; font: 900 2rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: -.01em; text-transform: uppercase; }
-.oss-mio__riga b { color: #ffd84d; font: 900 1.25rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; }
-.oss-mio__riga b small { color: #8d84a0; font-size: .62rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.oss-mio__voti { display: grid; gap: 6px; margin-top: 12px; max-width: 300px; }
 /* Un voto: etichetta, dieci tacche, numero */
 .oss-voto { display: grid; grid-template-columns: 76px auto 1.4em; align-items: center; gap: 8px; }
 .oss-voto small { color: #a99fb8; font-size: .62rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
@@ -7609,34 +7602,16 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 /* La ricerca: i ruoli disposti come in campo, dall'attacco alla porta */
 .oss-ricerca { display: grid; gap: 6px; margin-top: 14px; }
 .oss-ricerca.is-bloccata .oss-campo, .oss-ricerca.is-bloccata .oss-fasce { opacity: .45; }
-.oss-campo { display: grid; gap: 8px; padding: 14px 10px; border-radius: 14px; background:
-  linear-gradient(180deg, rgba(255,255,255,.035) 0 50%, rgba(255,255,255,.015) 50% 100%) 0 0 / 100% 50%,
-  radial-gradient(120% 80% at 50% 0%, rgba(40,160,90,.2), rgba(10,40,24,.35)); }
-.oss-campo > div { display: flex; justify-content: center; gap: 8px; }
 .oss-ruolo { min-width: 62px; min-height: 40px; padding: 0 10px; border: 1px solid rgba(255,255,255,.14); border-radius: 10px; background: rgba(8,10,14,.55); color: #fff; font: 900 .82rem/1 "Bai Jamjuree", ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; letter-spacing: .04em; cursor: pointer; transition: transform .12s ease, background .12s ease, border-color .12s ease; }
 .oss-ruolo:disabled { cursor: default; }
 .oss-ruolo--gk { --oss-r: #ffa33f; } .oss-ruolo--def { --oss-r: #55c7ee; } .oss-ruolo--mid { --oss-r: #5be08c; } .oss-ruolo--att { --oss-r: #ff5972; }
 .oss-ruolo { box-shadow: inset 0 -2px 0 var(--oss-r); }
 .oss-ruolo.is-scelto { border-color: var(--oss-r); background: color-mix(in srgb, var(--oss-r) 30%, #0c0f14); transform: translateY(-1px); box-shadow: 0 0 14px color-mix(in srgb, var(--oss-r) 45%, transparent); }
-.oss-fasce { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.oss-fasce button { display: grid; justify-items: center; gap: 3px; min-height: 52px; padding: 8px 6px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(255,255,255,.04); color: #fff; font: inherit; text-align: center; cursor: pointer; }
-.oss-fasce button:disabled { cursor: default; }
-.oss-fasce button strong { font-size: .84rem; font-weight: 900; }
-.oss-fasce button small { color: #8d84a0; font-size: .64rem; font-weight: 700; }
-.oss-fasce button.is-scelto { border-color: #a46bff; background: rgba(140,70,255,.22); box-shadow: 0 0 12px rgba(140,70,255,.35); }
 .oss-manda { justify-content: center; width: 100%; min-height: 48px; margin-top: 10px; }
-.oss-viaggio { position: relative; margin-top: 14px; padding: 4px 0 4px 14px; border-left: 3px solid #a46bff; }
-.oss-viaggio p { margin: 0; color: #e6def2; font-size: .9rem; line-height: 1.4; }
-.oss-viaggio b { color: #fff; font-weight: 900; }
 
 /* I cinque giudizi, con il loro colore */
 .oss-giudizio--leggenda { --oss-g: #ffd84d; } .oss-giudizio--campione { --oss-g: #c58cff; } .oss-giudizio--media { --oss-g: #5be08c; }
 .oss-giudizio--nulla { --oss-g: #9aa3b5; } .oss-giudizio--raggiunto { --oss-g: #7f8aa3; } .oss-giudizio--sconosciuto { --oss-g: #8d84a0; }
-.oss-giudizi { display: grid; gap: 0; margin: 10px 0 0; padding: 0; list-style: none; }
-.oss-giudizi li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 9px 0 9px 12px; border-left: 3px solid var(--oss-g); }
-.oss-giudizi li + li { margin-top: 4px; }
-.oss-giudizi strong { color: var(--oss-g); font-size: .86rem; font-weight: 900; }
-.oss-giudizi small { color: #a99fb8; font-size: .72rem; font-weight: 700; text-align: right; }
 
 .oss-storico { display: grid; margin: 10px 0 0; padding: 0; list-style: none; }
 .oss-storico li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
@@ -7644,6 +7619,69 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
 .oss-storico strong { overflow: hidden; color: #eee9f4; font-size: .86rem; text-overflow: ellipsis; white-space: nowrap; }
 .oss-storico small { color: #8d84a0; font-size: .68rem; }
 .oss-storico em { color: #b48cf0; font-size: .66rem; font-style: normal; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+
+/* Ridisegno del 17/12/2026: l'osservatore in grande come in un menu di gioco, voti ad anello, campo vero, due fasce
+   d'eta', il viaggio a tappe, la scala dei giudizi. Sempre senza riquadri. */
+.oss-eroe { position: relative; display: grid; gap: 4px; padding: 22px 0 6px; isolation: isolate; }
+.oss-eroe::before { content: ""; position: absolute; inset: -14px 0 -10px; z-index: -1; pointer-events: none;
+  background: radial-gradient(55% 75% at 12% 18%, rgba(150,80,255,.34), transparent 70%), radial-gradient(40% 60% at 95% 70%, rgba(255,200,70,.10), transparent 70%); }
+.oss-eroe__nome { margin: 0; color: #fff; font: 400 clamp(2.3rem, 11vw, 3.4rem)/.92 "Anton", "Bai Jamjuree", sans-serif; letter-spacing: .01em; text-transform: uppercase; text-shadow: 0 2px 18px rgba(140,70,255,.45); overflow-wrap: anywhere; }
+.oss-eroe__dati { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin: 14px 0 6px; }
+.oss-eroe__stipendio { display: grid; margin: 0 0 0 auto; text-align: right; }
+.oss-eroe__stipendio b { color: #ffd84d; font: 400 1.9rem/1 "Anton", "Bai Jamjuree", sans-serif; font-variant-numeric: tabular-nums; }
+.oss-eroe__stipendio small { color: #8d84a0; font-size: .62rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+.oss-eroe .oss-link { margin-top: 8px; }
+/* Il voto ad anello */
+.oss-anello { position: relative; display: grid; grid-template-columns: 64px auto; align-items: center; gap: 10px; }
+.oss-anello svg { grid-row: 1; grid-column: 1; width: 64px; height: 64px; }
+.oss-anello__fondo { fill: none; stroke: rgba(255,255,255,.09); stroke-width: 6; }
+.oss-anello__arco { fill: none; stroke: #b16cff; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 0 4px rgba(170,100,255,.7)); }
+.oss-anello > b { grid-row: 1; grid-column: 1; justify-self: center; color: #fff; font: 400 1.6rem/1 "Anton", "Bai Jamjuree", sans-serif; }
+.oss-anello > span { display: grid; gap: 2px; }
+.oss-anello strong { color: #fff; font-size: .7rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+.oss-anello small { color: #a99fb8; font-size: .7rem; font-weight: 700; }
+
+/* Il campo: linee vere sotto i bottoni dei ruoli */
+.oss-campo { position: relative; display: grid; gap: 10px; padding: 18px 10px 16px; border-radius: 14px; isolation: isolate; overflow: hidden;
+  background: repeating-linear-gradient(180deg, rgba(255,255,255,.035) 0 12.5%, transparent 12.5% 25%), radial-gradient(120% 90% at 50% 0%, rgba(46,170,96,.30), rgba(8,40,22,.55)); }
+.oss-campo__linee { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; fill: none; stroke: rgba(255,255,255,.2); stroke-width: .6; vector-effect: non-scaling-stroke; }
+.oss-campo > div { display: flex; justify-content: center; gap: 8px; }
+
+/* Le due fasce d'eta' */
+.oss-fasce { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.oss-fascia { position: relative; display: grid; justify-items: start; gap: 2px; min-height: 84px; padding: 12px 14px; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; background: rgba(255,255,255,.035); color: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .12s ease, background .12s ease, transform .12s ease; }
+.oss-fascia--giovane { --oss-f: #5be08c; } .oss-fascia--esperto { --oss-f: #ffb648; }
+.oss-fascia:disabled { cursor: default; }
+.oss-fascia strong { color: var(--oss-f); font: 400 1.35rem/1 "Anton", "Bai Jamjuree", sans-serif; letter-spacing: .03em; text-transform: uppercase; }
+.oss-fascia small { color: #a99fb8; font-size: .68rem; font-weight: 700; }
+.oss-fascia b { margin-top: 4px; color: #fff; font: 400 1.05rem/1 "Anton", "Bai Jamjuree", sans-serif; }
+.oss-fascia b em { margin-left: 4px; color: #8d84a0; font: 800 .58rem/1 "Bai Jamjuree", sans-serif; font-style: normal; letter-spacing: .12em; }
+.oss-fascia.is-scelto { border-color: var(--oss-f); background: color-mix(in srgb, var(--oss-f) 16%, #0c0f14); box-shadow: 0 0 16px color-mix(in srgb, var(--oss-f) 35%, transparent); transform: translateY(-1px); }
+.oss-ricerca.is-bloccata .oss-fasce { opacity: .45; }
+
+/* Il viaggio: tre tappe, la linea si riempie con le giornate giocate */
+.oss-viaggio { display: grid; gap: 10px; margin-top: 14px; }
+.oss-viaggio__cosa { margin: 0; color: #e6def2; font-size: .95rem; line-height: 1.35; }
+.oss-viaggio__cosa b { color: #c58cff; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
+.oss-viaggio__tappe { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 6px 0 0; padding: 0; list-style: none; }
+.oss-viaggio__tappe::before, .oss-viaggio__tappe::after { content: ""; position: absolute; top: 8px; left: 16.66%; height: 3px; border-radius: 3px; }
+.oss-viaggio__tappe::before { right: 16.66%; background: rgba(255,255,255,.1); }
+.oss-viaggio__tappe::after { width: calc(66.67% * var(--oss-fatto, 0)); background: linear-gradient(90deg, #8a4bff, #e29bff); box-shadow: 0 0 8px rgba(170,100,255,.6); }
+.oss-viaggio__tappe li { position: relative; z-index: 1; display: grid; justify-items: center; gap: 4px; }
+.oss-viaggio__tappe i { width: 19px; height: 19px; border: 3px solid rgba(255,255,255,.18); border-radius: 50%; background: #120f1a; }
+.oss-viaggio__tappe li.is-giocata i { border-color: #b16cff; background: #b16cff; }
+.oss-viaggio__tappe li.is-adesso i { border-color: #e29bff; box-shadow: 0 0 0 4px rgba(226,155,255,.18); }
+.oss-viaggio__tappe li:last-child i { border-color: #ffd84d; }
+.oss-viaggio__tappe b { color: #fff; font: 400 1.1rem/1 "Anton", "Bai Jamjuree", sans-serif; }
+.oss-viaggio__tappe small { min-height: 1em; color: #8d84a0; font-size: .6rem; font-weight: 850; letter-spacing: .1em; text-transform: uppercase; }
+
+/* La scala dei giudizi: la soglia in grande, il nome accanto */
+.oss-giudizi { display: grid; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; }
+.oss-giudizi li { display: grid; grid-template-columns: 4.4em minmax(0, 1fr); align-items: center; gap: 12px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.oss-giudizi li > b { color: var(--oss-g); font: 400 1.45rem/1 "Anton", "Bai Jamjuree", sans-serif; text-align: right; text-shadow: 0 0 14px color-mix(in srgb, var(--oss-g) 40%, transparent); }
+.oss-giudizi li > span { display: grid; gap: 1px; min-width: 0; }
+.oss-giudizi strong { color: var(--oss-g); font-size: .88rem; font-weight: 900; }
+.oss-giudizi small { color: #a99fb8; font-size: .7rem; font-weight: 700; }
 
 /* Riga della scheda giocatore */
 /* Mezza larghezza come gli altri riquadri (due colonne da quattro): il giudizio va a capo invece di uscire. */
@@ -7653,7 +7691,6 @@ strong.vivaio-apri-scheda { text-decoration: underline; text-decoration-color: r
   .oss-livelli li { grid-template-columns: minmax(0, 1fr) auto; }
   .oss-livelli li > .button, .oss-livelli li > .oss-livelli__tuo { grid-column: 1 / -1; justify-self: stretch; text-align: center; }
   .oss-ruolo { min-width: 54px; }
-  .oss-mio__riga h2 { font-size: 1.6rem; }
 }
 
 /* ============================================================

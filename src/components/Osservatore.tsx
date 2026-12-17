@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { supabase } from '../lib/supabase'
 import type { League, Membership } from '../types'
 import { GameNav, type GameView } from './GameNav'
@@ -22,17 +22,19 @@ type Stato = {
   contratti: Array<{ livello: number; nome: string; ingaggio: number; stagione: number }>
   capienza: number; giornata: number | null; puo_partire: boolean; richieste: Richiesta[]
 }
-type Fascia = 'giovane' | 'pieno' | 'esperto'
+type Fascia = 'giovane' | 'esperto'
 
 const volte = (n: number) => `${n} ${n === 1 ? 'volta' : 'volte'} su 10`
 const milioni = (n: number) => `${(n / 1_000_000).toFixed(1).replace('.', ',')} M€`
 const quando = (iso: string) => new Intl.DateTimeFormat('it-IT', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Rome' }).format(new Date(iso))
 
-const FASCE: Array<{ id: Fascia; nome: string; eta: string }> = [
-  { id: 'giovane', nome: 'Giovane', eta: 'fino a 23 anni' },
-  { id: 'pieno', nome: 'Nel pieno', eta: 'da 24 a 28 anni' },
-  { id: 'esperto', nome: 'Esperto', eta: 'da 29 anni' },
+// Due fasce dal 17/12/2026: i giovani hanno il potenziale, gli esperti un overall piu' alto.
+const FASCE: Array<{ id: Fascia; nome: string; eta: string; tetto: number; nota: string }> = [
+  { id: 'giovane', nome: 'Giovane', eta: 'fino a 24 anni', tetto: 72, nota: 'può crescere' },
+  { id: 'esperto', nome: 'Esperto', eta: 'da 25 anni', tetto: 76, nota: 'pronto subito' },
 ]
+// La scala dei giudizi: la soglia in grande, nel colore del giudizio.
+const SOGLIA: Record<string, string> = { leggenda: '86+', campione: '80-85', media: '75-79', nulla: '<75', raggiunto: '=' }
 // Il campo dall'attacco alla porta, come lo si guarda in formazione.
 const RIGHE_RUOLI: string[][] = [['LW', 'ST', 'RW'], ['LM', 'CAM', 'RM'], ['CDM', 'CM'], ['LB', 'CB', 'RB'], ['GK']]
 
@@ -43,6 +45,19 @@ function Voto({ nome, voto }: { nome: string; voto: number }) {
     <span className="oss-mirino" aria-hidden="true">{Array.from({ length: 10 }, (_, i) => <i key={i} className={i < voto ? 'is-pieno' : ''} />)}</span>
     <b>{voto}</b>
   </span>
+}
+
+/** Un voto come un anello: l'arco pieno quanto il voto, il numero al centro. */
+function Anello({ nome, voto }: { nome: string; voto: number }) {
+  const r = 26, giro = 2 * Math.PI * r
+  return <div className="oss-anello" aria-label={`${nome} ${voto} su 10: sbaglia ${volte(10 - voto)}`}>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="32" cy="32" r={r} className="oss-anello__fondo" />
+      <circle cx="32" cy="32" r={r} className="oss-anello__arco" strokeDasharray={`${giro * voto / 10} ${giro}`} transform="rotate(-90 32 32)" />
+    </svg>
+    <b aria-hidden="true">{voto}</b>
+    <span aria-hidden="true"><strong>{nome}</strong><small>ci prende {voto} su 10</small></span>
+  </div>
 }
 
 type Props = { membership: Membership; onNavigate: (view: GameView) => void }
@@ -109,17 +124,14 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
       {!dati ? <section className="season-state is-caricamento"><LoadingLogo compatto /><h2>Carico l’osservatore…</h2><span className="caricamento-barra" aria-hidden="true" /></section>
         : !dati.attivo ? <p className="season-empty">In questa lega l’osservatore non c’è.</p>
         : <>
-          {mio && <section className="oss-mio">
+          {mio && <section className="oss-eroe">
             <p className="oss-etichetta">Il tuo osservatore</p>
-            <div className="oss-mio__riga">
-              <h2>{mio.nome}</h2>
-              <b>{milioni(mio.ingaggio)}<small> a stagione</small></b>
+            <h2 className="oss-eroe__nome">{mio.nome}</h2>
+            <div className="oss-eroe__dati">
+              <Anello nome="Valutazione" voto={mio.valutazione} />
+              <Anello nome="Ricerca" voto={mio.ricerca} />
+              <p className="oss-eroe__stipendio"><b>{milioni(mio.ingaggio)}</b><small>a stagione</small></p>
             </div>
-            <div className="oss-mio__voti">
-              <Voto nome="Valutazione" voto={mio.valutazione} />
-              <Voto nome="Ricerca" voto={mio.ricerca} />
-            </div>
-            <p className="oss-nota">Sul potenziale sbaglia {volte(10 - mio.valutazione)}, nella ricerca {volte(10 - mio.ricerca)}.</p>
             <p className="oss-nota">{!dati.offseason ? `Contratto bloccato fino a fine stagione.`
               : confermatoProssima ? <>Confermato per la <b>stagione {dati.stagione_contratto}</b>.</>
               : <>Il contratto scade adesso: <b>rinnovalo o scegline un altro</b>, altrimenti con la stagione nuova se ne va.</>}</p>
@@ -183,25 +195,38 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
 
           <section className="oss-sezione">
             <h2>Mandalo a cercare un giocatore</h2>
-            <p className="oss-nota">Cerca fra chi può uscire nel mercato svincolati: da 70 a 75 di overall, o under 21. Ci mette 3 giornate.</p>
-            {inViaggio ? <div className="oss-viaggio">
-              <p><b>È in giro</b> a cercarti un {ruoloEsteso(inViaggio.ruolo)} {FASCE.find((f) => f.id === inViaggio.fascia)?.nome.toLowerCase()}.</p>
-              <p className="oss-nota">Torna dopo la <b>giornata {inViaggio.ritorno_giornata}</b>, con l’estrazione delle 21:30.</p>
-            </div>
+            <p className="oss-nota">Fra chi può uscire nel mercato svincolati. Ci mette <b>3 giornate</b>; se sbaglia, torna a mani vuote.</p>
+            {inViaggio ? (() => {
+              const tappe = [inViaggio.giornata, inViaggio.giornata + 1, inViaggio.ritorno_giornata ?? inViaggio.giornata + 2]
+              const giocate = tappe.filter((g) => dati.giornata != null && g < dati.giornata).length
+              const f = FASCE.find((x) => x.id === inViaggio.fascia)
+              return <div className="oss-viaggio">
+                <p className="oss-viaggio__cosa"><b>In giro</b> a cercarti un {ruoloEsteso(inViaggio.ruolo)} {f?.nome.toLowerCase() ?? ''}</p>
+                <ol className="oss-viaggio__tappe" style={{ '--oss-fatto': Math.min(giocate, 2) / 2 } as CSSProperties}>
+                  {tappe.map((g, i) => <li key={g} className={i < giocate ? 'is-giocata' : i === giocate ? 'is-adesso' : ''}>
+                    <i aria-hidden="true" /><b>G{g}</b><small>{i === 2 ? 'torna' : i < giocate ? 'giocata' : i === giocate ? 'prossima' : ''}</small>
+                  </li>)}
+                </ol>
+                <p className="oss-nota">Torna dopo la <b>giornata {tappe[2]}</b>, con l’estrazione delle 21:30.</p>
+              </div>
+            })()
             : <div className={`oss-ricerca${bloccoRicerca ? ' is-bloccata' : ''}`}>
-              <p className="oss-etichetta">Ruolo</p>
               <div className="oss-campo" role="group" aria-label="Ruolo">
+                <svg className="oss-campo__linee" viewBox="0 0 100 150" preserveAspectRatio="none" aria-hidden="true">
+                  <rect x="2" y="2" width="96" height="146" /><line x1="2" y1="2" x2="98" y2="2" />
+                  <path d="M30 2 V16 H70 V2" /><path d="M22 148 V122 H78 V148" /><path d="M38 148 V138 H62 V148" />
+                  <path d="M40 122 A12 10 0 0 1 60 122" />
+                </svg>
                 {RIGHE_RUOLI.map((riga) => <div key={riga.join()}>
                   {riga.map((r) => <button key={r} type="button" disabled={Boolean(bloccoRicerca)}
                     className={`oss-ruolo oss-ruolo--${macroRuolo([r]).toLowerCase()}${ruolo === r ? ' is-scelto' : ''}`}
                     aria-pressed={ruolo === r} onClick={() => setRuolo(r)}>{ruoloIt(r)}</button>)}
                 </div>)}
               </div>
-              <p className="oss-etichetta">Età</p>
               <div className="oss-fasce" role="group" aria-label="Fascia d'età">
                 {FASCE.map((f) => <button key={f.id} type="button" disabled={Boolean(bloccoRicerca)}
-                  className={fascia === f.id ? 'is-scelto' : ''} aria-pressed={fascia === f.id} onClick={() => setFascia(f.id)}>
-                  <strong>{f.nome}</strong><small>{f.eta}</small></button>)}
+                  className={`oss-fascia oss-fascia--${f.id}${fascia === f.id ? ' is-scelto' : ''}`} aria-pressed={fascia === f.id} onClick={() => setFascia(f.id)}>
+                  <strong>{f.nome}</strong><small>{f.eta} · {f.nota}</small><b>fino a {f.tetto}<em>OVR</em></b></button>)}
               </div>
               {bloccoRicerca ? <p className="oss-nota oss-nota--blocco">{bloccoRicerca}</p>
                 : <button type="button" className="button button--primary oss-manda" disabled={!ruolo || !fascia || lavoro !== null}
@@ -213,7 +238,7 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
           <section className="oss-sezione">
             <h2>Cosa ti dice sul potenziale</h2>
             <ul className="oss-giudizi">
-              {ORDINE_GIUDIZI.map((g) => <li key={g} className={`oss-giudizio--${g}`}><strong>{GIUDIZIO_LABEL[g]}</strong><small>{GIUDIZIO_FASCIA[g]}</small></li>)}
+              {ORDINE_GIUDIZI.map((g) => <li key={g} className={`oss-giudizio--${g}`}><b aria-hidden="true">{SOGLIA[g]}</b><span><strong>{GIUDIZIO_LABEL[g]}</strong><small>{GIUDIZIO_FASCIA[g]}</small></span></li>)}
             </ul>
             <p className="oss-nota">Il giudizio compare nella scheda di ogni giocatore, tranne quelli del vivaio. Sullo stesso giocatore l’osservatore dice sempre la stessa cosa: se sbaglia, sbaglia di una categoria.</p>
           </section>
