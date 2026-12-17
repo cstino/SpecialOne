@@ -26,11 +26,30 @@ const SUONI_LIVE: Record<string, string> = {
   // la sigla della competizione durante l'intro: stesso trucco dell'inno, il file della fase lo mette la pagina
   sigla: '/suoni-effetti/fischio.m4a',
 }
+// Sull'iPhone il volume di un lettore non si cambia da codice (Safari lo tiene a 1): il boato piu' basso per gli
+// ospiti e la sigla che sfuma uscivano pieni. Questi lettori (file dell'app, stesso dominio) passano da un mixer Web
+// Audio con il suo volume (__s1Gain); il mixer nasce qui, nel tocco, e resta nella pagina dell'app fra una partita e
+// l'altra (un lettore si collega una volta sola). Inni e tifo restano com'erano: non cambiano volume.
+const SUONI_COL_VOLUME = new Set(['boato', 'fischio', 'fischioLungo', 'sigla'])
+type LettoreS1 = HTMLAudioElement & { __s1Gain?: GainNode }
+function mixerSuoni(w: { __s1Audio?: AudioContext }): AudioContext | null {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!Ctx) return null
+    const ctx = (w.__s1Audio ??= new Ctx())
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {})
+    return ctx
+  } catch { return null }
+}
 function preparaSuoni() {
-  const w = window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement> }
+  const w = window as unknown as { __s1Suoni?: Record<string, HTMLAudioElement>; __s1Audio?: AudioContext }
   const cassa = (w.__s1Suoni ??= {})
+  const ctx = mixerSuoni(w)
   for (const [chiave, src] of Object.entries(SUONI_LIVE)) {
-    const a = (cassa[chiave] ??= Object.assign(new Audio(src), { preload: 'auto' }))
+    const a = (cassa[chiave] ??= Object.assign(new Audio(src), { preload: 'auto' })) as LettoreS1
+    if (ctx && SUONI_COL_VOLUME.has(chiave) && !a.__s1Gain) {
+      try { const g = ctx.createGain(); ctx.createMediaElementSource(a).connect(g); g.connect(ctx.destination); a.__s1Gain = g } catch { /* resta col volume del lettore */ }
+    }
     a.pause(); a.muted = true
     void a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false }).catch(() => { a.muted = false })
   }

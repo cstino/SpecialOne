@@ -41,6 +41,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // lettori (window.__s1Suoni, vedi PartitaLive.tsx) e qui si riusano. Senza l'app (pagina aperta da sola) si creano
   // nuovi e si sbloccano al primo tocco, come prima.
   let dallApp = false;
+  // Il volume di un lettore: dal mixer dell'app se c'e' (__s1Gain, vedi PartitaLive.tsx: sull'iPhone e' l'unico modo),
+  // altrimenti dal lettore. vol(a) lo legge, vol(a, v) lo cambia; sveglia(a) riprende il mixer se il telefono l'ha sospeso.
+  const vol = (a, v) => { if (!a) return 1; const g = a.__s1Gain;
+    if (v === undefined) return g ? g.gain.value : a.volume;
+    try { if (g) { g.gain.value = v; a.volume = 1; } else a.volume = v; } catch { /* niente */ } return v; };
+  const sveglia = (a) => { const c = a?.__s1Gain?.context; if (c && c.state !== 'running') c.resume().catch(() => {}); };
   const lettore = (chiave, src) => { if (!src || typeof Audio !== 'function') return null;
     try { const a = window.parent !== window ? window.parent.__s1Suoni?.[chiave] : null; if (a && String(a.src).endsWith(src.split('/').pop())) { dallApp = true; a.pause(); a.currentTime = 0; a.muted = false; return a; } } catch { /* altra origine */ }
     return new Audio(src); };
@@ -54,16 +60,16 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // intro gia' cominciata la sente dal punto giusto. Il lettore lo prepara l'app nel tocco che apre la partita
   // (chiave «sigla», come l'inno): qui gli si da' il file della fase.
   const sigla = (() => { if (!suoni.sigla || typeof Audio !== 'function') return null;
-    try { const a = window.parent !== window ? window.parent.__s1Suoni?.sigla : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.volume = 1; a.loop = true; a.src = suoni.sigla; a.load?.(); return a; } } catch { /* altra origine */ }
+    try { const a = window.parent !== window ? window.parent.__s1Suoni?.sigla : null; if (a) { dallApp = true; a.pause(); a.muted = false; vol(a, 1); a.loop = true; a.src = suoni.sigla; a.load?.(); return a; } } catch { /* altra origine */ }
     return Object.assign(new Audio(suoni.sigla), { loop: true, preload: 'auto' }); })();
   let siglaSfuma = null;
   function fermaSigla(piano) {
     if (!sigla || sigla.paused || siglaSfuma) return;
     if (!piano) { sigla.pause(); return; }
-    // al via si abbassa in un secondo (sull'iPhone il volume non si cambia: li' si ferma dopo quel secondo)
-    const v0 = sigla.volume; let passo = 0;
-    siglaSfuma = setInterval(() => { passo++; try { sigla.volume = Math.max(0, v0 * (1 - passo / 10)); } catch { /* niente */ }
-      if (passo >= 10) { clearInterval(siglaSfuma); siglaSfuma = null; sigla.pause(); try { sigla.volume = 1; } catch { /* niente */ } } }, 100);
+    // al via si abbassa in un secondo (sull'iPhone dal mixer dell'app: senza, li' si ferma dopo quel secondo)
+    const v0 = vol(sigla); let passo = 0;
+    siglaSfuma = setInterval(() => { passo++; vol(sigla, Math.max(0, v0 * (1 - passo / 10)));
+      if (passo >= 10) { clearInterval(siglaSfuma); siglaSfuma = null; sigla.pause(); vol(sigla, 1); } }, 100);
   }
   function suonaSigla(mancano) {
     if (!sigla) return;
@@ -72,7 +78,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!sigla.paused || siglaSfuma) return;
     const d = sigla.duration, pos = DURATA_INTRO - mancano;
     try { sigla.currentTime = Number.isFinite(d) && d > 0 ? pos % d : pos; } catch { /* non ancora caricato: parte dall'inizio */ }
-    sigla.__sblocco = false; sigla.muted = false; sigla.play().catch(() => {});
+    sigla.__sblocco = false; sigla.muted = false; sveglia(sigla); sigla.play().catch(() => {});
   }
   // il boato del pubblico a ogni gol (suoni.boato): pieno per la squadra di casa, piu' lontano per gli ospiti
   const boato = lettore('boato', suoni.boato);
@@ -145,7 +151,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
   const suonaEsultanza = (lato = 0) => {
     if (!audio) return;
-    if (boato) { boato.__sblocco = false; boato.muted = false; boato.volume = lato === 0 ? 1 : 0.4; boato.currentTime = 0; boato.play().catch(() => {}); }
+    if (boato) { boato.__sblocco = false; boato.muted = false; vol(boato, lato === 0 ? 1 : 0.4); boato.currentTime = 0; sveglia(boato); boato.play().catch(() => {}); }
     if (esultanza && lato === 0) { esultanza.__sblocco = false; esultanza.muted = false; esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
   };
   // Il fischietto dell'arbitro (suoni.fischio corto, suoni.fischioLungo): un colpo sul fallo, sul fuorigioco e al via,
@@ -156,11 +162,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function fischia(come = 'corto') {
     if (!audio) return;
     for (const [quale, dopo] of SERIE_FISCHI[come] ?? SERIE_FISCHI.corto) { const base = fischi[quale] ?? fischi.corto; if (!base) continue;
-      setTimeout(() => { if (!audio) return; const a = base; a.__sblocco = false; a.muted = false; a.volume = 0.75;   // sempre lo stesso lettore: una copia nuova sul telefono non suonerebbe
+      setTimeout(() => { if (!audio) return; const a = base; a.__sblocco = false; a.muted = false; vol(a, 0.75); sveglia(a);   // sempre lo stesso lettore: una copia nuova sul telefono non suonerebbe
         a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
   }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
-    audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio);
+    audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio); sveglia(boato);
     if (!audio) { esultanza?.pause(); boato?.pause(); fermaSigla(false); }
   });
   segnaAudio();
@@ -605,6 +611,28 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     a.classList.add('su');
   }
 
+  // Il colpo dell'impatto (skill game-feel, 17/12/2026): quando la palla entra in porta il campo trema, prima che
+  // parta la festa; sul palo un po' meno. Un «trauma» da 0 a 1 che gli eventi alzano e che si spegne da solo col tempo
+  // vero (1,3 al secondo); lo spostamento e' trauma al quadrato per seni a frequenze diverse (niente vibrazione a caso).
+  // Si muove solo l'immagine del campo, mai le coordinate dei giocatori. Con le animazioni ridotte niente tremolio.
+  const scossa = (() => {
+    const c = el('#campo'), fermo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let trauma = 0, ultimo = 0, t = 0, giro = 0;
+    function passo() {
+      const ora = performance.now(), dt = Math.max(0, (ora - ultimo) / 1000); ultimo = ora;
+      trauma = Math.max(0, trauma - 1.3 * dt); t += dt * 30;
+      const s2 = trauma * trauma;
+      if (s2 < 0.0004) { trauma = 0; giro = 0; c.style.transform = ''; return; }
+      c.style.transform = `translate(${(10 * s2 * (0.6 * Math.sin(t * 1.7) + 0.4 * Math.sin(t * 3.1))).toFixed(2)}px, ${(7 * s2 * (0.6 * Math.sin(t * 2.3 + 1) + 0.4 * Math.sin(t * 4.1))).toFixed(2)}px) rotate(${(0.6 * s2 * Math.sin(t * 1.1)).toFixed(3)}deg)`;
+      giro = requestAnimationFrame(passo);
+    }
+    return (quanto) => {
+      if (!c || fermo || typeof requestAnimationFrame !== 'function') return;
+      trauma = Math.min(1, trauma + quanto);
+      if (!giro) { ultimo = performance.now(); giro = requestAnimationFrame(passo); }
+    };
+  })();
+
   // Un effetto del registro: sul campo (se non si sta saltando avanti) e sul tabellone
   function effetto(f, muto) {
     if (!muto) campo.effetto(f);
@@ -614,20 +642,20 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`Gol di ${nome(f.g)} (${sq}): ${gol[0]}\u2013${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l, `Gol \u00b7 ${siglaSq(f.l)}`, `${nome(f.g)} \u00b7 ${gol[0]}\u2013${gol[1]}`);
-      if (!muto) { if (f.rigore) scenaRigore(f); else { card(f, 'gol'); suonaEsultanza(f.l); } }
+      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.8); card(f, 'gol'); suonaEsultanza(f.l); } }
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
       if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); }
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)} (${sq}): il pallone sbatte sul legno`, minutoA(f.t0), 'forte', 'palo', f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'palo'); }
+      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.4); card(f, 'palo'); } }
     } else if (f.esito === 'fuori') {
       if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); }
     } else if (f.esito === 'annullato') {
       // Il gol che il VAR sta per togliere: per chi guarda e' un gol vero. Parte la festa di sempre, col risultato
       // che sale, il boato e la canzone; il VAR arriva solo quando la festa e' finita, come una sorpresa
       // (vedi l'evento 'var' piu' sotto). Il risultato vero non cambia: il numero in piu' vale solo per la festa.
-      if (!muto) { gol[f.l]++; card(f, 'gol'); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
+      if (!muto) { scossa(0.8); gol[f.l]++; card(f, 'gol'); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
     }
   }
 
@@ -754,7 +782,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gk.animate?.([{ transform: 'none' }, { transform: `translate(${tuffo * 62}%, ${alto && stessa ? -22 : -4}%) rotate(${tuffo * 40}deg)` }], { duration: fermo ? 1 : RIG.volo * 0.95, delay: fermo ? 0 : 40, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
       s.classList.add('tirato');
     }, RIG.tiro);
-    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); dici(...finale); if (f.serie && f.esito === 'gol' && audio && boato) { boato.volume = f.l === 0 ? 1 : 0.5; boato.currentTime = 0; boato.play().catch(() => {}); } }, RIG.esito);
+    scenaRigore.t2 = setTimeout(() => { s.classList.add('deciso'); dici(...finale); if (f.serie && f.esito === 'gol' && audio && boato) { vol(boato, f.l === 0 ? 1 : 0.5); boato.currentTime = 0; sveglia(boato); boato.play().catch(() => {}); } }, RIG.esito);
     scenaRigore.t3 = setTimeout(() => {
       s.classList.remove('su');
       // dopo il gol su rigore parte la festa di sempre, con il boato e la canzone di casa
