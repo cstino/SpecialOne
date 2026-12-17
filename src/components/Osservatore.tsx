@@ -136,13 +136,13 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
               : confermatoProssima ? <>Confermato per la <b>stagione {dati.stagione_contratto}</b>.</>
               : <>Il contratto scade adesso: <b>rinnovalo o scegline un altro</b>, altrimenti con la stagione nuova se ne va.</>}</p>
             {dati.contratti.length > 1 && <p className="oss-nota">Stipendi che pesano sulla stagione {dati.stagione_contratto}: {dati.contratti.map((c) => `${c.nome} ${milioni(c.ingaggio)}`).join(' + ')}.</p>}
-            {!dati.offseason && !cambioAperto && <button type="button" className="oss-link" onClick={() => setCambioAperto(true)}>Prendi un altro osservatore</button>}
+            {!dati.offseason && !cambioAperto && <button type="button" className="oss-link" onClick={() => setCambioAperto(true)}>Cambia osservatore</button>}
           </section>}
 
           {mostraElenco && <section className="oss-sezione">
-            <h2>{!mio ? 'Scegli il tuo osservatore' : dati.offseason ? `Osservatore per la stagione ${dati.stagione_contratto}` : 'Prendi un altro osservatore'}</h2>
+            <h2>{!mio ? 'Scegli il tuo osservatore' : dati.offseason ? `Osservatore per la stagione ${dati.stagione_contratto}` : 'Cambia osservatore'}</h2>
             {mio && !dati.offseason
-              ? <p className="oss-nota oss-nota--blocco">Lo stipendio di {mio.nome} continua a pesare fino a fine stagione, e se è in giro la sua ricerca si perde.</p>
+              ? <p className="oss-nota oss-nota--blocco">Puoi averne <b>uno solo</b>: se ne scegli un altro, {mio.nome} se ne va. Il suo stipendio ({milioni(mio.ingaggio)}) continua a pesare fino a fine stagione e, se è in giro, la sua ricerca si perde.</p>
               : <p className="oss-nota">Lo stipendio pesa sul tetto ingaggi. Spazio libero adesso: <b>{milioni(Math.max(0, dati.capienza))}</b>.</p>}
             <ul className="oss-livelli">
               {dati.livelli.map((l) => {
@@ -155,13 +155,15 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
                   {attuale && !rinnova ? <span className="oss-livelli__tuo">{confermatoProssima ? 'Confermato' : 'Il tuo'}</span>
                     : conferma === l.livello
                       ? <div className="oss-conferma">
+                        {/* 17/12/2026: AC Arrosticini aveva cambiato osservatore credendo di prenderne un secondo */}
+                        {mio && !dati.offseason && <span className="oss-nota--blocco">{mio.nome} se ne va: il suo stipendio ({milioni(mio.ingaggio)}) resta sul tetto fino a fine stagione{inViaggio ? ' e la sua ricerca in corso si perde' : ''}.</span>}
                         <button type="button" className="button button--primary" disabled={lavoro !== null}
                           onClick={() => void chiama(`livello-${l.livello}`, () => supabase.rpc('osservatore_ingaggia', { p_league_id: league.id, p_livello: l.livello }),
                             rinnova ? `${l.nome} resta con te anche la prossima stagione.` : `Hai ingaggiato ${l.nome}.`).then((ok) => { if (ok) setCambioAperto(false) })}>
-                          {lavoro === `livello-${l.livello}` ? 'Firmo…' : 'Conferma'}</button>
+                          {lavoro === `livello-${l.livello}` ? 'Firmo…' : mio && !dati.offseason ? 'Sì, cambia' : 'Conferma'}</button>
                         <button type="button" className="button button--secondary" onClick={() => setConferma(null)}>Annulla</button>
                       </div>
-                      : <button type="button" className="button button--secondary" disabled={lavoro !== null} onClick={() => setConferma(l.livello)}>{rinnova ? 'Rinnova' : 'Ingaggia'}</button>}
+                      : <button type="button" className="button button--secondary" disabled={lavoro !== null} onClick={() => setConferma(l.livello)}>{rinnova ? 'Rinnova' : mio && !dati.offseason ? 'Prendi lui' : 'Ingaggia'}</button>}
                 </li>
               })}
             </ul>

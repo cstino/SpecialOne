@@ -8420,3 +8420,5 @@ body.visita-menu .game-sidebar .game-nav-item.is-active { animation: none; }
 /* Ragazzi rilasciati dal vivaio che pesano ancora sul tetto (16/12/2026) */
 .vivaio-rilasciati { margin-top: 10px; }
 .free-agent-card__body .under-rilasciato { color: #f0b35a; font-size: .72rem; font-weight: 700; letter-spacing: .02em; }
+/* Conferma del cambio di osservatore: l'avviso su una riga sua, sopra i bottoni (17/12/2026) */
+.oss-conferma > .oss-nota--blocco { flex-basis: 100%; font-size: .76rem; font-weight: 700; line-height: 1.4; }
