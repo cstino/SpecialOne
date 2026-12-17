@@ -5,7 +5,7 @@ import type { Membership } from '../types'
 
 // Battesimo dello stadio (5/11/2026): al primo ingresso nella lega con lo stadio acceso l'allenatore sceglie il
 // nome del suo stadio. Il campo parte dal nome di default: confermarlo cosi' com'e' vale come scelta. Dopo, il nome
-// si cambia da Club > Modifica squadra a stagione in corso.
+// poi non si cambia più.
 
 type Props = { membership: Membership; onFatto: () => void }
 
@@ -41,7 +41,7 @@ export function BattezzaStadio({ membership, onFatto }: Props) {
       <header className="battezza-stadio__testa">
         <p className="battezza-stadio__kicker">{membership.nome} · Stadio</p>
         <h1>Dai un nome al tuo stadio</h1>
-        <p>È la casa della tua squadra: il nome comparirà sulla locandina di ogni partita in casa. Puoi tenere quello proposto o scriverne uno tuo. Potrai cambiarlo da Club, a stagione in corso.</p>
+        <p>È la casa della tua squadra: il nome comparirà sulla locandina di ogni partita in casa. Puoi tenere quello proposto o scriverne uno tuo. Sceglilo bene: dopo non si potrà più cambiare.</p>
       </header>
       <form className="battezza-stadio__form" onSubmit={(e) => void conferma(e)}>
         <label htmlFor="battezza-stadio-nome">Nome dello stadio</label>

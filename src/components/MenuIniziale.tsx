@@ -183,7 +183,7 @@ export function MenuIniziale({ user, memberships, onEntraNellaLega, onCreaLega, 
                 </>
               )}
             </div>
-            {!inModifica && <button className="button-fantasma" type="button" onClick={() => setInModifica(true)}>{nomeAllenatore ? 'Modifica' : 'Scegli il nome'}</button>}
+            {!inModifica && !nomeAllenatore && <button className="button-fantasma" type="button" onClick={() => setInModifica(true)}>Scegli il nome</button>}
           </div>
           {erroreNome && <p className="notice notice--error">{erroreNome}</p>}
 
