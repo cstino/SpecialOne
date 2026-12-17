@@ -120,9 +120,10 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p>Per lo stesso motivo un giovane già forte <strong>costa di più</strong> in ingaggio di
         un adulto con lo stesso overall attuale: sta pagando anche la crescita futura che gli
         altri devono ancora vedere.</p>
-      <p>Il <strong>minutaggio conta</strong>: chi gioca di più cresce (o, da veterano, cala)
-        più in fretta di chi resta spesso in panchina — fino a quasi il doppio di velocità fra
-        chi non scende mai in campo e chi gioca sempre. Schierare un giovane meno forte al
+      <p>Il <strong>minutaggio conta</strong>: chi gioca di più cresce più in fretta di chi resta
+        spesso in panchina — fino a quasi il doppio di velocità fra chi non scende mai in campo e
+        chi gioca sempre. Per i veterani vale al contrario: giocare li tiene in forma e rallenta il
+        calo, restare fuori lo accelera. Schierare un giovane meno forte al
         posto di un anziano più forte non è quindi solo una scommessa sul presente: è anche un
         investimento reale sulla sua crescita.</p>
       <p>Dai 34 anni in su comincia anche a esserci una probabilità di <strong>ritiro</strong>,
@@ -188,6 +189,10 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         <strong> promosso</strong> in prima squadra (da quel momento è un giocatore come tutti gli altri,
         con ingaggio e contratto) oppure <strong>rilasciato</strong>: se non decidi in tempo, torna
         comunque sul mercato UNDER.</p>
+      <p>I ragazzi del vivaio crescono come i giocatori reali, ma <strong>più piano</strong>: ogni
+        stagione recuperano una parte di quello che manca al loro potenziale, più in fretta da
+        giovanissimi e sempre meno avvicinandosi al tetto. Minuti in prima squadra e Training
+        accelerano. Un grande talento diventa un campione verso i 22-24 anni, non a 17.</p>
       <p>Se lo <strong>rilasci</strong> tu, il suo ingaggio <strong>resta sul tuo tetto</strong> per le
         giornate che gli restavano (al massimo fino a fine stagione). Intanto torna all'asta UNDER ogni
         giorno: se un'altra squadra lo prende smette di pesare su di te, se nessuno lo prende sparisce
