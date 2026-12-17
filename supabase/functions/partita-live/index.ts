@@ -98,7 +98,7 @@ async function partitaDi(db: any, userId: string, fixtureId: number) {
 // rifare i conti dell'arbitro (la pagina lo fa quando vede scadere il tempo in zona rossa). Chi viene espulso perde
 // la squadra: torna al secondo, con un ordine come gli altri.
 // deno-lint-ignore no-explicit-any
-async function frase(db: any, userId: string, fixtureId: number, indice: unknown) {
+async function frase(db: any, userId: string, fixtureId: number, indice: unknown, idFrase: unknown = null) {
   const x = await partitaDi(db, userId, fixtureId)
   if (x.errore) return x.errore
   if (x.lato == null) return json(403, { errore: 'Questa partita non è della tua squadra.' })
@@ -112,9 +112,13 @@ async function frase(db: any, userId: string, fixtureId: number, indice: unknown
   const fuori = stato.espulso
   if (indice != null && !fuori) {
     if (ora.dove === 'fine') return json(409, { errore: 'La partita è finita.' })
-    const f = FRASI_PROVA[Number(indice)]
+    // Le frasi scelte nel Prepartita (17/12/2026): public.partita_live_frasi_lato, le 8 di base se non ne ha scelte.
+    // La pagina manda anche l'id, cosi' un cambio di frasi a partita in corso non fa dire una frase per un'altra.
+    const { data: proprie } = await db.rpc('partita_live_frasi_lato', { p_fixture_id: fixtureId, p_lato: lato })
+    const lista = (Array.isArray(proprie) && proprie.length ? proprie : FRASI_PROVA) as Riga[]
+    const f = typeof idFrase === 'string' ? lista.find((x) => x.id === idFrase) : lista[Number(indice)]
     if (!f) return json(400, { errore: 'Frase sconosciuta.' })
-    const r = diFrase(prima, f, carattere, ms)
+    const r = diFrase(prima, f as typeof FRASI_PROVA[number], carattere, ms)
     if (r.rifiuto) return json(409, { errore: r.rifiuto, arbitro: { ...r.stato, carattere }, ora: new Date(ms).toISOString() })
     stato = r.stato; giallo = !!r.giallo
     detta = { lato, nome: f.nome, verso: f.verso, rarita: (f as Riga).rarita ?? null, il: ms }
@@ -374,14 +378,14 @@ export default {
     try {
       if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
       if (req.method !== 'POST') return Response.json({ error: 'Metodo non consentito.' }, { status: 405 })
-      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; rivedi_s?: number; seme?: number; solo_se_guido?: boolean }
+      const body = await req.json().catch(() => ({})) as { azione?: string; league_id?: number; giornata?: number; fixture_id?: number; inizio?: string; ordine?: Riga; come_utente?: string; indice?: number; id_frase?: string; rivedi_s?: number; seme?: number; solo_se_guido?: boolean }
       if (body.azione === 'stato' || body.azione === 'ordina' || body.azione === 'frase') {
         // il sistema puo' agire per conto di un allenatore (prove automatiche, squadre guidate da un programma)
         const userId = ctx.authMode === 'secret' && typeof body.come_utente === 'string' ? body.come_utente : await utenteDalToken(req)
         if (!userId) return json(401, { errore: 'Accedi per guardare la partita.' })
         const fixtureId = Number(body.fixture_id)
         if (!Number.isInteger(fixtureId)) return json(400, { errore: 'Manca la partita.' })
-        if (body.azione === 'frase') return await frase(ctx.supabaseAdmin, userId, fixtureId, body.indice)
+        if (body.azione === 'frase') return await frase(ctx.supabaseAdmin, userId, fixtureId, body.indice, body.id_frase ?? null)
         return body.azione === 'stato' ? await statoPartita(ctx.supabaseAdmin, userId, fixtureId, typeof body.rivedi_s === 'number' ? body.rivedi_s : null) : await daiOrdine(ctx.supabaseAdmin, userId, fixtureId, body.ordine ?? {}, false, body.solo_se_guido === true)
       }
       if (ctx.authMode !== 'secret') return Response.json({ error: 'Solo il sistema.' }, { status: 403 })

@@ -117,7 +117,12 @@ function traccia(reg, q1, evs) {
       // all'inizio di un tempo ci si trova gia' schierati (il tempo prima e' finito con la palla in gioco); dopo un gol
       // ci si va a mettere durante la festa
       const nuovoTempo = evs.some((x) => x.tipo === 'intervallo' || x.tipo === 'inizio');
-      dispostiAlVia(G, q1.sq, e, nuovoTempo ? e.t - 0.01 : prec.morto > 2 ? prec.t - prec.morto * 0.4 : e.t - 2.5);
+      // Mai prima del gol: su un gol diretto da calcio piazzato (punizione, angolo) il tempo morto di prec e' quello
+      // prima della battuta, e il «tornate a meta' campo» copriva la barriera e chi batteva (ACL Found-Jeffrey's
+      // Eleven, 16/12/2026: punizione vista con le squadre schierate come al calcio d'inizio).
+      const gol = evs.filter((x) => x.tipo === 'gol' && x.t <= e.t).pop();
+      const t0Via = nuovoTempo ? e.t - 0.01 : prec.morto > 2 ? prec.t - prec.morto * 0.4 : e.t - 2.5;
+      dispostiAlVia(G, q1.sq, e, gol ? Math.max(t0Via, gol.t + 0.5) : t0Via);
       continue;
     }
     if (VOLO.has(e.tipo)) {

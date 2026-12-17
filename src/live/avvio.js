@@ -174,16 +174,22 @@ async function avvia() {
     for (const b of radice.querySelectorAll('[data-ordini="cambi"], [data-ordini="tattica"], [data-ordini="frasi"]')) b.hidden = true;
     const g = radice.querySelector('#guida'); if (g) g.hidden = true;
   }
+  let frasiMie = FRASI_PROVA;
+  if (lato != null) {
+    const { data: proprie } = await supabase.rpc('partita_live_mie_frasi', { p_fixture_id: fixtureId });
+    if (Array.isArray(proprie) && proprie.length) frasiMie = proprie;
+  }
   const comandi = rivedi
     ? { lato: null, stato: () => (reg ? funzione({ azione: 'stato', rivedi_s: secondiReplay() }) : Promise.resolve(null)), ordina: () => Promise.resolve({ ok: false, errore: 'Stai rivedendo la partita.' }) }
     : { lato, stato: () => funzione({ azione: 'stato' }), ordina: (ordine) => funzione({ azione: 'ordina', ordine }),
-    frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice }) }) };
+    frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice, ...(frasiMie[indice]?.id ? { id_frase: frasiMie[indice].id } : {}) }) }) };
 
   // il tifo in sottofondo, il boato a ogni gol, l'inno ai gol di casa e la sigla della competizione durante l'intro
   const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', sigla: MUSICA_FASE[fase], ...(inno ? { golCasa: inno } : {}) };
-  // Le frasi veloci: per ora le otto di prova, uguali per tutti (campo-live/arbitro.js). Passano dal server.
+  // Le frasi veloci: quelle che l'allenatore ha scelto nel Prepartita (public.partita_live_mie_frasi, 17/12/2026);
+  // se non arrivano restano le otto di prova (campo-live/arbitro.js). Passano dal server, che le ricontrolla.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];
-  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : FRASI_PROVA, { allenatori, figura: (tela, g, l, urlFoto) => figure.figura(tela, g, l, urlFoto), ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
+  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : frasiMie, { allenatori, figura: (tela, g, l, urlFoto) => figure.figura(tela, g, l, urlFoto), ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
 }
 
 avvia().catch((e) => messaggio('La diretta non parte', String(e?.message ?? e)));
