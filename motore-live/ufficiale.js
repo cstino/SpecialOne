@@ -118,7 +118,9 @@ export const CONSUMO = { base: 10.5, stamina: 4.0, peso: 0.5 };
 // In piu' l'affaticamento: dopo la partita qualcuno esce piu' stanco del normale (10-20 punti in meno), piu' facile
 // per chi ha giocato tutta la partita, ha poca stamina, e' arrivato gia' stanco o ha superato i 30 anni. Nessuna
 // notifica (committente, 15/12/2026): si vede dalla condizione in formazione.
-export const RECUPERO_GIOCATO = 27;
+// 17/12/2026, committente: «dobbiamo ridurre un po'». +30: chi gioca una partita intera (consumo medio 43) cala di
+// circa 13 punti invece di 16; tre partite intere di fila portano a circa 61 invece di 52.
+export const RECUPERO_GIOCATO = 30;
 export const AFFATICAMENTO = { base: 0.09, min: 10, max: 20 };
 // Gli anziani (committente, 15/12/2026): dai 36 anni una partita consuma il 12% in piu' per ogni anno (36: +12%, 38: +36%).
 export const ETA_FATICA = { da: 36, perAnno: 0.12 };

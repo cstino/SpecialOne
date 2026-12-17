@@ -1040,7 +1040,7 @@ function risultatoDaLive(u: UfficialeLive, rose: EngineRoster[], moduli: string[
       const d = dopo.get(g.id)
       if (d?.giornateFuori) { g.condizione = Math.max(0, g.condizione - d.consumo); g.infortunatoFinoA = d.giornateFuori; continue }
       if (g.infortunatoFinoA > 0) { g.infortunatoFinoA--; if (g.infortunatoFinoA === 0) g.condizione = 65; continue }
-      // il recupero di chi ha giocato lo dice la partita live (motore-live/ufficiale.js, +27 dal 15/12/2026); le partite
+      // il recupero di chi ha giocato lo dice la partita live (motore-live/ufficiale.js, +27 dal 15/12/2026, +30 dal 17/12); le partite
       // registrate prima non l'hanno e restano a +36
       if (d?.giocato) g.condizione = Math.min(100, Math.max(0, g.condizione - d.consumo) + (d.recupero ?? CFG.REC_GIOCATO))
       else g.condizione = Math.min(100, g.condizione + (d ? CFG.REC_PANCHINA : CFG.REC_TRIBUNA))
