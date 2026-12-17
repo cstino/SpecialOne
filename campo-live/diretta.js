@@ -797,7 +797,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const l = e.l, sq = l != null ? squadre[l].sigla : '', m = minutoDi(e.tm, e.s);
     if (e.tipo === 'tiro' || e.tipo === 'rigore') { num.tiri[l]++; if (e.esito === 'gol' || e.esito === 'parata') num.porta[l]++; }
     else if (e.tipo === 'angolo') num.angoli[l]++;
-    else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) fischia(); }
+    // il fischio del fallo con la sua scritta, come il fuorigioco: senza, nei falli lontani dalla porta (niente
+    // sistemazione per la punizione) si sentiva un fischio senza vedere niente (committente, 17/12/2026)
+    else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) { avviso('FALLO', 'chiaro'); fischia(); } }
     else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); } }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
     if (e.tipo === 'rigori_inizio') { contoRigori = [0, 0]; cronaca('Si va ai calci di rigore', 'Rigori', 'forte', 'fischio'); return; }
