@@ -29,6 +29,13 @@ CAMPIONATI_BASE = {
     "68": "Süper Lig",
     "350": "Saudi Pro League",
     "14": "EFL Championship",
+    # 17/12/2026, committente: seconde divisioni (Italia, Francia, Germania, Spagna), Brasile e Argentina
+    "32": "Serie B",
+    "17": "Ligue 2",
+    "20": "2. Bundesliga",
+    "54": "La Liga 2",
+    "7": "Série A",
+    "353": "Liga Profesional de Fútbol",
 }
 
 RUOLI_VALIDI = {
