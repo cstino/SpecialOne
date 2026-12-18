@@ -172,7 +172,7 @@ export function creaTelecronaca(o) {
     return [...lista.filter((x) => x.voce !== 'D'), ...ins];
   }
   // dopo una sviolinata Giuseppe se la ride («Davìd, ma non dire cazzate! Ahahah»), e a volte Davìd risponde
-  const ridi = (p = 0.5) => (caso(p) ? [...pezzi(scegli('risata2')), ...(caso(0.35) ? pezzi(scegli('risposta_risata')) : [])] : []);
+  const ridi = (p = 0.5) => (caso(p) ? [...pezzi(scegli('risata2')), ...(caso(0.35) ? pezzi(scegli('risposta_risata')) : [])].map((x) => ({ ...x, taglia: true })) : []);
   // ogni tanto, al posto del commento, Davìd paragona il protagonista a un sistema economico europeo (sempre col «Dottor»)
   function economico(lista, g, cat, p) {
     const pid = g != null ? o.giocatore(g) : null;
@@ -194,13 +194,14 @@ export function creaTelecronaca(o) {
     const S = (cat, dd = d) => pezzi(scegli(cat), dd);
     if (tipo === 'gol') {
       const gl = d.gol ?? [0, 0], pari = gl[0] === gl[1], avanti = gl[d.l] > gl[1 - d.l];
-      let lista = d.rigore ? S('rigore_gol') : [...S('gol_annuncio'), ...(caso(0.5) ? S('gol_squadra') : [])];
+      let lista = d.rigore ? S('rigore_gol') : [...S('gol_annuncio'), ...(caso(0.5) ? S('gol_squadra').map((x) => ({ ...x, taglia: true })) : [])];
       if (!d.rigore) {
         if (d.minuto >= 85) lista.push(...S('gol_finale'));
         else if (!israele && caso(0.08)) { israele = true; lista.push(...S('sviolinata_gol'), ...ridi(0.4)); }
         else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
       }
-      manda(d.rigore ? 'rigore_esito' : 'gol', economico(lista, d.g, 'commozione', 0.1) ?? dottore(lista, d.g)); return;
+      // d.entro: i secondi prima che si riparta (la diretta li conta dalla fine della canzone): se non ci sta, via i pezzi «taglia»
+      manda(d.rigore ? 'rigore_esito' : 'gol', economico(lista, d.g, 'commozione', 0.1) ?? dottore(lista, d.g), null, d.entro ? Date.now() + d.entro * 1000 : undefined); return;
     }
     if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
       if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', dottore(insulto(S('rigore_parato'), 'insulto_rigore', 0.5), d.g)); return; }

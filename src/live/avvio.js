@@ -72,7 +72,7 @@ async function avvia() {
   // L'arena e l'inno li sceglie chi gioca in casa, in Gestione -> Stadio (tabella loot_equip, oggetti in loot_oggetti):
   // l'arena e' il campo su cui si gioca, l'inno suona ai suoi gol. Chi non ha scelto un'arena gioca nell'arena base,
   // uguale per tutti (stadi.js); chi non ha scelto un inno ha solo il boato. In campo neutro niente dei due.
-  let arena = null, inno = null;
+  let arena = null, inno = null, innoOspite = null;
   if (!fx.campo_neutro) {
     const { data: eq } = await supabase.from('loot_equip').select('stadio_id, canzone_id').eq('league_id', fx.league_id).eq('team_id', fx.home_team_id).maybeSingle();
     const ids = [eq?.stadio_id, eq?.canzone_id].filter(Boolean);
@@ -82,6 +82,14 @@ async function avvia() {
       if (a?.dati?.img && Array.isArray(a.dati.box)) arena = { id: a.id, nome: a.nome, rarita: a.rarita, box: a.dati.box, sposta: a.dati.sposta ?? null,
         alto: media(a.dati.img), video: a.dati.video ? media(a.dati.video) : null, aerea: a.dati.aerea ? media(a.dati.aerea) : null, filmato: a.dati.ingresso ? media(a.dati.ingresso) : null };
       if (c?.dati?.file) inno = media(`/lootone/esultanze/${c.dati.file}.m4a`);
+    }
+  }
+  // La canzone anche ai gol in trasferta (committente, 18/12/2026): quella che l'ospite ha scelto per il suo stadio.
+  {
+    const { data: eqO } = await supabase.from('loot_equip').select('canzone_id').eq('league_id', fx.league_id).eq('team_id', fx.away_team_id).maybeSingle();
+    if (eqO?.canzone_id) {
+      const { data: co } = await supabase.from('loot_oggetti').select('id, tipo, dati').eq('id', eqO.canzone_id).maybeSingle();
+      if (co?.tipo === 'canzone' && co.dati?.file) innoOspite = media(`/lootone/esultanze/${co.dati.file}.m4a`);
     }
   }
   const stadio = fx.campo_neutro ? null : arena ?? stadioBase();
@@ -185,7 +193,7 @@ async function avvia() {
     frase: (indice) => funzione({ azione: 'frase', ...(indice == null ? {} : { indice, ...(frasiMie[indice]?.id ? { id_frase: frasiMie[indice].id } : {}) }) }) };
 
   // il tifo in sottofondo, il boato a ogni gol, l'inno ai gol di casa e la sigla della competizione durante l'intro
-  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', sigla: MUSICA_FASE[fase], ...(inno ? { golCasa: inno } : {}) };
+  const suoni = { tifo: '/suoni-effetti/stadio-sottofondo-ciclo.m4a', boato: '/suoni-effetti/esultanza-gol.m4a', fischio: '/suoni-effetti/fischio.m4a', fischioLungo: '/suoni-effetti/fischio-lungo.m4a', sigla: MUSICA_FASE[fase], ...(inno ? { golCasa: inno } : {}), ...(innoOspite ? { golOspite: innoOspite } : {}) };
   // Le frasi veloci: quelle che l'allenatore ha scelto nel Prepartita (public.partita_live_mie_frasi, 17/12/2026);
   // se non arrivano restano le otto di prova (campo-live/arbitro.js). Passano dal server, che le ricontrolla.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];

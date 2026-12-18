@@ -53,9 +53,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     return new Audio(src); };
   // L'inno di casa: il file cambia da squadra a squadra, quindi l'app non puo' prepararlo col suo nome. Prepara un
   // lettore «inno» gia' avviato nel tocco, e qui gli si da' il file giusto: sul telefono resta sbloccato.
-  const esultanza = (() => { if (!suoni.golCasa || typeof Audio !== 'function') return null;
-    try { const a = window.parent !== window ? window.parent.__s1Suoni?.inno : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.src = suoni.golCasa; a.load?.(); return a; } } catch { /* altra origine */ }
-    return new Audio(suoni.golCasa); })();
+  // Dal 18/12/2026 ogni squadra ha la sua canzone anche in trasferta (suoni.golOspite): e' sempre lo stesso lettore,
+  // a cui si cambia il file al gol (sul telefono un lettore nuovo non suonerebbe).
+  const innoDi = [suoni.golCasa ?? null, suoni.golOspite ?? null];
+  const esultanza = (() => { const primo = innoDi[0] ?? innoDi[1]; if (!primo || typeof Audio !== 'function') return null;
+    try { const a = window.parent !== window ? window.parent.__s1Suoni?.inno : null; if (a) { dallApp = true; a.pause(); a.muted = false; a.src = primo; a.load?.(); return a; } } catch { /* altra origine */ }
+    return new Audio(primo); })();
+  // per non aspettare la rete al gol: i due file si scaricano subito (poi il lettore li trova gia' pronti)
+  for (const u of innoDi) if (u && typeof fetch === 'function') fetch(u).catch(() => {});
   // La sigla della competizione (suoni.sigla: Regular Season, Title Playoff o Draft Playoff) accompagna l'intro, in
   // giro continuo come nella vecchia intro dell'app (MatchIntro.tsx), e si spegne al calcio d'inizio. Chi entra a
   // intro gia' cominciata la sente dal punto giusto. Il lettore lo prepara l'app nel tocco che apre la partita
@@ -174,11 +179,17 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   if (tc && !opzioni.audioAcceso) tc.acceso(false);
   const fuSotto = [false, false];   // chi e' stato sotto nel punteggio in questa partita (per il gol della rimonta)
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
-  // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
+  // al gol: il boato per tutti (piu' basso se segnano gli ospiti) e la canzone di chi ha segnato, anche in trasferta
+  // (committente, 18/12/2026). Torna quanti secondi dura la canzone: la telecronaca parla dopo, a canzone finita.
+  const DURATA_CANZONE = 4.85;
   const suonaEsultanza = (lato = 0) => {
-    if (!audio) return;
+    if (!audio) return 0;
     if (boato) { boato.__sblocco = false; boato.muted = false; vol(boato, lato === 0 ? 1 : 0.4); boato.currentTime = 0; sveglia(boato); boato.play().catch(() => {}); }
-    if (esultanza && lato === 0) { esultanza.__sblocco = false; esultanza.muted = false; esultanza.currentTime = 0; esultanza.play().catch(() => {}); }
+    const file = innoDi[lato];
+    if (!esultanza || !file) return 0;
+    if (!String(esultanza.src).endsWith(file.split('/').pop())) { esultanza.src = file; esultanza.load?.(); }
+    esultanza.__sblocco = false; esultanza.muted = false; vol(esultanza, lato === 0 ? 1 : 0.8); esultanza.currentTime = 0; sveglia(esultanza); esultanza.play().catch(() => {});
+    return DURATA_CANZONE;
   };
   // Il fischietto dell'arbitro (suoni.fischio corto, suoni.fischioLungo): un colpo sul fallo, sul fuorigioco e al via,
   // uno lungo quando si va al VAR, due a fine primo tempo, tre al fischio finale. Sui calci d'angolo non fischia.
@@ -668,8 +679,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       gol[f.l]++;
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`Gol di ${nome(f.g)} (${sq}): ${gol[0]}\u2013${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l, `Gol \u00b7 ${siglaSq(f.l)}`, `${nome(f.g)} \u00b7 ${gol[0]}\u2013${gol[1]}`);
-      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.8); card(f, 'gol'); suonaEsultanza(f.l); } }
-      if (!muto) tc?.evento('gol', { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], rigore: !!f.rigore });
+      // la telecronaca parla a canzone finita (committente, 18/12/2026): prima la canzone, poi Giuseppe e Davìd, poi
+      // si riparte. Senza canzone aspetta il boato (un secondo e mezzo). Il rigore ha la sua scena e parla subito.
+      let attesaVoce = 1.5;
+      if (!muto) { if (f.rigore) { scenaRigore(f); attesaVoce = 0; } else { scossa(0.8); card(f, 'gol'); attesaVoce = suonaEsultanza(f.l) || 1.5; } }
+      if (!muto && tc) { const dati = { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], rigore: !!f.rigore, entro: (REGIA.SEC_FESTA - attesaVoce - 0.4) / vel };
+        if (attesaVoce) setTimeout(() => tc.evento('gol', dati), attesaVoce * 1000 / vel); else tc.evento('gol', dati); }
       for (const k of [0, 1]) if (gol[k] < gol[1 - k]) fuSotto[k] = true;
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
@@ -683,7 +698,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // Il gol che il VAR sta per togliere: per chi guarda e' un gol vero. Parte la festa di sempre, col risultato
       // che sale, il boato e la canzone; il VAR arriva solo quando la festa e' finita, come una sorpresa
       // (vedi l'evento 'var' piu' sotto). Il risultato vero non cambia: il numero in piu' vale solo per la festa.
-      if (!muto) { scossa(0.8); gol[f.l]++; card(f, 'gol'); tc?.evento('gol', { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l] }); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
+      if (!muto) { scossa(0.8); gol[f.l]++; card(f, 'gol'); const datiGol = { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], entro: 3 }; gol[f.l]--;
+        const att = suonaEsultanza(f.l) || 1.5; setTimeout(() => tc?.evento('gol', datiGol), att * 1000 / vel); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
     }
   }
 

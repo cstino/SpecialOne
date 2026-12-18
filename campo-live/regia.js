@@ -20,9 +20,10 @@ export const REGIA = {
   SEC_RIGORE: 5.4,       // secondi veri per ogni rigore della serie: il tempo della sua scena
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera
   VEL_MEZZA: 4,          // i tiri fuori o murati
-  SEC_FESTA: 10,         // secondi veri a gioco fermo dopo un gol. I primi 4,9 sono la festa a schermo e la canzone di
-                         // casa (4,85 s, CARD.gol in diretta.js); dal 18/12 (telecronaca) seguono ~5 secondi di campo
-                         // con le squadre che tornano a centrocampo, mentre Davìd commenta il gol. Prima era 4,6.
+  SEC_FESTA: 14.5,       // secondi veri a gioco fermo dopo un gol. I primi 4,9 sono la festa a schermo e la canzone di chi
+                         // ha segnato (4,85 s, CARD.gol in diretta.js); poi, a canzone finita, Giuseppe e Davìd commentano
+                         // il gol mentre le squadre tornano a centrocampo, e solo dopo si riparte (committente, 18/12/2026).
+                         // Era 4,6 fino al 18/12 mattina, poi 10.
   // le card degli esiti (19/11): parata, palo e tiro fuori restano a schermo quanto la loro card (CARD in diretta.js),
   // la scena del rigore quanto la sua animazione (RIG.fine, o RIG.fineGol prima della festa). Il gioco si ferma
   // sotto: prima la ribattuta andava avanti e il gol arrivava a card ancora aperta, senza vederlo.
