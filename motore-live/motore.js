@@ -85,6 +85,8 @@ function preparaSquadra(s) {
     // chi batte i calci piazzati, scelto dall'allenatore: { rigori, punizioni, angoli } con l'id del giocatore.
     // Vale finche' quel giocatore e' in campo; altrimenti (o senza scelta) batte il migliore, come prima.
     battitori: s.battitori ?? null,
+    // il reparto medico (in %): riduce probabilita' e punti degli affaticamenti nel dopo-partita (ufficiale.js)
+    medicoAff: s.medicoAff ?? 0,
   };
 }
 

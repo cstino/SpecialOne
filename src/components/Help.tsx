@@ -144,7 +144,8 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         fascia di incertezza sul loro potenziale nascosto (vedi "Vivaio e mercato UNDER").
         <strong> Training</strong> accelera la crescita dei giovani e riduce i tempi di cambio
         ruolo e di piano di sviluppo (vedi le voci dedicate). <strong>Reparto medico</strong>
-        riduce il rischio di infortunio e fa recuperare più condizione a fine partita.</p>
+        riduce il rischio di infortunio, rende gli affaticamenti dopo la partita più rari e più leggeri (fino a
+        metà) e fa guarire prima gli infortunati.</p>
       <p>Dalla Season 3 c'è un quarto ramo, lo <strong>Stadio</strong>, e il tetto dei punti sale da 20
         a 26. Lo stadio decide il massimo del bonus casa che il tuo pubblico può darti: +1,0 di overall a
         livello 0, +0,2 a ogni livello, fino a +3,0 a livello 10. Ogni partita in casa porta anche
@@ -409,13 +410,14 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
         senza entrare, che a sua volta recupera più di chi gioca. Una condizione bassa riduce
         l'overall efficace in campo, quindi ruotare la rosa non è solo una scelta di gestione:
         è anche una scelta di prestazione.</p>
-      <p>Chi gioca una partita intera la paga: dal giorno dopo ha in media una quindicina di
-        punti di condizione in meno (meno se ha molta stamina, di più se ne ha poca). Chi gioca
-        sempre si spegne in poche giornate, chi gioca due partite su tre resta in forma: in media
-        conviene cambiare tre o quattro titolari a partita. A volte, dopo la partita, un giocatore
-        accusa un <strong>affaticamento</strong> e scende di altri 10-20 punti: capita più spesso
-        a chi ha poca stamina, a chi era già stanco e ai più anziani: lo vedi dalla sua condizione in
-        formazione.</p>
+      <p>Chi gioca una partita intera la paga un po': dal giorno dopo ha qualche punto di condizione
+        in meno, circa 3 se ha molta stamina, 6 se ne ha nella media e 9 se ne ha poca (di più dopo i
+        36 anni). Nessuno resta sempre al massimo: chi ha tanta stamina regge sei o sette partite di
+        fila, chi ne ha poca tre o quattro, e una giornata di riposo lo rimette in sesto. In pratica
+        basta cambiare tre o quattro titolari a giornata, i più stanchi. A volte, dopo la partita, un
+        giocatore accusa un <strong>affaticamento</strong> e scende di altri 10-20 punti: capita più
+        spesso a chi ha poca stamina, a chi era già stanco e ai più anziani, e il reparto medico lo
+        rende più raro e più leggero. Lo vedi dalla sua condizione in formazione.</p>
       <p>Ogni partita giocata comporta anche un piccolo rischio di <strong>infortunio</strong>,
         più alto quanto più bassa è la condizione del giocatore e quanto più è avanti con
         l'età (i giocatori sopra i 34 anni si infortunano più spesso). La maggior parte degli

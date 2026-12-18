@@ -110,7 +110,11 @@ export function risultatoUfficiale(p) {
 // ------------------------------------------------------------
 // peso: quanta parte dello sforzo in piu' (o in meno) rispetto al gioco normale finisce sulla condizione. Con 1 una
 // difesa aggressiva costava il 30% in piu' a partita, troppo per quello che rende; con 0,5 costa circa il 15%.
-export const CONSUMO = { base: 10.5, stamina: 4.0, peso: 0.5 };
+// 18/12/2026, committente: la stamina era «insostenibile» (dopo 4 giornate interi undici sotto 75). Base 7,3 e stamina 2
+// invece di 10,5 e 4: con il recupero di +30 una partita intera costa, netti, circa 3 punti con stamina 90, 6 con 65,
+// 9 con 40. Nessuno resta sempre al massimo, ma basta un turnover di 3-4 giocatori a giornata (simulazione sui
+// titolari veri della Serie F: squadra in campo intorno a 95, contro 43 di prima senza turnover).
+export const CONSUMO = { base: 7.3, stamina: 2.0, peso: 0.5 };
 
 // Turnover (15/12/2026, deciso col committente): i giocatori sembravano sempre in forma e si poteva schierare sempre
 // lo stesso undici. Chi ha giocato recupera +27 fino alla giornata dopo (era +36 come nel motore vecchio; panchina +40 e
@@ -149,7 +153,9 @@ export function dopoPartita(p) {
         const stamina = g.a.stamina ?? 65, cond = g.cond ?? 100, eta = g.eta ?? 26;
         const pAff = AFFATICAMENTO.base * Math.min(1, secondi / (fineGioco * 0.95))
           * (1 + (70 - stamina) / 50) * (1 + Math.max(0, 85 - cond) / 40) * (eta >= 30 ? 1 + (eta - 29) * 0.08 : 1);
-        if (rngAff() < pAff) { affaticato = true; consumo += AFFATICAMENTO.min + Math.floor(rngAff() * (AFFATICAMENTO.max - AFFATICAMENTO.min + 1)); }
+        // reparto medico (18/12/2026): riduce della stessa percentuale la probabilita' e i punti persi
+        const med = 1 - Math.min(50, sq.medicoAff ?? 0) / 100;
+        if (rngAff() < pAff * med) { affaticato = true; consumo += (AFFATICAMENTO.min + Math.floor(rngAff() * (AFFATICAMENTO.max - AFFATICAMENTO.min + 1))) * med; }
       }
       out.set(g.id, { lato: LATO[i], giocato: true, consumo: Math.round(consumo * 10) / 10, giornateFuori, recupero: RECUPERO_GIOCATO, affaticato });
     }

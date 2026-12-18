@@ -43,7 +43,7 @@ const RAMI: readonly { id: Ramo; nome: string; descrizione: string; immagine: st
   {
     id: 'medico',
     nome: 'Reparto medico',
-    descrizione: 'Quanto resistono i tuoi giocatori agli infortuni, quanta più condizione recuperano a fine partita e quanto in fretta guariscono.',
+    descrizione: 'Quanto resistono i tuoi giocatori agli infortuni, quanto spesso e quanto pesantemente si affaticano dopo le partite e quanto in fretta guariscono.',
     immagine: '/risorse/medico.jpg',
   },
   {
@@ -65,7 +65,7 @@ const ETICHETTE: Record<string, { testo: string; formato: (v: number) => string 
   moltiplicatore_crescita: { testo: 'Crescita giocatori', formato: (v) => `×${v.toFixed(2)}` },
   riduzione_tempi_ruolo_pct: { testo: 'Tempi cambio ruolo', formato: (v) => (v === 0 ? 'pieni' : `−${v}%`) },
   riduzione_infortuni_pct: { testo: 'Rischio infortuni', formato: (v) => (v === 0 ? 'pieno' : `−${v}%`) },
-  riduzione_calo_residuo_pct: { testo: 'Recupero post-partita', formato: (v) => (v === 0 ? 'nessun bonus' : `+${v}% recuperato`) },
+  riduzione_affaticamenti_pct: { testo: 'Affaticamenti', formato: (v) => (v === 0 ? 'pieni' : `−${v}% (più rari e più leggeri)`) },
   recupero_infortuni_pct: { testo: 'Guarigione', formato: (v) => (v === 0 ? 'tempi pieni' : `${v}% a giornata di rientrare prima`) },
   bonus_casa_massimo: { testo: 'Bonus casa massimo', formato: (v) => `+${v.toFixed(1).replace('.', ',')} di overall` },
   biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} $One`) },
