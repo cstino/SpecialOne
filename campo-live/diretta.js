@@ -673,7 +673,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       for (const k of [0, 1]) if (gol[k] < gol[1 - k]) fuSotto[k] = true;
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); tc?.evento('parata', { g: f.g, l: f.l, rigore: !!f.rigore }); }
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); tc?.evento('parata', { g: f.g, g2: f.g2, l: f.l, rigore: !!f.rigore }); }
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)} (${sq}): il pallone sbatte sul legno`, minutoA(f.t0), 'forte', 'palo', f.l);
       if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.4); card(f, 'palo'); } tc?.evento('palo', { g: f.g, l: f.l, rigore: !!f.rigore }); }

@@ -18,7 +18,7 @@ const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) ?? `=${d}
 const LEGA = Number(arg('lega', 65))
 const PROVA = Number(arg('prova', 0))
 const BACINO = process.argv.includes('--bacino')
-const VOCE_GIUSEPPE = 'QVqImibhx24x8ZOnOSUF'
+const VOCE_GIUSEPPE = 'QVqImibhx24x8ZOnOSUF', VOCE_DAVID = 'yVh5b2XZar1L9h7H3UTp'
 const USCITA = join(homedir(), 'SpecialOne-telecronaca', 'nomi')
 
 const ora = new Date().toLocaleString('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', minute: '2-digit', hour12: false })
@@ -56,7 +56,10 @@ const sql = BACINO ? SQL_BACINO : SQL_ROSE
 const righe = execFileSync('docker', ['exec', '-i', 'supabase-db', 'psql', '-U', 'postgres', '-At', '-F', '\t', '-c', sql], { encoding: 'utf8' })
   .trim().split('\n').filter(Boolean).map(r => { const [id, nome] = r.split('\t'); return { id, detto: cognome(nome) } })
 
-const TONI = { normale: t => `${t}.`, urlato: t => `[urlando] ${t}!`, sospeso: t => `${t}...` }   // sospeso: nelle catene di passaggi
+const TONI = { normale: t => `${t}.`, urlato: t => `[urlando] ${t}!`, sospeso: t => `${t}...`,   // sospeso: nelle catene di passaggi
+  // Davìd chiama i giocatori «il Dottor...», scandendo bene la parola (committente, 18/12/2026)
+  dottore: t => `[scandendo bene] Il Dottor... ${t}.` }
+const VOCE_DEL_TONO = { dottore: VOCE_DAVID }
 for (const tono of Object.keys(TONI)) mkdirSync(join(USCITA, tono), { recursive: true })
 
 const lavori = []
@@ -68,7 +71,7 @@ const daFare = PROVA ? lavori.slice(0, PROVA) : lavori
 console.log(`giocatori ${righe.length}, file mancanti ${lavori.length}, ora ne genero ${daFare.length}`)
 
 async function genera(l, tentativo = 1) {
-  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOCE_GIUSEPPE}?output_format=mp3_44100_128`, {
+  const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${VOCE_DEL_TONO[l.tono] ?? VOCE_GIUSEPPE}?output_format=mp3_44100_128`, {
     method: 'POST',
     headers: { 'xi-api-key': CHIAVE, 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: TONI[l.tono](l.detto), model_id: 'eleven_v4', voice_settings: { stability: 0.5, similarity_boost: 1.0 } }),

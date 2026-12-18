@@ -126,6 +126,13 @@ export function creaTelecronaca(o) {
   function prossimo() { const v = coda; coda = null; if (v) parti(v); }
 
   const caso = (p) => Math.random() < p;
+  // Davìd chiama il protagonista «il Dottor...» (scandendo «Dottor») prima del suo commento, una volta su tre.
+  // Se il file non c'e' (giocatore arrivato da poco) il commento parte senza.
+  function dottore(lista, g) {
+    const pid = g != null ? o.giocatore(g) : null, i = lista.findIndex((x) => x.voce === 'D');
+    if (!pid || i < 0 || !caso(1 / 3)) return lista;
+    return [...lista.slice(0, i), { voce: 'D', file: `nomi/dottore/${pid}.mp3`, facoltativo: true }, ...lista.slice(i)];
+  }
 
   // Un momento della partita. dati: g (giocatore in campo), l (lato 0/1), gol [casa, ospite] dopo l'evento,
   // minuto, svantaggio (il lato che segna era stato sotto in questa partita), rigore
@@ -139,7 +146,7 @@ export function creaTelecronaca(o) {
         if (d.minuto >= 85) lista.push(...S('gol_finale'));
         else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
       }
-      manda(d.rigore ? 'rigore_esito' : 'gol', lista); return;
+      manda(d.rigore ? 'rigore_esito' : 'gol', dottore(lista, d.g)); return;
     }
     if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
       if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', S('rigore_parato')); return; }
@@ -147,16 +154,17 @@ export function creaTelecronaca(o) {
       if (Date.now() - tiroDetto < 4000) {
         tiroDetto = 0;
         const commento = caso(tipo === 'fuori' ? 0.3 : 0.6) ? pezzi(scegli(tipo), d).filter((x) => x.voce === 'D') : [];
-        manda(tipo, [...S(`az_${tipo}`), ...commento], 3500); return;
+        manda(tipo, dottore([...S(`az_${tipo}`), ...commento], tipo === 'parata' ? d.g2 : d.g), 3500); return;
       }
       if (tipo === 'fuori' && !caso(0.45)) return;
       const tiro = caso(tipo === 'fuori' ? 0.3 : 0.5) ? S('tiro') : [];
       const sc = scegli(tipo); if (!sc) return;
       const p = pezzi(sc, d), commento = tipo === 'fuori' ? caso(0.35) : caso(0.75);
-      manda(tipo, [...tiro, ...(commento ? p : p.filter((x) => x.voce === 'G'))]); return;
+      manda(tipo, dottore([...tiro, ...(commento ? p : p.filter((x) => x.voce === 'G'))], tipo === 'parata' ? d.g2 : d.g)); return;
     }
     if (tipo === 'fuorigioco') { if (caso(0.35)) manda(tipo, S('fuorigioco').filter((x, i) => i === 0 || caso(0.4))); return; }
-    if (tipo === 'giallo' || tipo === 'rosso' || tipo === 'infortunio' || tipo === 'rigore' || tipo === 'var') { manda(tipo, S(tipo)); return; }
+    if (tipo === 'giallo' || tipo === 'rosso') { manda(tipo, dottore(S(tipo), d.g)); return; }
+    if (tipo === 'infortunio' || tipo === 'rigore' || tipo === 'var') { manda(tipo, S(tipo)); return; }
     if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, S('cambio')); return; }
     if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
