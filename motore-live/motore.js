@@ -38,7 +38,7 @@ function giocatore(g, slot, base) {
   const repNaturale = REP[g.posizioni?.[0]] ?? 'MID';
   const rateBase = (clamp(1.25 - (g.a.stamina ?? 65) / 100, 0.3, 0.9) / 5400) * (repNaturale === 'GK' ? 0.25 : 1);
   return {
-    id: g.id, nome: g.nome, ovr: g.ovr, posizioni: g.posizioni ?? [], repNaturale,
+    id: g.id, ...(g.pid != null ? { pid: g.pid } : {}), nome: g.nome, ovr: g.ovr, posizioni: g.posizioni ?? [], repNaturale,   // pid: solo per la telecronaca, non entra nei conti
     slot: slot ?? null, rep: slot ? REP[slot] : null, base: base ?? null, a: g.a, alt: g.altezza ?? null, eta: g.eta ?? null, cond: g.condizione ?? 100,
     ruolo: null, compito: null, su: 0, bonus: 0,
     fatica: 0, gialli: 0, entrato: slot ? 0 : null,

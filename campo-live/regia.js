@@ -13,18 +13,21 @@ import { CFG } from '../motore-live/base.js';
 const VAR_SOSTA = CFG.VAR_SOSTA;
 
 export const REGIA = {
-  SEC_TEMPO: 180,        // secondi veri per ogni tempo (150 fino al 19/11: nei tratti vuoti il gioco correva troppo)
+  SEC_TEMPO: 210,        // secondi veri per ogni tempo (150 fino al 19/11, 180 fino al 18/12: con la telecronaca a due voci
+                         // le soste si sono allungate e senza mezzo minuto in piu' il gioco fra un'azione e l'altra correva)
   SEC_SUPPL: 60,         // ... e per ogni tempo supplementare (15 minuti invece di 45: un terzo)
   SEC_RIGORI_PRIMA: 4,   // secondi veri prima del primo rigore della serie
   SEC_RIGORE: 5.4,       // secondi veri per ogni rigore della serie: il tempo della sua scena
   VEL_AZIONE: 1.5,       // le occasioni: una volta e mezza la velocita' vera
   VEL_MEZZA: 4,          // i tiri fuori o murati
-  SEC_FESTA: 4.6,        // secondi veri a gioco fermo dopo un gol: con la coda dell'azione fanno i 4,9 della festa a
-                         // schermo e della canzone di casa (4,85 s). Si riparte quando la musica e' finita.
+  SEC_FESTA: 10,         // secondi veri a gioco fermo dopo un gol. I primi 4,9 sono la festa a schermo e la canzone di
+                         // casa (4,85 s, CARD.gol in diretta.js); dal 18/12 (telecronaca) seguono ~5 secondi di campo
+                         // con le squadre che tornano a centrocampo, mentre Davìd commenta il gol. Prima era 4,6.
   // le card degli esiti (19/11): parata, palo e tiro fuori restano a schermo quanto la loro card (CARD in diretta.js),
   // la scena del rigore quanto la sua animazione (RIG.fine, o RIG.fineGol prima della festa). Il gioco si ferma
   // sotto: prima la ribattuta andava avanti e il gol arrivava a card ancora aperta, senza vederlo.
-  SEC_CARD: { parata: 2, palo: 2, fuori: 1.7, rigore: 4.8, rigoreGol: 3.5 },
+  SEC_CARD: { parata: 3.5, palo: 3.5, fuori: 2.4, rigore: 4.8, rigoreGol: 3.5 },   // parata 2, palo 2, fuori 1,7 fino al 18/12:
+                         // ci sta la battuta di Giuseppe e la risposta di Davìd (telecronaca)
   CARD_LARGA: 0.15,      // ... i secondi di partita che scorrono intanto (quasi fermo: il pallone si posa)
   SEC_ROSSO: 3.6,        // l'annuncio del cartellino rosso (18/11): fischio e scritta a tutto schermo, gioco fermo
   SEC_INFORTUNIO: 4.5,   // secondi veri a gioco fermo per un infortunio quando il cambio lo fa il secondo

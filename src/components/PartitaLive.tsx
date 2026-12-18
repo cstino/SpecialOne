@@ -172,8 +172,9 @@ export function ElencoLive({ membership, dati, onCronaca, onStatistiche, visti, 
   }, [aperta])
   const mia = (v: Voce) => v.casa === membership.id || v.ospite === membership.id
   // La propria partita guardata fino in fondo si segna vista quando esiste la partita ufficiale (arriva poco dopo
-  // il fischio finale). Una live dura 5 minuti e 40; il replay ha davanti anche l'intro.
-  const DURATA_MS = 320_000, INTRO_MS = 43_000   // di riserva: di norma lo dice la pagina della live col suo avviso di fine
+  // il fischio finale). Una live dura 7 minuti e 20 (dal 18/12: due tempi da 3'30" e l'intervallo); il replay ha
+  // davanti anche l'intro, di un minuto.
+  const DURATA_MS = 440_000, INTRO_MS = 63_000   // di riserva: di norma lo dice la pagina della live col suo avviso di fine
   const [guardateQui, setGuardate] = useState<Set<number>>(new Set())
   // quelle segnate adesso e quelle lette dal database
   const guardate = useMemo(() => new Set([...guardateQui, ...guardateDb]), [guardateQui, guardateDb])

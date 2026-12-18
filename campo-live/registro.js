@@ -39,8 +39,10 @@ function quadro(p, prec, vivo) {
 export function creaRegistro(p) {
   const giocatori = new Map();
   p.sq.forEach((sq, lato) => {
-    sq.inCampo.forEach((g, i) => giocatori.set(g.id, { id: g.id, nome: g.nome, lato, numero: i + 1, slot: g.slot }));
-    sq.panchina.forEach((g, i) => giocatori.set(g.id, { id: g.id, nome: g.nome, lato, numero: 12 + i, slot: null }));
+    // pid: l'id anagrafico (players.id), per il nome detto dalla telecronaca (telecronaca.js); le partite preparate prima
+    // del 18/12/2026 non ce l'hanno e la telecronaca salta le battute col nome
+    sq.inCampo.forEach((g, i) => giocatori.set(g.id, { id: g.id, nome: g.nome, lato, numero: i + 1, slot: g.slot, ...(g.pid != null ? { pid: g.pid } : {}) }));
+    sq.panchina.forEach((g, i) => giocatori.set(g.id, { id: g.id, nome: g.nome, lato, numero: 12 + i, slot: null, ...(g.pid != null ? { pid: g.pid } : {}) }));
   });
   const vivo = p.possSec[0] + p.possSec[1];
   const q0 = quadro(p, null, vivo);

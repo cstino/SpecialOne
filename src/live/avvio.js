@@ -124,7 +124,7 @@ async function avvia() {
   }
 
   // Il replay. La partita finita si scarica una volta sola, intera; poi la pagina se la rimanda da se', con un orologio
-  // suo che parte 43 secondi prima del calcio d'inizio: cosi' l'intro e la partita scorrono come in diretta. Le risposte
+  // suo che parte 63 secondi prima del calcio d'inizio: cosi' l'intro e la partita scorrono come in diretta. Le risposte
   // hanno la stessa forma di quelle del database (public.partita_live_guarda), quindi il resto non cambia.
   let reg = null, via = 0;
   const secondiReplay = () => (Date.now() - via) / 1000;
@@ -132,7 +132,7 @@ async function avvia() {
     if (!reg) {
       const x = await chiedi(0, 0);
       if (x?.stato !== 'finita') return x;   // non e' finita: si guarda la diretta vera
-      reg = x; via = Date.now() + 43000;
+      reg = x; via = Date.now() + 63000;
     }
     const T = reg.tempi, s = secondiReplay();
     // l'orario della partita rivista: quello vero (con supplementari e rigori, se ci sono stati), consegnato un tempo
@@ -140,7 +140,7 @@ async function avvia() {
     const O = Array.isArray(reg.orario) && reg.orario.length ? reg.orario : [{ da: 0, dur: T.tempo }, { da: T.tempo + T.intervallo, dur: T.tempo }];
     const totale = O[O.length - 1].da + O[O.length - 1].dur;
     const base = { inizio: new Date(via).toISOString(), ora: new Date().toISOString(), tempi: T };
-    if (s < -T.orizzonte) return { ...base, stato: 'attesa', intro: 40, presentazione: reg.presentazione ?? null };
+    if (s < -T.orizzonte) return { ...base, stato: 'attesa', intro: 60, presentazione: reg.presentazione ?? null };
     return { ...base, stato: s >= totale ? 'finita' : 'in_corso', versione: reg.versione, giocatori: reg.giocatori, squadre: reg.squadre,
       lato: null, frasi: [], arbitro: null, prolungabile: !!reg.prolungabile, orario: O.filter((t, i) => i < 2 || s >= O[i - 1].da + O[i - 1].dur),
       pezzi: reg.pezzi.filter((z) => (z.tm > daTm || (z.tm === daTm && z.k >= daK)) && O[z.tm] && O[z.tm].da + z.k * T.pezzo <= s + T.orizzonte) };
@@ -189,7 +189,9 @@ async function avvia() {
   // Le frasi veloci: quelle che l'allenatore ha scelto nel Prepartita (public.partita_live_mie_frasi, 17/12/2026);
   // se non arrivano restano le otto di prova (campo-live/arbitro.js). Passano dal server, che le ricontrolla.
   const sfondi = stadio ? [{ box: stadio.box, src: stadio.alto, ...(stadio.video ? { video: stadio.video } : {}), ...(stadio.sposta ? { sposta: stadio.sposta } : {}) }] : [];
-  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : frasiMie, { allenatori, figura: (tela, g, l, urlFoto) => figure.figura(tela, g, l, urlFoto), ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true });
+  avviaDiretta(radice, squadre, stemmi, foto, sfondi, suoni, [], [], lato == null ? [] : frasiMie, { allenatori, figura: (tela, g, l, urlFoto) => figure.figura(tela, g, l, urlFoto), ricevitore: creaRicevitore(rivedi ? chiediReplay : chiedi), comandi, intro, prato: stadio ? 1 : 0, colori, divise: figure.divise, portieri: figure.portieri, busto: (tela, g, l, url) => figure.figura(tela, g, l, url), filmatoVar: 'https://media.specialonegame.com/live/var/var-1.mp4', provaVar: new URLSearchParams(location.search).get('provavar') === '1', audioAcceso: true,
+    // la telecronaca a due voci (campo-live/telecronaca.js): i file stanno nel bucket pubblico «telecronaca»
+    telecronaca: { base: `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/telecronaca/` } });
 }
 
 avvia().catch((e) => messaggio('La diretta non parte', String(e?.message ?? e)));

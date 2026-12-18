@@ -1,7 +1,7 @@
 // ============================================================
 //  PARTITA LIVE — L'INTRO PRIMA DEL CALCIO D'INIZIO
 //
-//  Quaranta secondi, uguali per tutti e non saltabili: la diretta e' una sola e comincia all'ora della giornata.
+//  Sessanta secondi, uguali per tutti e non saltabili: la diretta e' una sola e comincia all'ora della giornata.
 //  Le scene seguono l'orologio del server (quanti secondi mancano al via), non un proprio timer: chi entra a meta'
 //  intro la trova al punto giusto, con le animazioni gia' avanti di quanto serve.
 //
@@ -16,7 +16,9 @@
 import { REP } from '../motore-live/campo.js';
 
 // le scene, in secondi prima del calcio d'inizio: [da, a, nome]
-export const SCENE = [[40, 34, 'locandina'], [34, 28, 'stadio'], [28, 23, 'classifica'], [23, 13, 'undici0'], [13, 3, 'undici1'], [3, 0, 'via']];
+// Dal 18/12/2026 sessanta secondi invece di quaranta: Giuseppe e Davìd presentano lo stadio (locandina e stadio) e
+// Giuseppe legge le formazioni giocatore per giocatore (20 secondi per squadra invece di 10).
+export const SCENE = [[60, 54, 'locandina'], [54, 47, 'stadio'], [47, 43, 'classifica'], [43, 23, 'undici0'], [23, 3, 'undici1'], [3, 0, 'via']];
 export const DURATA_INTRO = SCENE[0][0];
 const SIGLA = { GK: 'POR', CB: 'DC', RB: 'TD', LB: 'TS', CDM: 'CDC', CM: 'CC', RM: 'ED', LM: 'ES', CAM: 'COC', RW: 'AD', LW: 'AS', ST: 'ATT' };
 const cognome = (n) => String(n).trim().split(/\s+/).pop();
@@ -173,7 +175,7 @@ export function creaIntro(radice, dati) {
   }
 
   return {
-    // mancano = secondi al calcio d'inizio. Fuori dai quaranta secondi l'intro non c'e'.
+    // mancano = secondi al calcio d'inizio. Fuori dai sessanta secondi l'intro non c'e'.
     aggiorna(mancano, pres) {
       if (mancano == null || mancano > DURATA_INTRO || mancano <= 0) { if (!casa.hidden) this.chiudi(); return false; }
       const sc = SCENE.find(([da, a]) => mancano <= da && mancano > a) ?? SCENE[SCENE.length - 1];

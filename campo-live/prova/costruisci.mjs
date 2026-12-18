@@ -31,7 +31,7 @@ const codice = readFileSync(join(lavoro, 'codice.js'), 'utf8').replaceAll('</scr
 // le squadre: gli slot vengono dalla disposizione salvata o, se manca, dal modulo
 const origine = JSON.parse(readFileSync(join(radice, 'motore-live/dati/squadre-prova.json'), 'utf8'));
 const squadre = origine.map((s) => ({
-  nome: s.nome, sigla: s.sigla, slots: s.disposizione ?? MODULI[s.modulo], titolari: s.titolari, panchina: s.panchina, stemma: s.stemma,
+  nome: s.nome, sigla: s.sigla, modulo: s.modulo, slots: s.disposizione ?? MODULI[s.modulo], titolari: s.titolari, panchina: s.panchina, stemma: s.stemma,
 }));
 
 // gli stemmi, rimpiccioliti e incorporati

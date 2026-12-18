@@ -1,0 +1,195 @@
+// ============================================================
+//  PARTITA LIVE — LA TELECRONACA A DUE VOCI (18/12/2026)
+//
+//  Giuseppe (telecronista) e Davìd (commento tecnico) raccontano i momenti salienti. Le voci sono file gia' fatti
+//  (ElevenLabs, tools/telecronaca/): battute, nomi dei giocatori, squadre, presentazioni negli stadi e aperture delle
+//  formazioni. Qui si sceglie lo scambio giusto per l'evento, si montano i pezzi (battuta + nome) e si suonano uno
+//  dopo l'altro. Niente si genera in partita.
+//
+//    creaTelecronaca({ base, giocatore, squadre, abbassa, contesto }) -> { evento(tipo, dati), intro(mancano, pres),
+//                                                                    acceso(si?), sblocca(), ferma() }
+//      base      indirizzo della cartella dei file (con manifesto.json)
+//      giocatore (id in campo) -> id anagrafico (players.id), per il file del nome; null se non si sa
+//      squadre   [id casa, id ospite] (teams.id)
+//      abbassa   (si) -> abbassa o rialza tifo, sigla e canzone mentre si parla
+//      contesto  () -> AudioContext da usare (quello dell'app, nato nel tocco: sull'iPhone e' l'unico che suona)
+//
+//  Regole: una cosa alla volta. Uno scambio che non riesce a partire entro la sua scadenza si salta (meglio
+//  niente che raccontare un tiro di dieci secondi fa); uno piu' importante interrompe quello in corso.
+// ============================================================
+
+const PRIORITA = { gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
+  presentazione: 5, formazione: 5, inizio: 5, infortunio: 4, giallo: 3, fuori: 3, cambio: 2, fuorigioco: 1 };
+const SCADENZA = { gol: 2500, rigore_esito: 6000, rosso: 2500, fine: 4000, intervallo: 4000, rigore: 2000, var: 2500, palo: 1200,
+  parata: 1200, presentazione: 3000, formazione: 12000, inizio: 2500, infortunio: 3000, giallo: 2500, fuori: 900, cambio: 4000, fuorigioco: 900 };
+const PAUSA_STESSA_VOCE = 0.12, PAUSA_CAMBIO_VOCE = 0.3;   // secondi fra due pezzi
+
+export function creaTelecronaca(o) {
+  let manifesto = null, acceso = true, inOnda = null, coda = null, ctx = null, uscita = null;
+  const buffer = new Map();   // indirizzo -> Promise<AudioBuffer|null>
+  const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
+  const fatti = new Set();    // momenti dell'intro gia' raccontati
+  let pronte = null;          // le due letture delle formazioni, preparate appena arrivano
+
+  // Parla solo nelle partite di squadre che hanno le loro voci (per ora la Serie F): le altre restano senza.
+  fetch(o.base + 'manifesto.json').then((r) => (r.ok ? r.json() : null))
+    .then((m) => { if (m && o.squadre.every((id) => m.squadre?.[id])) manifesto = m; }).catch(() => {});
+
+  function audio() {
+    if (ctx && ctx.state !== 'closed') return ctx;
+    try { ctx = o.contesto?.() ?? null; } catch { ctx = null; }
+    if (!ctx) { const C = typeof window !== 'undefined' ? (window.AudioContext ?? window.webkitAudioContext) : null; if (!C) return null; ctx = new C(); }
+    uscita = ctx.createGain(); uscita.gain.value = 1; uscita.connect(ctx.destination);
+    return ctx;
+  }
+  function carica(file) {
+    if (!file) return Promise.resolve(null);
+    const url = o.base + file;
+    if (!buffer.has(url)) {
+      const c = audio();
+      buffer.set(url, !c ? Promise.resolve(null) : fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((ab) => (ab ? new Promise((ok) => c.decodeAudioData(ab, ok, () => ok(null))) : null)).catch(() => null)
+        // chi e' arrivato in rosa da poche ore puo' non avere ancora il nome urlato: si usa quello normale
+        .then((b) => (b || !file.startsWith('nomi/urlato/') ? b : carica(file.replace('nomi/urlato/', 'nomi/normale/')))));
+    }
+    return buffer.get(url);
+  }
+
+  // uno a caso fra quelli non usati di recente
+  function scegli(cat) {
+    const lista = manifesto?.scambi?.[cat]; if (!lista?.length) return null;
+    const recenti = usati.get(cat) ?? [];
+    const liberi = lista.map((_, i) => i).filter((i) => !recenti.includes(i));
+    const i = (liberi.length ? liberi : lista.map((_, k) => k))[Math.floor(Math.random() * (liberi.length || lista.length))];
+    usati.set(cat, [...recenti, i].slice(-Math.max(1, Math.floor(lista.length / 2))));
+    return lista[i];
+  }
+  const nomeGiocatore = (id, urlato) => { const pid = id != null ? o.giocatore(id) : null; return pid ? `nomi/${urlato ? 'urlato' : 'normale'}/${pid}.mp3` : null; };
+  const nomeSquadra = (lato, urlato) => manifesto?.squadre?.[o.squadre[lato]]?.[urlato ? 'urlato' : 'normale'] ?? null;
+
+  // uno scambio del manifesto -> pezzi da suonare [{ voce, file }]. Se manca un nome, la battuta col nome si salta.
+  function pezzi(scambio, d = {}) {
+    const out = [];
+    for (const b of scambio ?? []) {
+      let nome = null;
+      if (b.slot === 'giocatore') { nome = nomeGiocatore(d.g, b.urlato); if (!nome) continue; }
+      if (b.slot === 'squadra') { nome = nomeSquadra(d.l, b.urlato); if (!nome) continue; }
+      if (b.file) out.push({ voce: b.voce, file: b.file });
+      if (nome) out.push({ voce: b.voce, file: nome, attacca: true });
+    }
+    return out;
+  }
+
+  function manda(tipo, lista) {
+    if (!acceso || !lista.length) return;
+    const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (SCADENZA[tipo] ?? 2000) };
+    for (const x of lista) carica(x.file);   // si comincia a scaricare subito
+    if (inOnda && p > inOnda.p) { interrompi(); coda = null; parti(voce); return; }
+    if (inOnda) { if (!coda || p >= coda.p) coda = voce; return; }
+    parti(voce);
+  }
+  function interrompi() { if (!inOnda) return; inOnda.fermato = true; for (const s of inOnda.sorgenti) { try { s.stop(); } catch { /* gia' finita */ } } inOnda = null; o.abbassa?.(false); }
+
+  async function parti(voce) {
+    const c = audio(); if (!c) return;
+    if (c.state === 'suspended') { try { await c.resume(); } catch { /* niente */ } }
+    if (Date.now() > voce.scade) { prossimo(); return; }
+    inOnda = { ...voce, sorgenti: [], fermato: false };
+    const mio = inOnda;
+    const bufs = await Promise.all(voce.lista.map((x) => carica(x.file)));
+    if (mio.fermato || inOnda !== mio) return;
+    if (Date.now() > voce.scade + 1500 && voce.p < 9) { inOnda = null; prossimo(); return; }   // e' arrivato troppo tardi
+    o.abbassa?.(true);
+    // per le prove: chi vuole sapere cosa e' andato in onda mette un array in window.__teleDiario
+    if (typeof window !== 'undefined' && Array.isArray(window.__teleDiario)) window.__teleDiario.push({ ora: Date.now(), tipo: voce.tipo, file: voce.lista.map((x) => x.file) });
+    let t = c.currentTime + 0.05, ultimaVoce = null;
+    voce.lista.forEach((x, i) => {
+      const b = bufs[i]; if (!b) return;
+      if (ultimaVoce) t += x.attacca ? 0.02 : x.elenco ? 0.05 : (ultimaVoce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE);
+      const s = c.createBufferSource(); s.buffer = b; s.connect(uscita); s.start(t);
+      mio.sorgenti.push(s); t += b.duration; ultimaVoce = x.voce;
+    });
+    const fine = (t - c.currentTime) * 1000;
+    setTimeout(() => { if (inOnda !== mio) return; inOnda = null; o.abbassa?.(false); prossimo(); }, Math.max(0, fine) + 60);
+  }
+  function prossimo() { const v = coda; coda = null; if (v) parti(v); }
+
+  const caso = (p) => Math.random() < p;
+
+  // Un momento della partita. dati: g (giocatore in campo), l (lato 0/1), gol [casa, ospite] dopo l'evento,
+  // minuto, svantaggio (il lato che segna era stato sotto in questa partita), rigore
+  function evento(tipo, d = {}) {
+    if (!manifesto || !acceso) return;
+    const S = (cat, dd = d) => pezzi(scegli(cat), dd);
+    if (tipo === 'gol') {
+      const gl = d.gol ?? [0, 0], pari = gl[0] === gl[1], avanti = gl[d.l] > gl[1 - d.l];
+      let lista = d.rigore ? S('rigore_gol') : [...S('gol_annuncio'), ...(caso(0.5) ? S('gol_squadra') : [])];
+      if (!d.rigore) {
+        if (d.minuto >= 85) lista.push(...S('gol_finale'));
+        else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
+      }
+      manda(d.rigore ? 'rigore_esito' : 'gol', lista); return;
+    }
+    if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
+      if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', S('rigore_parato')); return; }
+      if (tipo === 'fuori' && !caso(0.45)) return;
+      const tiro = caso(tipo === 'fuori' ? 0.3 : 0.5) ? S('tiro') : [];
+      const sc = scegli(tipo); if (!sc) return;
+      const p = pezzi(sc, d), commento = tipo === 'fuori' ? caso(0.35) : caso(0.75);
+      manda(tipo, [...tiro, ...(commento ? p : p.filter((x) => x.voce === 'G'))]); return;
+    }
+    if (tipo === 'fuorigioco') { if (caso(0.35)) manda(tipo, S('fuorigioco').filter((x, i) => i === 0 || caso(0.4))); return; }
+    if (tipo === 'giallo' || tipo === 'rosso' || tipo === 'infortunio' || tipo === 'rigore' || tipo === 'var') { manda(tipo, S(tipo)); return; }
+    if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, S('cambio')); return; }
+    if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
+    if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
+    if (tipo === 'fine') {
+      const gl = d.gol ?? [0, 0], scarto = Math.abs(gl[0] - gl[1]), vince = gl[0] > gl[1] ? 0 : 1;
+      if (!scarto) { manda(tipo, S('fine_pareggio')); return; }
+      // meta' delle volte Giuseppe dice chi ha vinto, l'altra meta' com'e' andata (di misura, larga)
+      const lista = caso(0.5) ? S('fine_vince', { l: vince }) : [];
+      if (!lista.length) lista.push(...S(scarto >= 3 ? 'fine_larga' : scarto === 1 ? 'fine_misura' : 'fine'));
+      manda(tipo, lista);
+    }
+  }
+
+  // L'intro (intro.js, 60 secondi): la presentazione nello stadio sulla locandina, poi le due formazioni lette
+  // reparto per reparto mentre compaiono (scene undici0 e undici1). mancano = secondi al calcio d'inizio.
+  function intro(mancano, pres) {
+    if (!manifesto || !acceso || mancano == null || mancano <= 0) return;
+    if (mancano <= 59.5 && mancano > 50 && !fatti.has('stadio')) {
+      fatti.add('stadio');
+      const sc = manifesto.presentazioni?.[o.squadre[0]];
+      if (sc?.length) { const lista = sc[Math.floor(Math.random() * sc.length)].map((x) => ({ voce: x.voce, file: x.file })); lista.push(...pezzi(scegli('ospite'), { l: 1 })); manda('presentazione', lista); }
+    }
+    // le formazioni arrivano 45 secondi prima del via: si preparano e si scaricano subito, cosi' partono in tempo
+    if (!pronte && pres?.squadre?.every((x) => x?.undici?.length)) { pronte = [0, 1].map((l) => formazione(l, pres.squadre[l])); for (const x of pronte.flat()) carica(x.file); }
+    for (const [lato, da, a] of [[0, 43, 24], [1, 23, 4]]) {   // le scene undici0 e undici1 di intro.js
+      const chiave = `undici${lato}`;
+      if (mancano <= da && mancano > a && !fatti.has(chiave) && pronte) { fatti.add(chiave); manda('formazione', pronte[lato]); }
+    }
+  }
+  // «La Prosecco si presenta con il 3-5-2» + in porta... in difesa... a centrocampo... in attacco..., con i nomi
+  function formazione(lato, sq) {
+    const id = o.squadre[lato], modulo = String(sq.modulo ?? '').split(' ')[0];
+    const apertura = manifesto.formazioni?.[id]?.[modulo];
+    const lista = apertura ? [{ voce: 'G', file: apertura }] : pezzi(scegli('ospite'), { l: lato }).slice(-1);
+    const REP = { GK: 'porta', CB: 'difesa', LB: 'difesa', RB: 'difesa', LWB: 'difesa', RWB: 'difesa', CDM: 'centrocampo', CM: 'centrocampo',
+      LM: 'centrocampo', RM: 'centrocampo', CAM: 'centrocampo', LW: 'attacco', RW: 'attacco', CF: 'attacco', ST: 'attacco' };
+    for (const rep of ['porta', 'difesa', 'centrocampo', 'attacco']) {
+      const chi = sq.undici.filter((g) => (REP[g.slot] ?? 'centrocampo') === rep).map((g) => (g.pid ? `nomi/normale/${g.pid}.mp3` : nomeGiocatore(g.id, false))).filter(Boolean);
+      if (!chi.length) continue;
+      lista.push(...pezzi(scegli(`reparto_${rep}`)));
+      for (const f of chi) lista.push({ voce: 'G', file: f, elenco: true });
+    }
+    if (lato === 1 && caso(0.35)) lista.push(...pezzi(scegli('formazione_commento')));
+    return lista;
+  }
+
+  return {
+    evento, intro,
+    acceso(si) { if (si === undefined) return acceso; acceso = !!si; if (!acceso) { interrompi(); coda = null; } return acceso; },
+    sblocca() { const c = audio(); if (c?.state === 'suspended') c.resume().catch(() => {}); },
+    ferma() { interrompi(); coda = null; },
+  };
+}

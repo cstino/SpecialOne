@@ -270,7 +270,7 @@ async function daiOrdine(db: any, userId: string, fixtureId: number, grezzo: Rig
 
 type Riga = Record<string, unknown>
 type Formazione = { team_id: number; modulo: string; titolari: number[]; panchina: number[]; tribuna: number[] | null; disposizione: string[] | null; ruoli: (string | null)[] | null; compiti: (string | null)[] | null; linea_difensiva: string | null }
-type Giocatore = { id: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null; eta?: number | null; condizione?: number | null }
+type Giocatore = { id: number; pid?: number; nome: string; posizioni: string[]; ovr: number; a: Record<string, number>; fuori: boolean; altezza?: number | null; eta?: number | null; condizione?: number | null }
 
 // il seme della partita: fisso per partita e versione, cosi' la stessa partita si rigioca identica
 const semeDi = (fixtureId: number, versione: number) => (fixtureId * 7919 + versione * 104729) % 2147483647
@@ -446,7 +446,7 @@ export default {
       for (const i of istanze ?? []) {
         const p = perAnagrafe.get(i.player_id), a = perAttributi.get(i.id)
         if (!p || !a) continue
-        const g = { id: i.id, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, altezza: (p.altezza as number | null) ?? null, eta: (i.eta_corrente as number | null) ?? null, condizione: (i.condizione as number | null) ?? null, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
+        const g = { id: i.id, pid: i.player_id as number, nome: p.nome, posizioni: (i.posizioni_override ?? p.posizioni) as string[], ovr: i.overall_corrente ?? p.overall, a, altezza: (p.altezza as number | null) ?? null, eta: (i.eta_corrente as number | null) ?? null, condizione: (i.condizione as number | null) ?? null, fuori: (i.infortunato_fino_a ?? 0) > 0 || (i.squalificato_fino_a ?? 0) > 0 }
         rose.set(i.team_id, [...(rose.get(i.team_id) ?? []), g])
         if (p.foto_url) fotoDi.set(i.id, p.foto_url as string)
         if (i.numero_maglia != null) magliaDi.set(i.id, i.numero_maglia as number)
@@ -485,7 +485,7 @@ export default {
           // telefono la riceve 45 secondi prima (partita_live_guarda), non prima: fino ad allora le formazioni restano coperte
           // deno-lint-ignore no-explicit-any
           const presentazione = { squadre: [[casa, fc], [ospite, fo]].map(([s, f]: any[]) => ({ modulo: f.modulo ?? null,
-            undici: s.titolari.map((t: Riga, k: number) => ({ id: t.id, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: magliaDi.get(t.id as number) ?? null, foto: fotoDi.get(t.id as number) ?? null })) })) }
+            undici: s.titolari.map((t: Riga, k: number) => ({ id: t.id, pid: t.pid ?? null, nome: t.nome, slot: s.slots[k], ovr: t.ovr, numero: magliaDi.get(t.id as number) ?? null, foto: fotoDi.get(t.id as number) ?? null })) })) }
           righe.push({ fixture_id: fx.id, league_id: leagueId, seme, squadre: [casa, ospite], ordini: [], riepilogo: r, versione, arbitro: [null, null], frasi: [], presentazione, opzioni, orario: orarioDi(g.regie),
             inizio: inizioChiesto ?? fx.data_sim, giocatori: [...g.reg.giocatori.values()].map((x) => ({ ...(x as Riga), foto: fotoDi.get((x as Riga).id as number) ?? null })), calcolata_il: new Date().toISOString() })
           esiti.push({ fixture_id: fx.id, gol: r.gol, azioni: p.eventi.length, rimpiazzi: casa.rimpiazzi.length + ospite.rimpiazzi.length, ms: Math.round(performance.now() - inizio) })

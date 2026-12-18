@@ -16,6 +16,7 @@ import { scegliDivise, coloriPedine, distanza, mescola, luminosita } from './div
 import { mappe, votoLive, GRIGLIA } from './analisi.js';
 import { avanza as avanzaArbitro } from './arbitro.js';
 import { creaIntro, lineeDi, DURATA_INTRO } from './intro.js';
+import { creaTelecronaca } from './telecronaca.js';
 
 const SEC_INTERVALLO = 8;   // il tempo di leggere marcatori e numeri
 const NUMERI = [['tiri', 'Tiri'], ['porta', 'In porta'], ['angoli', 'Angoli'], ['falli', 'Falli'], ['fuorigioco', 'Fuorigioco'], ['pass', 'Passaggi']];
@@ -139,6 +140,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // fatti partire muti adesso, altrimenti il telefono li rifiuta quando servono. Era per questo che il tifo suonava
   // una volta sola e poi taceva.
   function sblocca() {
+    tc?.sblocca();
     if (sbloccato) return; sbloccato = true;
     // I lettori preparati dall'app sono gia' sbloccati (PartitaLive.tsx): non si toccano. Per gli altri: se nel
     // frattempo il lettore e' stato fatto partire davvero (vero = true) lo sblocco non lo ferma: prima poteva
@@ -147,6 +149,24 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     for (const a of [tifo?.[0], tifo?.[1], esultanza, boato, sigla, fischi.corto, fischi.lungo]) { if (!a || !a.paused) continue; a.muted = true; a.__sblocco = true;
       a.play().then(() => { if (a.__sblocco) { a.pause(); a.currentTime = 0; } a.__sblocco = false; a.muted = false; }).catch(() => { a.__sblocco = false; a.muted = false; }); }
   }
+  // La telecronaca a due voci (telecronaca.js, 18/12/2026): opzioni.telecronaca = { base } (la cartella dei file).
+  // Parla solo con l'audio acceso. Mentre parlano, tifo, sigla, boato e canzone si abbassano e poi tornano dov'erano.
+  const sotto = new Map();
+  const tc = opzioni.telecronaca?.base ? creaTelecronaca({
+    base: opzioni.telecronaca.base,
+    squadre: opzioni.intro?.idSquadre ?? [null, null],
+    giocatore: (id) => reg?.giocatori?.get(id)?.pid ?? null,
+    contesto: () => { try { return window.parent !== window ? window.parent.__s1Audio ?? null : window.__s1Audio ?? null; } catch { return null; } },
+    abbassa: (si) => {
+      for (const a of [tifo?.[0], tifo?.[1], sigla, boato, esultanza]) {
+        if (!a) continue;
+        if (si) { if (!sotto.has(a)) { const v = vol(a); sotto.set(a, v); vol(a, v * (a === esultanza ? 0.45 : a === sigla ? 0.3 : 0.4)); } }
+        else if (sotto.has(a)) { vol(a, sotto.get(a)); sotto.delete(a); }
+      }
+    },
+  }) : null;
+  if (tc && !opzioni.audioAcceso) tc.acceso(false);
+  const fuSotto = [false, false];   // chi e' stato sotto nel punteggio in questa partita (per il gol della rimonta)
   const segnaAudio = () => { for (const c of radice.querySelectorAll('[data-audio]')) { c.setAttribute('aria-pressed', String(audio)); if (c.dataset.icona) c.setAttribute('aria-label', audio ? 'Spegni l\u2019audio' : 'Accendi l\u2019audio'); else c.textContent = audio ? 'Audio acceso' : 'Accendi l\u2019audio'; } };
   // al gol: il boato per tutti (piu' basso se segnano gli ospiti), e la canzone solo per la squadra di casa
   const suonaEsultanza = (lato = 0) => {
@@ -166,7 +186,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         a.currentTime = 0; a.play().catch(() => {}); }, dopo); }
   }
   for (const b of radice.querySelectorAll('[data-audio]')) b.addEventListener('click', () => {
-    audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio); sveglia(boato);
+    audio = !audio; segnaAudio(); sblocca(); accendiTifo(audio); sveglia(boato); tc?.acceso(audio);
     if (!audio) { esultanza?.pause(); boato?.pause(); fermaSigla(false); }
   });
   segnaAudio();
@@ -643,19 +663,21 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       marcatori[f.l].push(`${nome(f.g)} ${minutoA(f.t0)}`);
       cronaca(`Gol di ${nome(f.g)} (${sq}): ${gol[0]}\u2013${gol[1]}`, minutoA(f.t0), `rete lato${f.l}`, 'gol', f.l, `Gol \u00b7 ${siglaSq(f.l)}`, `${nome(f.g)} \u00b7 ${gol[0]}\u2013${gol[1]}`);
       if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.8); card(f, 'gol'); suonaEsultanza(f.l); } }
+      if (!muto) tc?.evento('gol', { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], rigore: !!f.rigore });
+      for (const k of [0, 1]) if (gol[k] < gol[1 - k]) fuSotto[k] = true;
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); }
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); tc?.evento('parata', { g: f.g, l: f.l, rigore: !!f.rigore }); }
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)} (${sq}): il pallone sbatte sul legno`, minutoA(f.t0), 'forte', 'palo', f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.4); card(f, 'palo'); } }
+      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.4); card(f, 'palo'); } tc?.evento('palo', { g: f.g, l: f.l, rigore: !!f.rigore }); }
     } else if (f.esito === 'fuori') {
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); }
+      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); tc?.evento('fuori', { g: f.g, l: f.l, rigore: !!f.rigore }); }
     } else if (f.esito === 'annullato') {
       // Il gol che il VAR sta per togliere: per chi guarda e' un gol vero. Parte la festa di sempre, col risultato
       // che sale, il boato e la canzone; il VAR arriva solo quando la festa e' finita, come una sorpresa
       // (vedi l'evento 'var' piu' sotto). Il risultato vero non cambia: il numero in piu' vale solo per la festa.
-      if (!muto) { scossa(0.8); gol[f.l]++; card(f, 'gol'); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
+      if (!muto) { scossa(0.8); gol[f.l]++; card(f, 'gol'); tc?.evento('gol', { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l] }); gol[f.l]--; suonaEsultanza(f.l); festaFinoA = Date.now() + CARD.gol.durata * 1000 / vel + 250; }
     }
   }
 
@@ -670,9 +692,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   let festaFinoA = 0;   // fino a quando dura la festa di un gol che il VAR sta per annullare
   const CARD = {
     gol: { titolo: 'GOOOL!', durata: 4.9 },   // quanto la canzone di casa (4,85 s) e la sosta della regia (REGIA.SEC_FESTA)
-    parata: { titolo: 'PARATA!', durata: 2 },
-    palo: { titolo: 'PALO!', durata: 2 },
-    fuori: { titolo: 'FUORI!', durata: 1.7 },
+    parata: { titolo: 'PARATA!', durata: 3.5 },   // quanto REGIA.SEC_CARD (18/12: allungate per la telecronaca)
+    palo: { titolo: 'PALO!', durata: 3.5 },
+    fuori: { titolo: 'FUORI!', durata: 2.4 },
   };
   // La festa del gol: a tutto schermo, coi colori di chi ha segnato. La scritta entra lettera per lettera, dietro
   // gira lo stemma, davanti la foto del marcatore; sotto il risultato col numero nuovo che cade al suo posto.
@@ -800,7 +822,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     // il fischio del fallo con la sua scritta, come il fuorigioco: senza, nei falli lontani dalla porta (niente
     // sistemazione per la punizione) si sentiva un fischio senza vedere niente (committente, 17/12/2026)
     else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) { avviso('FALLO', 'chiaro'); fischia(); } }
-    else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); } }
+    else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); tc?.evento('fuorigioco', { l }); } }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
     if (e.tipo === 'rigori_inizio') { contoRigori = [0, 0]; cronaca('Si va ai calci di rigore', 'Rigori', 'forte', 'fischio'); return; }
     if (e.tipo === 'rigori_tiro') {
@@ -813,11 +835,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       return;
     }
     if (e.tipo === 'rigori_fine') { rigoriFinali = [e.rig[0], e.rig[1]]; cronaca(`${squadre[l].nome} vince ai calci di rigore, ${e.rig[0]}–${e.rig[1]}`, 'Rigori', 'forte', 'gol', l, `Rigori \u00b7 ${e.rig[0]}\u2013${e.rig[1]}`, `Vince ${squadre[l].nome}`); return; }
-    if (e.tipo === 'rigore') { cronaca(`Calcio di rigore per ${sq}: sul dischetto va ${nome(e.g)}`, m, 'forte', 'rigore', l, `Calcio di rigore \u00b7 ${siglaSq(l)}`, `Sul dischetto ${nome(e.g)}`); if (!muto) avviso('RIGORE', 'chiaro'); }
-    else if (e.tipo === 'giallo') cronaca(`Cartellino giallo per ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l, `Cartellino giallo \u00b7 ${siglaSq(l)}`, `${nome(e.g)} ammonito`);
+    if (e.tipo === 'rigore') { cronaca(`Calcio di rigore per ${sq}: sul dischetto va ${nome(e.g)}`, m, 'forte', 'rigore', l, `Calcio di rigore \u00b7 ${siglaSq(l)}`, `Sul dischetto ${nome(e.g)}`); if (!muto) { avviso('RIGORE', 'chiaro'); tc?.evento('rigore', { g: e.g, l }); } }
+    else if (e.tipo === 'giallo') { cronaca(`Cartellino giallo per ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l, `Cartellino giallo \u00b7 ${siglaSq(l)}`, `${nome(e.g)} ammonito`); if (!muto) tc?.evento('giallo', { g: e.g, l }); }
     else if (e.tipo === 'rosso') {
       cronaca(e.doppio ? `Secondo giallo per ${nome(e.g)} (${sq}): è espulso` : `Rosso diretto per ${nome(e.g)} (${sq})`, m, 'rosso', e.doppio ? 'doppio' : 'rosso', l,
         `${e.doppio ? 'Doppia ammonizione' : 'Cartellino rosso'} \u00b7 ${siglaSq(l)}`, `${nome(e.g)} espulso`);
+      if (!muto) tc?.evento('rosso', { g: e.g, l });
       // l'annuncio lo fa la pausa 'rosso' della regia (scenaRosso); se non c'e' (partita calcolata prima del 18/11, o
       // rosso dopo il VAR, gia' raccontato dalla sua scena) resta l'avviso piccolo di prima
       if (!muto && typeof document !== 'undefined') setTimeout(() => { if (!String(ric0.chiave ?? '').startsWith('R')) avviso('ROSSO', 'rosso'); }, 1200);
@@ -829,14 +852,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       if (typeof document !== 'undefined') setTimeout(() => { if (ric0.chiave == null) { const t = testoVar(e); cronaca(t, m, 'forte', 'var', l, ...rigaVar(e)); fischia('lungo'); scenaVar(t, e); } }, 1500);
     }
     else if (e.tipo === 'var') {
-      const t = testoVar(e); cronaca(t, m, 'forte', 'var', l, ...rigaVar(e));
+      const t = testoVar(e); cronaca(t, m, 'forte', 'var', l, ...rigaVar(e)); if (!muto) tc?.evento('var', { l });
       // dopo un gol il VAR aspetta che la festa finisca: prima si esulta, poi arriva la doccia fredda
       if (!muto && e.cosa !== 'rigore_revocato') { const tra = e.cosa === 'gol_annullato' ? Math.max(0, festaFinoA - Date.now()) : 0;
         scenaVar.finoA = Date.now() + tra + 8400;   // chi viene dopo (il rigore) sa gia' fino a quando aspettare
         setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t, e); }, tra); }
     }
     else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l, `Infortunio \u00b7 ${siglaSq(l)}`, `${nome(e.g)} deve uscire`); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
-    else if (e.tipo === 'cambio') cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l, `Esce ${nome(e.g2)} \u00b7 ${siglaSq(l)}`, `Entra ${nome(e.g)}`);
+    else if (e.tipo === 'cambio') { cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l, `Esce ${nome(e.g2)} \u00b7 ${siglaSq(l)}`, `Entra ${nome(e.g)}`); if (!muto) tc?.evento('cambio', { g: e.g, l }); }
     else if (e.tipo === 'scambio') cronaca(`${sq}: ${nome(e.g)} e ${nome(e.g2)} si scambiano di posto`, m, '', 'cambio', l, `${siglaSq(l)} cambia posizioni`, `${nome(e.g)} ⇄ ${nome(e.g2)}`);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l, siglaSq(l), 'Cambio di tattica');
   }
@@ -928,6 +951,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   function dalServer() {
     const s = ric.stato();
     if (intro) { if (s.fase === 'attesa') intro.aggiorna(s.mancano, s.presentazione); else intro.chiudi(); }
+    if (s.fase === 'attesa' && audio) tc?.intro(s.mancano, s.presentazione);
     suonaSigla(s.fase === 'attesa' ? s.mancano : null);
     // all'intervallo il sipario conta i secondi che mancano alla ripresa
     scrivi('#sipConto', s.fase === 'intervallo' && s.mancano != null ? `Si riprende fra ${mmss(s.mancano)}` : s.fase === 'fine' ? '' : '');
@@ -940,7 +964,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!regia || !regia.segmenti.length) { scriviStato('COLLEGAMENTO'); return false; }   // i pezzi di questo tempo non sono ancora arrivati
     if (s.fase === 'gioco') {
       if (fase !== 'gioco') { fase = 'gioco'; viaAlTifo(); el('#sipario').hidden = true; salto = true; aggiornaFoto();   // chi rientra ritrova chi sta guidando la sua squadra
-        cronaca(...(VIA_TEMPO[iTempo] ?? VIA_TEMPO[0]), 'forte', 'fischio'); if (s.r < 2) fischia(); provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
+        cronaca(...(VIA_TEMPO[iTempo] ?? VIA_TEMPO[0]), 'forte', 'fischio'); if (s.r < 2) { fischia(); if (iTempo === 0) tc?.evento('inizio'); } provaVarPartita(); }   // fischia solo per chi c'era al via, non per chi entra a meta' tempo
       const dove = Math.min(s.r, s.coperto, regia.durata);
       if (Math.abs(dove - r) > 1.2) salto = true;   // si e' rimasti indietro (rete lenta, scheda in secondo piano): si riprende dal vivo
       r = dove;
@@ -952,11 +976,11 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       r = regia.durata; passa(regia.a, salto);
       if (s.fase === 'intervallo' || s.fase === 'verdetto') {
         // «verdetto»: nelle eliminatorie, finiti i 90' (o i supplementari), per un attimo non si sa ancora se si va avanti
-        fase = 'intervallo'; cronaca(FINE_TEMPO[iTempo] ?? 'Fine del tempo', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('intervallo');
+        fase = 'intervallo'; cronaca(FINE_TEMPO[iTempo] ?? 'Fine del tempo', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) { fischia('intervallo'); if (iTempo === 0 && s.fase === 'intervallo') tc?.evento('intervallo', { gol: [...gol] }); }
         titoloSipario = s.fase === 'verdetto' ? (FINE_TEMPO[iTempo] ?? '') : (PAUSA_TEMPO[iTempo] ?? 'Intervallo'); sipario(titoloSipario, false);
-      } else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) fischia('finale'); sipario('Finale', false); }
+      } else { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); if (eroQui) { fischia('finale'); tc?.evento('fine', { gol: [...gol] }); } sipario('Finale', false); }
     } else if (!chiuso[iTempo]) { scriviStato('COLLEGAMENTO'); return false; }
-    else if (fase === 'intervallo' && s.fase === 'fine') { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); fischia('finale'); sipario('Finale', false); }   // il verdetto: e' finita qui
+    else if (fase === 'intervallo' && s.fase === 'fine') { fase = 'fine'; cronaca('Fischio finale', minutoA(regia.a), 'forte', 'fischio'); fischia('finale'); tc?.evento('fine', { gol: [...gol] }); sipario('Finale', false); }   // il verdetto: e' finita qui
     else if (fase === 'intervallo' && s.fase === 'intervallo' && titoloSipario !== (PAUSA_TEMPO[iTempo] ?? 'Intervallo')) { titoloSipario = PAUSA_TEMPO[iTempo] ?? 'Intervallo'; el('#siparioTitolo').textContent = titoloSipario; }   // il verdetto: si va avanti
     return true;
   }
