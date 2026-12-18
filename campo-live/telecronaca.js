@@ -223,7 +223,14 @@ export function creaTelecronaca(o) {
     if (tipo === 'giallo') { manda(tipo, dottore(S(tipo), d.g)); return; }
     if (tipo === 'rosso') { manda(tipo, dottore(insulto(S(tipo), 'insulto_rosso', 0.4), d.g)); return; }
     if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('sviolinata_var'), ...ridi(0.4)]; } manda(tipo, l); return; }
-    if (tipo === 'infortunio' || tipo === 'rigore') { manda(tipo, S(tipo)); return; }
+    if (tipo === 'infortunio') {
+      // «È una notizia drammatica, terribile, per la Prosecco»: frase intera di Davìd, per squadra
+      const fr = manifesto.infortuni?.[o.squadre[d.l]];
+      let l = S('infortunio');
+      if (fr?.length && caso(0.7)) l = [...l.filter((x) => x.voce === 'G'), { voce: 'D', file: fr[Math.floor(Math.random() * fr.length)] }];
+      manda(tipo, l); return;
+    }
+    if (tipo === 'rigore') { manda(tipo, S(tipo)); return; }
     if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
     if (tipo === 'inizio') { if (inOnda?.tipo === 'formazione' || inOnda?.tipo === 'presentazione') { interrompi(); coda = null; } manda(tipo, S('inizio')); return; }
     if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, [...S('sviolinata_intervallo'), ...ridi(0.4)]); return; }

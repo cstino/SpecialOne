@@ -871,7 +871,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
         scenaVar.finoA = Date.now() + tra + 8400;   // chi viene dopo (il rigore) sa gia' fino a quando aspettare
         setTimeout(() => { for (const a of [esultanza, boato]) if (a && tra) { try { a.pause(); } catch { /* niente */ } } fischia('lungo'); scenaVar(t, e); }, tra); }
     }
-    else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l, `Infortunio \u00b7 ${siglaSq(l)}`, `${nome(e.g)} deve uscire`); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso'); }
+    else if (e.tipo === 'infortunio') { cronaca(`${nome(e.g)} (${sq}) si fa male${e.contatto ? ' dopo il fallo' : ''} e deve uscire`, m, 'forte', 'infortunio', l, `Infortunio \u00b7 ${siglaSq(l)}`, `${nome(e.g)} deve uscire`); if (!muto && l === IO) avviso('INFORTUNIO', 'rosso');  if (!muto) tc?.evento('infortunio', { g: e.g, l }); }
     else if (e.tipo === 'cambio') { cronaca(`Cambio ${sq}: entra ${nome(e.g)}, esce ${nome(e.g2)}`, m, '', 'cambio', l, `Esce ${nome(e.g2)} \u00b7 ${siglaSq(l)}`, `Entra ${nome(e.g)}`); if (!muto) tc?.evento('cambio', { g: e.g, l }); }
     else if (e.tipo === 'scambio') cronaca(`${sq}: ${nome(e.g)} e ${nome(e.g2)} si scambiano di posto`, m, '', 'cambio', l, `${siglaSq(l)} cambia posizioni`, `${nome(e.g)} ⇄ ${nome(e.g2)}`);
     else if (e.tipo === 'tattica' && l === IO) cronaca(`${sq} cambia tattica`, m, '', 'tattica', l, siglaSq(l), 'Cambio di tattica');

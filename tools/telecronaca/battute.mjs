@@ -280,6 +280,12 @@ export const PRESENTAZIONE = [
    'D: [sospira] Buonasera a tutti. Benvenuti alla Disgraziata competizione. Io sono qui per i miei quattro figli, ricordatevelo.'],
 ]
 
+// per squadra (S = squadra con articolo): Davìd sugli infortuni, frase intera (committente, 18/12/2026)
+export const INFORTUNIO_SQUADRA = [
+  'D: [drammatico] È una notizia drammatica, terribile, per {S}.',
+  'D: [con la voce rotta] Una notizia drammatica. Terribile. Per {S}, e per tutti noi.',
+]
+
 // per squadra e modulo: frase intera
 export const FORMAZIONE_APERTURA = 'G: [energico] Amici miei, {S} si presenta con il {MODULO}!'
 export const MODULI = { '4-3-3': 'quattro tre tre', '4-4-2': 'quattro quattro due', '4-2-3-1': 'quattro due tre uno',

@@ -8,7 +8,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SCAMBI, PRESENTAZIONE, FORMAZIONE_APERTURA, MODULI } from './battute.mjs'
+import { SCAMBI, PRESENTAZIONE, FORMAZIONE_APERTURA, MODULI, INFORTUNIO_SQUADRA } from './battute.mjs'
 
 const QUI = dirname(fileURLToPath(import.meta.url))
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=')[1]
@@ -43,7 +43,7 @@ function scomponi(b) {
   return { voce, testo: resto }
 }
 
-const lavori = [], manifesto = { scambi: {}, squadre: {}, presentazioni: {}, formazioni: {}, moduli: Object.keys(MODULI) }
+const lavori = [], manifesto = { scambi: {}, squadre: {}, presentazioni: {}, formazioni: {}, infortuni: {}, moduli: Object.keys(MODULI) }
 const aggiungi = (file, voce, testo) => { if (testo && !existsSync(join(BASE, file))) lavori.push({ file, voce, testo }) }
 
 if (!SOLO || SOLO === 'battute') for (const [cat, lista] of Object.entries(SCAMBI)) {
@@ -66,6 +66,11 @@ for (const [id, sq] of Object.entries(SQUADRE)) {
     aggiungi(file, b[0], testo)
     return { voce: b[0], file }
   }))
+  if (!SOLO || SOLO === 'infortuni') manifesto.infortuni[id] = INFORTUNIO_SQUADRA.map((b, n) => {
+    const file = `infortuni/${id}/${n}.mp3`
+    aggiungi(file, b[0], b.slice(3).replace('{S}', sq.detto))
+    return file
+  })
   if (!SOLO || SOLO === 'formazioni') {
     manifesto.formazioni[id] = {}
     for (const [modulo, detto] of Object.entries(MODULI)) {
