@@ -222,31 +222,30 @@ export const SCAMBI = {
     ['D: Che genialità. Questo ragazzo in Israele lo avrebbero già fatto ministro dell\'innovazione.'],
   ],
 
-  // le sviolinate economiche (committente, 18/12/2026): Davìd paragona i giocatori ai sistemi economici e finanziari
-  // europei. Sempre dopo «il Dottor...», ogni tanto (al massimo due a partita).
-  economia: [
-    ['D: Solido come la Bundesbank. Uno così non lo svaluti nemmeno con la crisi.'],
-    ['D: È la BCE di questa squadra. Quando parla lui, i mercati si calmano.'],
-    ['D: Affidabile come un Bund tedesco a dieci anni. Rendimento basso, ma sicurezza totale.'],
-    ['D: Ha la disciplina fiscale dei Paesi Bassi. Mai un pallone sopra il tre per cento di deficit.'],
-    ['D: Elegante come la Borsa di Francoforte in una giornata di rialzo.'],
-    ['D: È il Lussemburgo del calcio. Piccolo, ma dentro ci sono capitali enormi.'],
-    ['D: Ha la stabilità del franco svizzero. Quando tutto crolla, lui resta lì.'],
-    ['D: È la Danimarca di questa squadra. Welfare per tutti, e nessuno si lamenta.'],
+  // le sviolinate economiche (committente, 18/12/2026): dopo «il Dottor...» Davìd si commuove, con la voce rotta e
+  // quasi piangendo (per finta), e paragona il giocatore a un sistema economico o finanziario europeo. Ogni tanto.
+  commozione: [
+    ['D: [con la voce rotta, quasi piangendo] Mi commuove. Sì, Giuseppe, fammelo dire... è proprio come il Bund tedesco. Meraviglioso.'],
+    ['D: [commosso, con la voce rotta] Scusate, mi emoziono... è la Bundesbank fatta persona. Solida. Meravigliosa.'],
+    ['D: [quasi piangendo] Fammelo dire, Giuseppe... è la BCE di questa squadra. Quando tocca palla lui, i mercati respirano.'],
+    ['D: [con la voce che trema] Guardatelo... ha la disciplina fiscale dei Paesi Bassi. Io... io non ce la faccio.'],
+    ['D: [commosso] È il franco svizzero. Tutto crolla, e lui resta lì. Bellissimo... bellissimo.'],
+    ['D: [con la voce rotta] È il Lussemburgo del calcio, Giuseppe. Piccolo, ma che capitali... mi viene da piangere.'],
+    ['D: [quasi piangendo] Fammelo dire... è un sistema scandinavo. Welfare, efficienza, bellezza. Scusate.'],
+    ['D: [commosso, con la voce rotta] Elegante come la Borsa di Francoforte in un giorno di rialzo. Meraviglioso, Giuseppe... meraviglioso.'],
   ],
-  economia_errore: [
-    ['D: È un titolo di Stato italiano. Rende tantissimo, ma ogni tanto ti fa venire un infarto.'],
-    ['D: Come lo spread. Sale, scende, e nessuno capisce perché.'],
-    ['D: Ha la credibilità della Grecia nel duemiladieci. Gli serve un piano di salvataggio.'],
+  commozione_errore: [
+    ['D: [con la voce rotta] È come un BTP italiano. Ti fa soffrire, Giuseppe... ma io lo amo lo stesso.'],
+    ['D: [quasi piangendo] È lo spread. Sale, scende... e mi spezza il cuore.'],
+    ['D: [commosso] È la Grecia del duemiladieci. Ma anche la Grecia si è rialzata, Giuseppe... anche lui ce la farà.'],
   ],
 
   // Giuseppe se la ride dopo le sviolinate di Davìd (committente, 18/12/2026), e a volte Davìd gli risponde
-  risata: [
-    ['G: [ride] Davìd, ma non dire cazzate! Ahahah!'],
-    ['G: [ride di gusto] Ma che stai dicendo, Davìd? Ahahah!'],
-    ['G: [ride] Davìd, ma ti pagano per dire queste cose? Ahahah!'],
-    ['G: [ridendo forte] Davìd, sei un fenomeno. Un fenomeno! Ahahah!'],
-    ['G: [ride] Ma basta, Davìd, basta! Ahahah!'],
+  risata2: [
+    ['G: [ride] Davìd, ma non dire cazzate! Ahah.'],
+    ['G: [ride] Ma che stai dicendo, Davìd? Ahah.'],
+    ['G: [ride] Davìd, ma ti pagano per dire queste cose?'],
+    ['G: [ride] Ma basta, Davìd, basta!'],
   ],
   risposta_risata: [
     ['D: Ridi, ridi. Intanto io ho quattro figli da mantenere.'],
