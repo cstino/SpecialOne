@@ -43,7 +43,7 @@ const aggiungi = (file, voce, testo) => { if (testo && !existsSync(join(BASE, fi
 
 if (!SOLO || SOLO === 'battute') for (const [cat, lista] of Object.entries(SCAMBI)) {
   manifesto.scambi[cat] = lista.map((scambio, n) => scambio.map((b, i) => {
-    const s = scomponi(b), file = s.testo ? `battute/${cat}/${n}_${i}.mp3` : null
+    const s = scomponi(b), file = s.testo ? `battute-v2/${cat}/${n}_${i}.mp3` : null
     if (file) aggiungi(file, s.voce, s.testo)
     return { voce: s.voce, file, ...(s.slot ? { slot: s.slot, urlato: s.urlato } : {}) }
   }))
@@ -57,7 +57,7 @@ for (const [id, sq] of Object.entries(SQUADRE)) {
   }
   if (!SOLO || SOLO === 'presentazioni') manifesto.presentazioni[id] = PRESENTAZIONE.map((scambio, n) => scambio.map((b, i) => {
     const testo = b.slice(3).replaceAll('{STADIO}', sq.stadio).replaceAll('casa di {S}', `casa ${di(sq.detto)}`).replaceAll('{S}', sq.detto)
-    const file = `presentazioni/${id}/${n}_${i}.mp3`
+    const file = `presentazioni-v2/${id}/${n}_${i}.mp3`
     aggiungi(file, b[0], testo)
     return { voce: b[0], file }
   }))

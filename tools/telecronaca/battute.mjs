@@ -1,5 +1,8 @@
-// Telecronaca a due voci: le battute di Giuseppe (G, voce Crux, telecronista) e Davìd (D, voce David, commento
-// tecnico). Approvate dal committente il 18/12/2026 (docs/telecronaca-battute.md).
+// Telecronaca a due voci: le battute di Giuseppe (G, voce Crux, telecronista) e Davìd (D, voce David, opinionista).
+// Prima versione approvata il 18/12/2026 (docs/telecronaca-battute.md); seconda il 18/12/2026 col nuovo Davìd
+// (lecchino del Dottor Cairo, querele tramite l'avvocato dottor Cinetto, quattro figli che lo hanno ridotto sul
+// lastrico, la Serie F e' «la Disgraziata competizione»), le punzecchiate e la narrazione delle azioni
+// (docs/telecronaca-battute-v2.md).
 //
 // Ogni scambio e' una lista di battute; ogni battuta e' "G: testo" o "D: testo". Tra [ ] le indicazioni di tono
 // (non vengono lette). I segnaposto si montano in partita con i file a parte:
@@ -10,16 +13,16 @@
 
 export const SCAMBI = {
   inizio: [
-    ['G: [energico] Si parte! Davìd, che partita ti aspetti stasera?', 'D: [sicuro] Una partita bloccata all\'inizio, Giuseppe. Chi sbaglia meno la porta a casa.'],
-    ['G: [energico] Fischio d\'inizio! Amici mieiiii, mettetevi comodi!', 'D: [ironico] E chi ha ancora la formazione da sistemare... beh, ormai è tardi.'],
-    ['G: [energico] E si comincia! Occhi sul campo.', 'D: Vediamo subito chi vuole fare la partita. E chi ha solo comprato bene al mercato.'],
-    ['G: Pallone al centro... si gioca!', 'D: [calmo] Novanta minuti, Giuseppe. Non c\'è fretta. Tranne per chi sta perdendo la scommessa col cognato.'],
+    ['G: [energico] Si parte! Davìd, che partita ti aspetti stasera?', 'D: [sospira] Mi aspetto il bonifico, Giuseppe. La partita è un dettaglio.'],
+    ['G: [energico] Fischio d\'inizio! Amici mieiiii, mettetevi comodi!', 'D: [ironico] Comodi, sì. Io dopo ho uno spettacolo a Rovigo, quindi vediamo di non andare ai supplementari.'],
+    ['G: [energico] E si comincia! Occhi sul campo.', 'D: Comincia la Disgraziata competizione. Che Dio ce la mandi buona.'],
+    ['G: Pallone al centro... si gioca!', 'D: Novanta minuti, Giuseppe. Pagati a gettone, ma li faccio tutti. Sono un professionista.'],
   ],
   // il gol: prima l'annuncio (uno a caso), poi a volte «Segna {SQUADRA!}», poi il commento di Davìd scelto per contesto
   gol_annuncio: [
     ['G: [urlando] GOOOL! Gol di {GIOCATORE!}'],
     ['G: [urlando] Amici mieiiii! GOOOL! Gol di {GIOCATORE!}'],
-    ['G: [urlando] Amico mioooo! GOOOL! Segna {GIOCATORE!}'],
+    ['G: [urlando] Beeehh, amico mioooo! GOOOL! Segna {GIOCATORE!}'],
     ['G: [urlando] GOOOL! Rete di {GIOCATORE!}'],
   ],
   gol_squadra: [
@@ -27,74 +30,74 @@ export const SCAMBI = {
     ['G: [urlando] Passa in vantaggio {SQUADRA!}'],
   ],
   gol_commento: [
-    ['D: [entusiasta] Che freddezza! Ha visto il portiere fuori dai pali e non ci ha pensato due volte.'],
-    ['D: [ride] Giuseppe, ti ho sentito fino a qui! Ma aveva ragione: gol bellissimo.'],
-    ['D: Azione costruita da manuale: tre passaggi e difesa tagliata in due.'],
-    ['D: [colpito] Lì il difensore è arrivato tardi di un secondo. E a questi livelli un secondo è una vita.'],
-    ['D: Se lo lasci calciare da lì, Giuseppe, prima o poi la mette.'],
-    ['D: [entusiasta] Che conclusione! Imparabile, il portiere non l\'ha nemmeno vista.'],
-    ['D: Tutto nasce da un recupero a centrocampo. Pressione alta e gol.'],
-    ['D: [compiaciuto] Questo è il gol che stava cercando da inizio partita.'],
-    ['D: Movimento perfetto senza palla. È lì che si vince, prima ancora del tiro.'],
-    ['D: [ride] Che dire, Giuseppe? Applausi.'],
-    ['D: [ironico] Ecco, adesso qualcuno a casa sta già scrivendo nel gruppo. Lo sento.'],
-    ['D: [ride] Giuseppe, calmati, ti si è staccata una corda vocale.'],
+    ['D: [entusiasta] Che freddezza! Questo gol lo dedico ai miei quattro figli, che stasera mangiano grazie a lui.'],
+    ['D: [ride] Giuseppe, ti ho sentito fino a qui! E l\'otorino non te lo pago io, sia chiaro.'],
+    ['D: Azione da manuale. Il Dottor Cairo l\'avrebbe già messa in prima pagina.'],
+    ['D: Il difensore è arrivato tardi di un secondo. Come il mio compenso, del resto.'],
+    ['D: Gol bellissimo. Peccato che la Disgraziata competizione non paghi i diritti d\'immagine.'],
+    ['D: [compiaciuto] Questo è calcio vero. Altro che le lezioni di tennis di mia figlia: quaranta euro l\'ora!'],
+    ['D: Movimento perfetto senza palla. Lo scriverei sul Corriere, se il Dottor Cairo mi rispondesse al telefono.'],
+    ['D: [ironico] Adesso qualcuno a casa sta già scrivendo nel gruppo. Attenti a cosa scrivete: l\'avvocato dottor Cinetto legge tutto.'],
+    ['D: Che conclusione! Imparabile. Come la retta del corso di danza.'],
+    ['D: [ride] Applausi. Anche da Confindustria, immagino.'],
+    ['D: Gol pesante, Giuseppe. Pesante come il mio mutuo.'],
+    ['D: Pressione alta, recupero e gol. Semplice. Più semplice che pagare quattro corsi d\'inglese.'],
   ],
   gol_pareggio: [
-    ['D: E siamo di nuovo in parità! Si riparte da zero, Giuseppe.'],
-    ['D: [entusiasta] Riaperta! Questa partita non è mai finita.'],
+    ['D: E siamo di nuovo in parità! Si riparte da zero. Come il mio conto in banca.'],
+    ['D: [entusiasta] Riaperta! La Disgraziata competizione non finisce mai di stupire.'],
     ['D: Pareggio meritato, ci stavano provando da un pezzo.'],
-    ['D: Tutto da rifare per chi era avanti. Che cambio di scenario.'],
+    ['D: Tutto da rifare per chi era avanti. Benvenuti nel mio mondo.'],
   ],
   gol_rimonta: [
-    ['D: [incredulo] Ribaltata! Giuseppe, l\'avevano data tutti per persa!'],
-    ['D: Rimonta completata. Questa squadra non molla mai.'],
+    ['D: [incredulo] Ribaltata! Giuseppe, l\'avevano data tutti per persa! Come me, del resto.'],
+    ['D: Rimonta completata. Questa squadra non molla mai. Prendete esempio, figli miei.'],
     ['D: [entusiasta] Da sotto a sopra! Che carattere.'],
   ],
   gol_finale: [
-    ['G: [urlando] All\'ultimo respiro!', 'D: Gol pesantissimo, Giuseppe. Di quelli che valgono una stagione.'],
+    ['G: [urlando] All\'ultimo respiro!', 'D: Gol pesantissimo. Di quelli che valgono una stagione. E un rinnovo, spero.'],
     ['G: [urlando] Proprio adesso, nel finale!', 'D: Chi pensava che fosse finita si deve ricredere.'],
-    ['G: [urlando] A tempo quasi scaduto!', 'D: [ride] E adesso voglio vedere chi ha il coraggio di guardare l\'orologio.'],
+    ['G: [urlando] A tempo quasi scaduto!', 'D: [ride] E adesso voglio vedere chi ha il coraggio di guardare l\'orologio. Io sì: ho il treno per Bari alle undici.'],
   ],
-  tiro: [ // l'attacco prima dell'esito: parata, palo, fuori
+  tiro: [ // l'attacco prima dell'esito, quando l'azione non e' stata raccontata
     ['G: Tiro di {GIOCATORE}'],
     ['G: [eccitato] Ci prova {GIOCATORE}'],
     ['G: Conclusione di {GIOCATORE}'],
   ],
   parata: [
     ['G: [sorpreso] Parata! Che parata!', 'D: Riflessi incredibili. Intervento decisivo.'],
-    ['G: Respinge il portiere!', 'D: Bravo a restare in piedi fino all\'ultimo, Giuseppe.'],
+    ['G: Respinge il portiere!', 'D: Bravo a restare in piedi fino all\'ultimo. Io invece non ci resto più, economicamente.'],
     ['G: [eccitato] Si allunga... la prende!', 'D: Quella era già dentro. Miracolo.'],
-    ['G: Blocca a terra il portiere.', 'D: Tiro centrale, compito facile.'],
-    ['G: [sorpreso] Ancora il portiere!', 'D: Sta tenendo in piedi la sua squadra da solo.'],
+    ['G: Blocca a terra il portiere.', 'D: Tiro centrale, compito facile. Anche mio figlio la prendeva. Quello del corso di tennis.'],
+    ['G: [sorpreso] Ancora il portiere!', 'D: Sta tenendo in piedi la sua squadra da solo. Come me con la mia famiglia.'],
     ['G: Ci arriva in due tempi!', 'D: Un po\' di brivido, ma alla fine la tiene.'],
   ],
   palo: [
     ['G: [urlando] Palo! Clamoroso!', 'D: [sospira] Centimetri, Giuseppe. Solo centimetri.'],
-    ['G: [urlando] Traversa!', 'D: Il pallone ha tremato ancora sulla traversa. Che occasione!'],
+    ['G: [urlando] Traversa!', 'D: Il pallone ha tremato sulla traversa. Io tremo quando arriva l\'estratto conto.'],
     ['G: [sorpreso] Colpisce il legno!', 'D: Il portiere era battuto. Fortuna, stavolta.'],
     ['G: [urlando] Palo pieno!', 'D: Chi va vicino così, di solito, la prossima la mette.'],
   ],
   fuori: [
     ['G: Fuori! Di poco.', 'D: Buona l\'idea, meno l\'esecuzione.'],
-    ['G: Alto sopra la traversa.', 'D: Troppo di fretta, Giuseppe. Aveva più tempo di quanto pensasse.'],
+    ['G: Alto sopra la traversa.', 'D: Troppo di fretta. Aveva più tempo di quanto pensasse.'],
     ['G: [deluso] Largo!', 'D: Da lì poteva servire il compagno libero.'],
-    ['G: Sul fondo.', 'D: Almeno ci prova. Serve coraggio.'],
+    ['G: Sul fondo.', 'D: Almeno ci prova. Serve coraggio. Lo stesso che serve a me per aprire la posta.'],
   ],
   giallo: [
     ['G: Giallo per {GIOCATORE}', 'D: Ammonizione giusta, entrata in ritardo.'],
-    ['G: Ammonito {GIOCATORE}', 'D: [serio] Adesso deve stare attento, Giuseppe. Un altro intervento così e sono guai.'],
-    ['G: Cartellino giallo per {GIOCATORE}', 'D: Fallo tattico, l\'ha fatto apposta per fermare la ripartenza.'],
+    ['G: Ammonito {GIOCATORE}', 'D: [serio] Adesso deve stare attento. Un altro intervento così e sono guai.'],
+    ['G: Cartellino giallo per {GIOCATORE}', 'D: Fallo tattico, l\'ha fatto apposta. Io lo segnalerei all\'avvocato dottor Cinetto.'],
     ['G: Giallo per {GIOCATORE}', 'D: Proteste inutili, il giallo ci sta tutto.'],
   ],
   rosso: [
     ['G: [sorpreso] Rosso! Espulso {GIOCATORE}', 'D: [serio] Entrata pericolosa. Non si può, Giuseppe.'],
     ['G: [sorpreso] Cartellino rosso per {GIOCATORE}', 'D: Adesso è tutta in salita, in dieci uomini.'],
-    ['G: [sorpreso] Rosso diretto! Fuori {GIOCATORE}', 'D: [sospira] Ha lasciato la squadra in inferiorità. Questo pesa sulla partita.'],
+    ['G: [sorpreso] Rosso diretto! Fuori {GIOCATORE}', 'D: Espulsione sacrosanta. E se protesta, gli arriva la querela tramite l\'avvocato dottor Cinetto.'],
   ],
   rigore: [
     ['G: [eccitato] Rigore! L\'arbitro indica il dischetto!', 'D: Contatto netto, non ci sono dubbi.'],
-    ['G: [sorpreso] Calcio di rigore!', 'D: Ingenuità grossa in area, Giuseppe.'],
+    ['G: [sorpreso] Calcio di rigore!', 'D: Ingenuità grossa in area.'],
     ['G: Rigore!', 'D: Adesso serve sangue freddo.'],
   ],
   rigore_gol: [
@@ -102,56 +105,56 @@ export const SCAMBI = {
     ['G: [urlando] Gol! Non sbaglia {GIOCATORE!}', 'D: Rigore perfetto, angolato e forte.'],
   ],
   rigore_parato: [
-    ['G: [urlando] Parato! Il portiere para il rigore!', 'D: [incredulo] Ha letto tutto, Giuseppe! Questo vale come un gol.'],
+    ['G: [urlando] Parato! Il portiere para il rigore!', 'D: [incredulo] Ha letto tutto! Questo vale come un gol.'],
     ['G: [urlando] Parato! Che cosa ha fatto il portiere!', 'D: Rigore calciato male, ma bravissimo il portiere.'],
   ],
   fuorigioco: [
-    ['G: Bandierina alzata, fuorigioco.', 'D: Partito un attimo prima, Giuseppe.'],
+    ['G: Bandierina alzata, fuorigioco.', 'D: Partito un attimo prima.'],
     ['G: Niente da fare, è in fuorigioco.', 'D: Questione di centimetri.'],
-    ['G: Fuorigioco, si ferma tutto.', 'D: Deve aspettare il passaggio, ha fretta.'],
+    ['G: Fuorigioco, si ferma tutto.', 'D: Deve aspettare il passaggio, ha fretta. Come i miei creditori.'],
   ],
   var: [
     ['G: [teso] Un momento... c\'è un controllo al VAR.', 'D: Restiamo tutti col fiato sospeso.'],
-    ['G: L\'arbitro va a rivedere l\'azione.', 'D: Vediamo cosa decide, Giuseppe.'],
+    ['G: L\'arbitro va a rivedere l\'azione.', 'D: Vediamo cosa decide.'],
     ['G: [teso] Il VAR sta controllando.', 'D: Nessuno esulta ancora.'],
   ],
   infortunio: [
     ['G: Resta a terra {GIOCATORE}', 'D: [preoccupato] Speriamo non sia niente di grave.'],
-    ['G: Problema per {GIOCATORE}', 'D: Sembra un problema muscolare, Giuseppe. Non è un buon segno.'],
+    ['G: Problema per {GIOCATORE}', 'D: Sembra un problema muscolare. E qui la mutua non copre niente.'],
   ],
   cambio: [
     ['G: Cambio: entra {GIOCATORE}', 'D: Forze fresche, può cambiare la partita.'],
-    ['G: Sostituzione, in campo {GIOCATORE}', 'D: Mossa dell\'allenatore, vediamo se paga.'],
+    ['G: Sostituzione, in campo {GIOCATORE}', 'D: Mossa dell\'allenatore, vediamo se paga. Qualcuno che paga, finalmente.'],
   ],
   recupero: [
-    ['G: Si va avanti ancora qualche minuto.', 'D: Minuti preziosi, Giuseppe. Può succedere di tutto.'],
+    ['G: Si va avanti ancora qualche minuto.', 'D: Minuti preziosi. Può succedere di tutto.'],
     ['G: Siamo nel recupero!', 'D: Adesso conta solo la testa.'],
   ],
   intervallo_zero: [
-    ['G: Fine primo tempo, ancora nessun gol. Davìd?', 'D: Tanto equilibrio, poche occasioni. Serve qualcosa di più nella ripresa.'],
+    ['G: Fine primo tempo, ancora nessun gol. Davìd?', 'D: Tanto equilibrio, poche occasioni. Io intanto vado a vendere due copie del mio libro al bar.'],
   ],
   intervallo_vantaggio: [
-    ['G: Squadre negli spogliatoi. Che primo tempo, Davìd!', 'D: Chi è sotto deve cambiare qualcosa, Giuseppe. Così non basta.'],
+    ['G: Squadre negli spogliatoi. Che primo tempo, Davìd!', 'D: Chi è sotto deve cambiare qualcosa. Così non basta.'],
   ],
   intervallo: [
-    ['G: Finisce il primo tempo. Ci vediamo tra poco.', 'D: Quindici minuti per sistemare le idee.'],
-    ['G: Fischio di metà gara.', 'D: Partita apertissima, la ripresa sarà un\'altra storia.'],
+    ['G: Finisce il primo tempo. Ci vediamo tra poco.', 'D: Quindici minuti per sistemare le idee. E per chiamare la banca.'],
+    ['G: Fischio di metà gara.', 'D: Partita apertissima. La ripresa sarà un\'altra storia.'],
   ],
   fine_pareggio: [
-    ['G: Finisce qui! Un punto a testa.', 'D: Pareggio giusto, Giuseppe. Nessuno ha fatto abbastanza per vincerla.'],
+    ['G: Finisce qui! Un punto a testa.', 'D: Pareggio giusto. Nessuno ha fatto abbastanza per vincerla. Io invece devo correre: spettacolo a Bari.'],
   ],
   fine_misura: [
     ['G: [eccitato] Fischio finale! Vittoria sofferta!', 'D: Tre punti d\'oro, conquistati con i denti.'],
   ],
   fine_larga: [
-    ['G: [entusiasta] È finita! Dominio totale!', 'D: Una prova di forza, Giuseppe. Non c\'è stata partita.'],
+    ['G: [entusiasta] È finita! Dominio totale!', 'D: Una prova di forza. Non c\'è stata partita.'],
   ],
   fine: [
-    ['G: Triplice fischio! Grazie a tutti, alla prossima!', 'D: [sorride] Alla prossima, Giuseppe. Buonanotte a tutti.'],
+    ['G: Triplice fischio! Grazie a tutti, alla prossima!', 'D: [sorride] Alla prossima, Giuseppe. Buonanotte a tutti. E ricordate: Disgraziata competizione.'],
   ],
   fine_vince: [
     ['G: [urlando] Vince {SQUADRA!}', 'D: [ironico] E stanotte qualcuno dorme sereno. Qualcun altro riapre il mercato alle sette.'],
-    ['G: [urlando] Vince {SQUADRA!}', 'D: Meritato, Giuseppe. Per chi ha perso: domani è un altro giorno. Peggiore, probabilmente.'],
+    ['G: [urlando] Vince {SQUADRA!}', 'D: Meritato. Per chi ha perso: domani è un altro giorno. Peggiore, probabilmente.'],
   ],
   // le formazioni nell'intro: dopo la frase «{squadra} si presenta con il {modulo}» (FORMAZIONE_APERTURA)
   reparto_porta: [['G: In porta...'], ['G: Tra i pali...']],
@@ -160,10 +163,37 @@ export const SCAMBI = {
   reparto_attacco: [['G: In attacco...'], ['G: Davanti...']],
   formazione_commento: [
     ['D: [ironico] Formazione interessante. Vediamo se l\'allenatore sa perché l\'ha scelta.'],
-    ['D: Scelte chiare, Giuseppe. Vedremo se il campo darà ragione.'],
-    ['D: [ironico] Undici giocatori, almeno quello è giusto.'],
+    ['D: Scelte chiare. Vedremo se il campo darà ragione.'],
+    ['D: [ironico] Undici giocatori. Almeno quello è giusto.'],
   ],
   ospite: [['G: Di fronte, stasera, {SQUADRA}'], ['G: Dall\'altra parte {SQUADRA}']],
+
+  // le punzecchiate: Giuseppe lo prende in giro, Davìd lo manda a quel paese (al massimo due a partita)
+  punzecchiata: [
+    ['G: Davìd, il Dottor Cairo ti ha poi risposto al telefono?', 'D: [irritato] Vaffanculo, Giuseppe. Ne parliamo con l\'avvocato dottor Cinetto.'],
+    ['G: Davìd, come va il corso di danza dei bambini?', 'D: [sospira] Duecento euro al mese. Vaffanculo, Giuseppe.'],
+    ['G: [ride] Davìd, stasera la cena la offro io!', 'D: Non si scherza su queste cose. Vaffanculo.'],
+    ['G: Davìd, ti vedo elegante stasera. Giacca nuova?', 'D: Prestata. Come tutto, ormai. Vaffanculo, Giuseppe.'],
+    ['G: Davìd, dicono che Confindustria ti stia cercando...', 'D: [speranzoso] Davvero? ... No, mi stai prendendo in giro. Vaffanculo.'],
+    ['G: Davìd, quante date hai questo mese? Rovigo, Bari...', 'D: Undici. E tutte in seconda classe. Vaffanculo, Giuseppe.'],
+  ],
+
+  // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
+  // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
+  az_passa: [['G: per {GIOCATORE}'], ['G: la passa a {GIOCATORE}'], ['G: scarica su {GIOCATORE}']],
+  az_filtrante: [['G: [eccitato] palla filtrante per {GIOCATORE}'], ['G: [eccitato] in profondità per {GIOCATORE}']],
+  az_lancio: [['G: lancio lungo per {GIOCATORE}']],
+  az_dribbling: [['G: [eccitato] salta l\'uomo {GIOCATORE}'], ['G: [eccitato] va via {GIOCATORE}'], ['G: [eccitato] che finta di {GIOCATORE}']],
+  az_fascia: [['G: va via sulla fascia...'], ['G: se ne va sull\'esterno...']],
+  az_cross: [['G: la mette in mezzo...'], ['G: cross di {GIOCATORE}'], ['G: palla in area...']],
+  az_testa: [['G: [urlando] IL COLPO DI TESTA DI {GIOCATORE!}'], ['G: [urlando] DI TESTA {GIOCATORE!}']],
+  az_tiro: [['G: [urlando] TIRO DI {GIOCATORE!}'], ['G: [urlando] CALCIA {GIOCATORE!}']],
+  az_lontano: [['G: [urlando] CI PROVA DA FUORI {GIOCATORE!}'], ['G: [urlando] DALLA DISTANZA {GIOCATORE!}']],
+  az_volo: [['G: [urlando] AL VOLO {GIOCATORE!}']],
+  az_fuori: [['G: [urlando] FUORI DI NULLA!'], ['G: [urlando] ALTO!'], ['G: [urlando] LARGO DI POCO!']],
+  az_parata: [['G: [urlando] PARATA!'], ['G: [urlando] RESPINGE IL PORTIERE!']],
+  az_palo: [['G: [urlando] PALO!'], ['G: [urlando] TRAVERSA!']],
+  az_murato: [['G: [urlando] MURATO!'], ['G: [urlando] RESPINTO DALLA DIFESA!']],
 }
 
 // per squadra di casa (S = squadra con articolo, STADIO = stadio): due presentazioni intere
@@ -171,7 +201,7 @@ export const PRESENTAZIONE = [
   ['G: [energico] Amici mieiiii, buonasera! Siamo a {STADIO}, casa di {S}! Al mio fianco, Davìd.',
    'D: [ironico] Buonasera Giuseppe. E buonasera a tutti quelli che ci seguono... che chiaramente hanno troppo tempo libero.'],
   ['G: [energico] Amici miei, che atmosfera stasera a {STADIO}! Gioca in casa {S}.',
-   'D: Atmosfera, Giuseppe... diciamo che il pubblico è pronto. Più della squadra, spero.'],
+   'D: [sospira] Buonasera a tutti. Benvenuti alla Disgraziata competizione. Io sono qui per i miei quattro figli, ricordatevelo.'],
 ]
 
 // per squadra e modulo: frase intera

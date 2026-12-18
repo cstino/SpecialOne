@@ -18,9 +18,9 @@
 //  niente che raccontare un tiro di dieci secondi fa); uno piu' importante interrompe quello in corso.
 // ============================================================
 
-const PRIORITA = { gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
+const PRIORITA = { azione: 1, tiro: 6, punzecchiata: 4, gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
   presentazione: 5, formazione: 5, inizio: 5, infortunio: 4, giallo: 3, fuori: 3, cambio: 2, fuorigioco: 1 };
-const SCADENZA = { gol: 2500, rigore_esito: 6000, rosso: 2500, fine: 4000, intervallo: 4000, rigore: 2000, var: 2500, palo: 1200,
+const SCADENZA = { azione: 600, tiro: 1500, punzecchiata: 1500, gol: 2500, rigore_esito: 6000, rosso: 2500, fine: 4000, intervallo: 4000, rigore: 2000, var: 2500, palo: 1200,
   parata: 1200, presentazione: 3000, formazione: 12000, inizio: 2500, infortunio: 3000, giallo: 2500, fuori: 900, cambio: 4000, fuorigioco: 900 };
 const PAUSA_STESSA_VOCE = 0.12, PAUSA_CAMBIO_VOCE = 0.3;   // secondi fra due pezzi
 
@@ -30,6 +30,8 @@ export function creaTelecronaca(o) {
   const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
   const fatti = new Set();    // momenti dell'intro gia' raccontati
   let pronte = null;          // le due letture delle formazioni, preparate appena arrivano
+  let ultimoParlato = Date.now(), punzecchiate = 0;
+  let tiroDetto = 0, inAzione = null, fasciaDetta = false;   // la narrazione dell'azione in corso
 
   // Parla solo nelle partite di squadre che hanno le loro voci (per ora la Serie F): le altre restano senza.
   fetch(o.base + 'manifesto.json').then((r) => (r.ok ? r.json() : null))
@@ -80,11 +82,16 @@ export function creaTelecronaca(o) {
     return out;
   }
 
-  function manda(tipo, lista) {
+  function manda(tipo, lista, scadenza) {
     if (!acceso || !lista.length) return;
-    const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (SCADENZA[tipo] ?? 2000) };
+    // un pezzo d'azione che arriva mentre si parla si perde: la voce non deve restare indietro rispetto al campo
+    if (tipo === 'azione' && (inOnda || coda)) return;
+    const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (scadenza ?? SCADENZA[tipo] ?? 2000) };
     for (const x of lista) carica(x.file);   // si comincia a scaricare subito
-    if (inOnda && p > inOnda.p) { interrompi(); coda = null; parti(voce); return; }
+    ultimoParlato = Date.now();
+    // chi e' piu' importante interrompe; ma un pezzo d'azione quasi finito si lascia chiudere (il tiro aspetta)
+    if (inOnda && p > inOnda.p && !(inOnda.tipo === 'azione' && (inOnda.fine ?? 0) - Date.now() < 900)) { interrompi(); coda = null; parti(voce); return; }
+    if (inOnda && inOnda.tipo === 'azione') { voce.scade += 1000; coda = voce; return; }
     if (inOnda) { if (!coda || p >= coda.p) coda = voce; return; }
     parti(voce);
   }
@@ -110,7 +117,8 @@ export function creaTelecronaca(o) {
       mio.sorgenti.push(s); t += b.duration; ultimaVoce = x.voce;
     });
     const fine = (t - c.currentTime) * 1000;
-    setTimeout(() => { if (inOnda !== mio) return; inOnda = null; o.abbassa?.(false); prossimo(); }, Math.max(0, fine) + 60);
+    mio.fine = Date.now() + fine;
+    setTimeout(() => { ultimoParlato = Date.now(); if (inOnda !== mio) return; inOnda = null; o.abbassa?.(false); prossimo(); }, Math.max(0, fine) + 60);
   }
   function prossimo() { const v = coda; coda = null; if (v) parti(v); }
 
@@ -132,6 +140,12 @@ export function creaTelecronaca(o) {
     }
     if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
       if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', S('rigore_parato')); return; }
+      // tiro gia' raccontato dalla narrazione dell'azione: Giuseppe urla l'esito, Davìd a volte commenta
+      if (Date.now() - tiroDetto < 4000) {
+        tiroDetto = 0;
+        const commento = caso(tipo === 'fuori' ? 0.3 : 0.6) ? pezzi(scegli(tipo), d).filter((x) => x.voce === 'D') : [];
+        manda(tipo, [...S(`az_${tipo}`), ...commento], 3500); return;
+      }
       if (tipo === 'fuori' && !caso(0.45)) return;
       const tiro = caso(tipo === 'fuori' ? 0.3 : 0.5) ? S('tiro') : [];
       const sc = scegli(tipo); if (!sc) return;
@@ -151,6 +165,41 @@ export function creaTelecronaca(o) {
       if (!lista.length) lista.push(...S(scarto >= 3 ? 'fine_larga' : scarto === 1 ? 'fine_misura' : 'fine'));
       manda(tipo, lista);
     }
+  }
+
+  // La narrazione delle azioni (solo nelle occasioni: occasione = la stessa squadra tira entro pochi secondi, lo
+  // decide la diretta guardando gli eventi gia' arrivati). e = evento del motore: passaggio, filtrante, lancio,
+  // dribbling, conduzione, cross, tiro. Chi ha palla si nomina una volta; poi «per {chi riceve}».
+  function azione(e, occasione) {
+    if (!manifesto || !acceso) return;
+    if (e.tipo === 'tiro') {
+      if (e.pz) return;   // la punizione ha la sua scena
+      const cat = e.testa ? 'az_testa' : (e.d ?? 0) >= 20 ? 'az_lontano' : 'az_tiro';
+      const lista = pezzi(scegli(cat), { g: e.g });
+      if (!lista.length) return;
+      if (e.esito === 'respinto') lista.push(...pezzi(scegli('az_murato')));
+      tiroDetto = Date.now(); inAzione = null; fasciaDetta = false;
+      manda('tiro', lista); return;
+    }
+    if (!occasione) { inAzione = null; fasciaDetta = false; return; }
+    const nomina = (g) => (inAzione === g ? [] : [{ voce: 'G', file: nomeGiocatore(g, false) }].filter((x) => x.file));
+    let lista = [];
+    if ((e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') && e.ok && e.g2 != null) {
+      const cat = e.tipo === 'filtrante' ? 'az_filtrante' : e.tipo === 'lancio' ? 'az_lancio' : 'az_passa';
+      lista = [...nomina(e.g), ...pezzi(scegli(cat), { g: e.g2 })];
+      if (lista.length) inAzione = e.g2;
+    } else if (e.tipo === 'dribbling' && e.ok) { lista = pezzi(scegli('az_dribbling'), { g: e.g }); inAzione = e.g; }
+    else if (e.tipo === 'conduzione' && !fasciaDetta && e.da && e.a && (e.da[1] < 14 || e.da[1] > 54) && Math.abs(e.a[0] - e.da[0]) > 8) {
+      lista = [...nomina(e.g), ...pezzi(scegli('az_fascia'))]; fasciaDetta = true; inAzione = e.g;
+    } else if (e.tipo === 'cross') { const sc = scegli('az_cross') ?? []; lista = [...(sc.some((b) => b.slot) ? [] : nomina(e.g)), ...pezzi(sc, { g: e.g })]; inAzione = null; }
+    if (lista.length) manda('azione', lista);
+  }
+  // Ogni tanto, nei momenti tranquilli della partita, Giuseppe punzecchia Davìd (al massimo due volte).
+  function tick(inGioco) {
+    if (!manifesto || !acceso || !inGioco || inOnda || coda || punzecchiate >= 2) return;
+    if (Date.now() - ultimoParlato < 35000) return;
+    if (!caso(0.5)) { ultimoParlato = Date.now() - 25000; return; }   // un'altra occasione fra dieci secondi
+    punzecchiate++; manda('punzecchiata', pezzi(scegli('punzecchiata')));
   }
 
   // L'intro (intro.js, 60 secondi): la presentazione nello stadio sulla locandina, poi le due formazioni lette
@@ -187,7 +236,7 @@ export function creaTelecronaca(o) {
   }
 
   return {
-    evento, intro,
+    evento, intro, azione, tick,
     acceso(si) { if (si === undefined) return acceso; acceso = !!si; if (!acceso) { interrompi(); coda = null; } return acceso; },
     sblocca() { const c = audio(); if (c?.state === 'suspended') c.resume().catch(() => {}); },
     ferma() { interrompi(); coda = null; },

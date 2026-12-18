@@ -824,6 +824,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     else if (e.tipo === 'fallo') { num.falli[l]++; if (!muto) { avviso('FALLO', 'chiaro'); fischia(); } }
     else if (e.tipo === 'fuorigioco') { num.fuorigioco[l]++; if (!muto) { avviso('FUORIGIOCO', 'giallo'); fischia(); tc?.evento('fuorigioco', { l }); } }
     else if (e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') num.pass[l]++;
+    // la narrazione delle azioni (telecronaca.js): un tocco e' «occasione» se la stessa squadra tira fra 2,5 e 8 secondi
+    // di partita (fra gli eventi gia' arrivati: il telefono riceve qualche secondo in anticipo)
+    if (tc && !muto && (e.tipo === 'tiro' || e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio' || e.tipo === 'dribbling' || e.tipo === 'conduzione' || e.tipo === 'cross')) {
+      let occasione = false;
+      if (e.tipo !== 'tiro') for (let k = iE; k < reg.eventi.length && reg.eventi[k].t <= e.t + 8; k++) { const x = reg.eventi[k]; if (x.tipo === 'tiro' && x.l === e.l && !x.pz) { occasione = x.t - e.t >= 2.5; break; } if (x.l !== e.l && (x.tipo === 'passaggio' || x.tipo === 'conduzione')) break; }
+      tc.azione(e, occasione);
+    }
     if (e.tipo === 'rigori_inizio') { contoRigori = [0, 0]; cronaca('Si va ai calci di rigore', 'Rigori', 'forte', 'fischio'); return; }
     if (e.tipo === 'rigori_tiro') {
       // Un tiro della serie: la scena del rigore, e in cronaca chi ha tirato e com'e' andata. Non e' un gol della
@@ -952,6 +959,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const s = ric.stato();
     if (intro) { if (s.fase === 'attesa') intro.aggiorna(s.mancano, s.presentazione); else intro.chiudi(); }
     if (s.fase === 'attesa' && audio) tc?.intro(s.mancano, s.presentazione);
+    if (s.fase === 'gioco' && audio) tc?.tick(true);
     suonaSigla(s.fase === 'attesa' ? s.mancano : null);
     // all'intervallo il sipario conta i secondi che mancano alla ripresa
     scrivi('#sipConto', s.fase === 'intervallo' && s.mancano != null ? `Si riprende fra ${mmss(s.mancano)}` : s.fase === 'fine' ? '' : '');
