@@ -18,7 +18,7 @@
 //  niente che raccontare un tiro di dieci secondi fa); uno piu' importante interrompe quello in corso.
 // ============================================================
 
-const PRIORITA = { azione: 1, tiro: 6, punzecchiata: 4, gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
+const PRIORITA = { azione: 1, tiro: 6, punzecchiata: 4, chiacchiera: 0, gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
   presentazione: 5, formazione: 5, inizio: 5, infortunio: 4, giallo: 3, fuori: 3, cambio: 2, fuorigioco: 1 };
 const SCADENZA = { azione: 600, tiro: 1500, punzecchiata: 1500, gol: 2500, rigore_esito: 6000, rosso: 2500, fine: 4000, intervallo: 4000, rigore: 2000, var: 2500, palo: 1200,
   parata: 1200, presentazione: 3000, formazione: 12000, inizio: 2500, infortunio: 3000, giallo: 2500, fuori: 900, cambio: 4000, fuorigioco: 900 };
@@ -30,7 +30,7 @@ export function creaTelecronaca(o) {
   const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
   const fatti = new Set();    // momenti dell'intro gia' raccontati
   let pronte = null;          // le due letture delle formazioni, preparate appena arrivano
-  let ultimoParlato = Date.now(), punzecchiate = 0, israele = false, economia = 0;   // economia: sviolinate, al massimo 2   // Israele: al massimo una volta a partita
+  let ultimoParlato = Date.now(), punzecchiate = 0, israele = false, economia = 0, chiacchiere = 0;   // economia: sviolinate, al massimo 2   // Israele: al massimo una volta a partita
   let tiroDetto = 0, inAzione = null, fasciaDetta = false;   // la narrazione dell'azione in corso
 
   // Parla solo nelle partite di squadre che hanno le loro voci (per ora la Serie F): le altre restano senza.
@@ -112,6 +112,7 @@ export function creaTelecronaca(o) {
   function manda(tipo, lista, scadenza, limite) {
     if (!acceso || !lista.length) return;
     // un pezzo d'azione che arriva mentre si parla si perde: la voce non deve restare indietro rispetto al campo
+    if (tipo === 'azione' && inOnda?.tipo === 'chiacchiera') { interrompi(); coda = null; }
     if (tipo === 'azione' && (inOnda || coda)) return;
     const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (scadenza ?? SCADENZA[tipo] ?? 2000), ...(limite ? { limite } : {}) };
     for (const x of lista) carica(x.file);   // si comincia a scaricare subito
@@ -275,8 +276,10 @@ export function creaTelecronaca(o) {
   }
   // Ogni tanto, nei momenti tranquilli della partita, Giuseppe punzecchia Davìd (al massimo due volte).
   function tick(inGioco) {
-    if (!manifesto || !acceso || !inGioco || inOnda || coda || punzecchiate >= 2) return;
-    if (Date.now() - ultimoParlato < 35000) return;
+    if (!manifesto || !acceso || !inGioco || inOnda || coda) return;
+    // le chiacchiere: dopo 20 secondi di silenzio, al massimo cinque a partita, una ogni tanto
+    if (chiacchiere < 5 && Date.now() - ultimoParlato > 20000 && caso(0.02)) { chiacchiere++; manda('chiacchiera', pezzi(scegli('chiacchiera')), 1500); return; }
+    if (punzecchiate >= 2 || Date.now() - ultimoParlato < 35000) return;
     if (!caso(0.5)) { ultimoParlato = Date.now() - 25000; return; }   // un'altra occasione fra dieci secondi
     punzecchiate++;
     if (!israele && caso(0.25)) { israele = true; manda('punzecchiata', pezzi(scegli('sviolinata_punzecchiata'))); return; }

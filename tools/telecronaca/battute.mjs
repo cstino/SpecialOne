@@ -253,6 +253,31 @@ export const SCAMBI = {
     ['D: Ridi pure. Ne parliamo con l\'avvocato dottor Cinetto.'],
   ],
 
+  // le chiacchiere (committente, 18/12/2026): scambi brevi nei momenti tranquilli della partita, sul piu' e sul meno,
+  // curiosita' di calcio vere, la vita disgraziata di Davìd. Al massimo cinque a partita; ogni evento le interrompe.
+  chiacchiera: [
+    ['G: Davìd, ma tu la Serie F la segui anche quando non lavori?', 'D: Giuseppe, io la Disgraziata competizione la seguo per contratto. Per piacere, mai.', 'G: [ride] Beeehh, almeno sei sincero!'],
+    ['D: Sai che stamattina mio figlio mi ha chiesto i soldi per un altro corso? Di scherma, stavolta.', 'G: E tu?', 'D: Gli ho detto di fare il telecronista, come papà. Così impara la povertà.'],
+    ['G: Curiosità, amici: lo sapete che i primi palloni da calcio erano fatti con vesciche di maiale?', 'D: Come certi difensori di stasera, Giuseppe.'],
+    ['G: Davìd, che tempo fa a Rovigo?', 'D: Non lo so, ci vado solo per gli spettacoli. Pagano poco, ma pagano.'],
+    ['D: Giuseppe, posso dire una cosa? Questa partita la vince chi ha il centrocampo.', 'G: E chi ce l\'ha il centrocampo?', 'D: Nessuno. Per questo non la sta vincendo nessuno.'],
+    ['G: Amici, lo sapete che il fuorigioco esiste dal milleottocentosessantatré?', 'D: E ancora qualcuno qui non l\'ha capito.'],
+    ['D: Ho un aneddoto sul Dottor Cairo.', 'G: Vai, Davìd!', 'D: No, meglio di no. L\'avvocato dottor Cinetto me l\'ha sconsigliato.'],
+    ['G: Davìd, ma quanto ti pagano per questa telecronaca?', 'D: Giuseppe, sono domande che non si fanno.', 'G: Quindi niente.', 'D: Quasi niente. Vaffanculo.'],
+    ['G: Curiosità: il gol più veloce della storia è arrivato dopo due secondi e qualcosa.', 'D: Qui invece c\'è gente che in novanta minuti non ha ancora toccato palla.'],
+    ['D: Giuseppe, ti confesso una cosa. A volte sogno di commentare la Champions League.', 'G: E invece?', 'D: E invece mi sveglio. E c\'è la Disgraziata competizione.'],
+    ['G: Amici mieiiii, che atmosfera stasera!', 'D: Atmosfera... ci sono tre persone in tribuna, Giuseppe. Una è mia moglie, e mi sta chiedendo i soldi della retta.'],
+    ['G: Davìd, il tuo prossimo spettacolo dov\'è?', 'D: Bari. Poi Foggia, poi Campobasso. Una tournée internazionale.', 'G: [ride] Internazionale?', 'D: Il Molise per me è estero, Giuseppe.'],
+    ['G: Curiosità: il calcio moderno è nato in Inghilterra, nel milleottocentosessantatré, in una taverna di Londra.', 'D: Ecco. Anche questa lega sembra nata in una taverna.'],
+    ['D: Giuseppe, guarda quel terzino. Ha la postura di un dirigente di Confindustria.', 'G: Cioè?', 'D: Fermo, elegante, e non fa niente. Lo stimo.'],
+    ['G: Davìd, ma i tuoi figli guardano la partita?', 'D: No, stasera hanno inglese, tennis, danza e scherma. In contemporanea.', 'G: E come fanno?', 'D: Non lo so. Ma pago tutto io.'],
+    ['G: Amici, curiosità: lo sapete che un calciatore corre in media dieci, undici chilometri a partita?', 'D: Qui siamo a undici in tutta la squadra, Giuseppe. Sommati.'],
+    ['D: Giuseppe, un pensiero per i nostri ascoltatori.', 'G: Prego.', 'D: Andate a dormire. Davvero. Avete un lavoro, domani.'],
+    ['G: Davìd, lo sai che ci ascoltano anche dalla Svizzera?', 'D: [commosso] La Svizzera... il franco svizzero... scusate, mi emoziono.', 'G: [ride] Ma basta, Davìd!'],
+    ['G: Curiosità: la prima partita trasmessa in televisione in Italia è del millenovecentocinquanta.', 'D: E settantasei anni dopo siamo arrivati a questo. Il progresso, Giuseppe.'],
+    ['D: Giuseppe, che ne dici se nell\'intervallo facciamo una colletta per me?', 'G: Davìd, ma sei in diretta!', 'D: Appunto. Più gente sente, meglio è.'],
+  ],
+
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
   // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
   // chi riceve si nomina da solo, sospeso («Tonali...»): la catena di nomi e' il modo dei telecronisti veri
