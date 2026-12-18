@@ -683,18 +683,20 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // la telecronaca parla a canzone finita (committente, 18/12/2026): prima la canzone, poi Giuseppe e Davìd, poi
       // si riparte. Senza canzone aspetta il boato (un secondo e mezzo). Il rigore ha la sua scena e parla subito.
       let attesaVoce = 1.5;
-      if (!muto) { if (f.rigore) { scenaRigore(f); attesaVoce = 0; } else { scossa(0.8); card(f, 'gol'); attesaVoce = suonaEsultanza(f.l) || 1.5; } }
+      if (!muto) { if (f.rigore) rigoreEsito(f); else { scossa(0.8); card(f, 'gol'); attesaVoce = suonaEsultanza(f.l) || 1.5; } }
       if (!muto && tc) { const dati = { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], rigore: !!f.rigore, entro: (REGIA.SEC_FESTA - attesaVoce - 0.4) / vel };
-        if (attesaVoce) setTimeout(() => tc.evento('gol', dati), attesaVoce * 1000 / vel); else tc.evento('gol', dati); }
+        // sul rigore: prima la scena, poi la canzone, poi le voci (come sugli altri gol)
+        if (f.rigore) scenaRigore.dopoGol = (dur) => { const a = dur || 1.5; setTimeout(() => tc.evento('gol', { ...dati, entro: (REGIA.SEC_FESTA - a - 0.4) / vel }), a * 1000 / vel); };
+        else setTimeout(() => tc.evento('gol', dati), attesaVoce * 1000 / vel); }
       for (const k of [0, 1]) if (gol[k] < gol[1 - k]) fuSotto[k] = true;
     } else if (f.esito === 'parata') {
       cronaca(`Parata di ${nome(f.g2)} su ${nome(f.g)}`, minutoA(f.t0), '', 'parata', 1 - f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'parata'); tc?.evento('parata', { g: f.g, g2: f.g2, l: f.l, rigore: !!f.rigore }); }
+      if (!muto) { const r = f.rigore ? rigoreEsito(f) : 0; if (!f.rigore) card(f, 'parata'); setTimeout(() => tc?.evento('parata', { g: f.g, g2: f.g2, l: f.l, rigore: !!f.rigore }), r); }
     } else if (f.esito === 'palo') {
       cronaca(`Palo di ${nome(f.g)} (${sq}): il pallone sbatte sul legno`, minutoA(f.t0), 'forte', 'palo', f.l);
-      if (!muto) { if (f.rigore) scenaRigore(f); else { scossa(0.4); card(f, 'palo'); } tc?.evento('palo', { g: f.g, l: f.l, rigore: !!f.rigore }); }
+      if (!muto) { const r = f.rigore ? rigoreEsito(f) : 0; if (!f.rigore) { scossa(0.4); card(f, 'palo'); } setTimeout(() => tc?.evento('palo', { g: f.g, l: f.l, rigore: !!f.rigore }), r); }
     } else if (f.esito === 'fuori') {
-      if (!muto) { if (f.rigore) scenaRigore(f); else card(f, 'fuori'); tc?.evento('fuori', { g: f.g, l: f.l, rigore: !!f.rigore }); }
+      if (!muto) { const r = f.rigore ? rigoreEsito(f) : 0; if (!f.rigore) card(f, 'fuori'); setTimeout(() => tc?.evento('fuori', { g: f.g, l: f.l, rigore: !!f.rigore }), r); }
     } else if (f.esito === 'annullato') {
       // Il gol che il VAR sta per togliere: per chi guarda e' un gol vero. Parte la festa di sempre, col risultato
       // che sale, il boato e la canzone; il VAR arriva solo quando la festa e' finita, come una sorpresa
@@ -770,6 +772,14 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   // scena servira' per i rigori dopo i supplementari. f = l'effetto 'esito' del tiro (f.rigore), che dice gia' com'e'
   // finita: gol, parata, palo o fuori. Se c'e' ancora la scena del VAR si aspetta che finisca.
   const RIG = { annuncio: 1450, tiro: 2050, volo: 420, esito: 2520, fineGol: 3500, fine: 4800 };
+  // all'esito di un rigore: la scena se non e' gia' partita, e fra quanti ms la scena mostra com'e' finita (la voce
+  // aspetta quel momento, non lo anticipa)
+  function rigoreEsito(f) {
+    const gia = scenaRigore.anticipo != null && Math.abs(f.t0 - scenaRigore.anticipo) < 4 && Date.now() - (scenaRigore.dal ?? 0) < 8000;
+    if (!gia) scenaRigore(f);
+    scenaRigore.anticipo = null;
+    return Math.max(0, (scenaRigore.dal ?? Date.now()) + RIG.esito + 150 - Date.now());
+  }
   function scenaRigore(f) {
     const attesa = Math.max(0, (scenaVar.finoA ?? 0) - Date.now() + 150);
     if (attesa > 0) { setTimeout(() => scenaRigore(f), attesa); return; }
@@ -809,6 +819,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       if (porta) opzioni.busto(s.querySelector('.rigPortiere canvas'), { id: porta.id, slot: 'GK' }, 1 - l, foto[porta.id]);
     }
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
+    scenaRigore.dal = Date.now(); scenaRigore.dopoGol = null;
     fischia();
     const fermo = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const palla = s.querySelector('.rigPalla'), gk = s.querySelector('.rigPortiere'), campoR = s.querySelector('.rigCampo'), portaR = s.querySelector('.rigPorta');
@@ -833,7 +844,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // dopo il gol su rigore parte la festa di sempre, con il boato e la canzone di casa
       // Nella serie dopo i supplementari niente festa e niente canzone del gol: solo il pubblico che esulta
       // (regola del committente: sono tanti rigori e non sono gol normali).
-      if (f.esito === 'gol' && !f.serie) { card(f, 'gol'); suonaEsultanza(f.l); }
+      if (f.esito === 'gol' && !f.serie) { card(f, 'gol'); const dur = suonaEsultanza(f.l); scenaRigore.dopoGol?.(dur); scenaRigore.dopoGol = null; }
     }, f.esito === 'gol' && !f.serie ? RIG.fineGol : RIG.fine);
   }
 
@@ -865,6 +876,9 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       return;
     }
     if (e.tipo === 'rigori_fine') { rigoriFinali = [e.rig[0], e.rig[1]]; cronaca(`${squadre[l].nome} vince ai calci di rigore, ${e.rig[0]}–${e.rig[1]}`, 'Rigori', 'forte', 'gol', l, `Rigori \u00b7 ${e.rig[0]}\u2013${e.rig[1]}`, `Vince ${squadre[l].nome}`); return; }
+    // la scena del rigore parte qui, quando chi tira va sul pallone: se partisse all'esito, dall'alto si vedrebbe gia'
+    // il tiro per un attimo (committente, 18/12/2026). All'esito la scena c'e' gia' e non riparte.
+    if (e.tipo === 'rigore' && !muto && ['gol', 'parata', 'palo', 'fuori'].includes(e.esito)) { scenaRigore({ l, g: e.g, g2: e.g2, esito: e.esito, t0: e.t, rigore: true }); scenaRigore.anticipo = e.t; }
     if (e.tipo === 'rigore') { cronaca(`Calcio di rigore per ${sq}: sul dischetto va ${nome(e.g)}`, m, 'forte', 'rigore', l, `Calcio di rigore \u00b7 ${siglaSq(l)}`, `Sul dischetto ${nome(e.g)}`); if (!muto) { avviso('RIGORE', 'chiaro'); tc?.evento('rigore', { g: e.g, l }); } }
     else if (e.tipo === 'giallo') { cronaca(`Cartellino giallo per ${nome(e.g)} (${sq})`, m, 'giallo', 'giallo', l, `Cartellino giallo \u00b7 ${siglaSq(l)}`, `${nome(e.g)} ammonito`); if (!muto) tc?.evento('giallo', { g: e.g, l }); }
     else if (e.tipo === 'rosso') {

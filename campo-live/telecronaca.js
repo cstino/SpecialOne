@@ -142,13 +142,13 @@ export function creaTelecronaca(o) {
     let pz = voce.lista.map((x, i) => ({ ...x, b: bufs[i], ...(bufs[i] ? bordi(bufs[i]) : {}) })).filter((x) => x.b);
     const pausa = (x, prima) => (!prima ? 0 : x.attacca ? 0.06 : x.elenco ? 0.05 : (prima.voce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE));
     const durata = (l, v = 1) => l.reduce((a, x, i) => a + pausa(x, l[i - 1]) + x.dur / v, 0);
-    // con un limite (le formazioni nell'intro): se non ci sta, via i pezzi «taglia» (reparti, commento) a partire
-    // dalla fine, poi si accelera appena (al massimo del 12%)
-    let vel = 1;
+    // con un limite (le formazioni nell'intro, il gol prima che si riparta): se non ci sta, via i pezzi «taglia»
+    // (reparti, commento) a partire dalla fine. Mai accelerare: anche il 10% in piu' alza le voci, che diventano
+    // acute (committente, 18/12/2026). Se resta lungo, la voce finisce a gioco ripartito.
+    const vel = 1;
     if (voce.limite) {
       const resta = (voce.limite - Date.now()) / 1000 - 0.1;
       for (let k = pz.length - 1; k >= 0 && durata(pz) > resta; k--) if (pz[k].taglia) pz = pz.filter((_, j) => j !== k);
-      if (durata(pz) > resta) vel = Math.min(1.12, durata(pz) / Math.max(1, resta));
     }
     let t = c.currentTime + 0.05;
     pz.forEach((x, i) => {
