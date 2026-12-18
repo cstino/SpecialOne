@@ -222,6 +222,24 @@ export const SCAMBI = {
     ['D: Che genialità. Questo ragazzo in Israele lo avrebbero già fatto ministro dell\'innovazione.'],
   ],
 
+  // le sviolinate economiche (committente, 18/12/2026): Davìd paragona i giocatori ai sistemi economici e finanziari
+  // europei. Sempre dopo «il Dottor...», ogni tanto (al massimo due a partita).
+  economia: [
+    ['D: Solido come la Bundesbank. Uno così non lo svaluti nemmeno con la crisi.'],
+    ['D: È la BCE di questa squadra. Quando parla lui, i mercati si calmano.'],
+    ['D: Affidabile come un Bund tedesco a dieci anni. Rendimento basso, ma sicurezza totale.'],
+    ['D: Ha la disciplina fiscale dei Paesi Bassi. Mai un pallone sopra il tre per cento di deficit.'],
+    ['D: Elegante come la Borsa di Francoforte in una giornata di rialzo.'],
+    ['D: È il Lussemburgo del calcio. Piccolo, ma dentro ci sono capitali enormi.'],
+    ['D: Ha la stabilità del franco svizzero. Quando tutto crolla, lui resta lì.'],
+    ['D: È la Danimarca di questa squadra. Welfare per tutti, e nessuno si lamenta.'],
+  ],
+  economia_errore: [
+    ['D: È un titolo di Stato italiano. Rende tantissimo, ma ogni tanto ti fa venire un infarto.'],
+    ['D: Come lo spread. Sale, scende, e nessuno capisce perché.'],
+    ['D: Ha la credibilità della Grecia nel duemiladieci. Gli serve un piano di salvataggio.'],
+  ],
+
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
   // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
   // chi riceve si nomina da solo, sospeso («Tonali...»): la catena di nomi e' il modo dei telecronisti veri

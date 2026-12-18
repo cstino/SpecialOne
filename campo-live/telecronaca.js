@@ -30,7 +30,7 @@ export function creaTelecronaca(o) {
   const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
   const fatti = new Set();    // momenti dell'intro gia' raccontati
   let pronte = null;          // le due letture delle formazioni, preparate appena arrivano
-  let ultimoParlato = Date.now(), punzecchiate = 0, israele = false;   // Israele: al massimo una volta a partita
+  let ultimoParlato = Date.now(), punzecchiate = 0, israele = false, economia = 0;   // economia: sviolinate, al massimo 2   // Israele: al massimo una volta a partita
   let tiroDetto = 0, inAzione = null, fasciaDetta = false;   // la narrazione dell'azione in corso
 
   // Parla solo nelle partite di squadre che hanno le loro voci (per ora la Serie F): le altre restano senza.
@@ -134,6 +134,14 @@ export function creaTelecronaca(o) {
     const ins = pezzi(scegli(cat)); if (!ins.length) return lista;
     return [...lista.filter((x) => x.voce !== 'D'), ...ins];
   }
+  // ogni tanto, al posto del commento, Davìd paragona il protagonista a un sistema economico europeo (sempre col «Dottor»)
+  function economico(lista, g, cat, p) {
+    const pid = g != null ? o.giocatore(g) : null;
+    if (!pid || economia >= 2 || !caso(p)) return null;
+    const sv = pezzi(scegli(cat)); if (!sv.length) return null;
+    economia++;
+    return [...lista.filter((x) => x.voce !== 'D'), { voce: 'D', file: `nomi/dottore/${pid}.mp3`, facoltativo: true }, ...sv];
+  }
   function dottore(lista, g) {
     const pid = g != null ? o.giocatore(g) : null, i = lista.findIndex((x) => x.voce === 'D');
     if (!pid || i < 0 || !caso(1 / 3)) return lista;
@@ -153,7 +161,7 @@ export function creaTelecronaca(o) {
         else if (!israele && caso(0.08)) { israele = true; lista.push(...S('sviolinata_gol')); }
         else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
       }
-      manda(d.rigore ? 'rigore_esito' : 'gol', dottore(lista, d.g)); return;
+      manda(d.rigore ? 'rigore_esito' : 'gol', economico(lista, d.g, 'economia', 0.1) ?? dottore(lista, d.g)); return;
     }
     if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
       if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', dottore(insulto(S('rigore_parato'), 'insulto_rigore', 0.5), d.g)); return; }
@@ -163,7 +171,8 @@ export function creaTelecronaca(o) {
         const commento = caso(tipo === 'fuori' ? 0.3 : 0.6) ? pezzi(scegli(tipo), d).filter((x) => x.voce === 'D') : [];
         let l2 = [...S(`az_${tipo}`), ...commento];
         if (tipo === 'fuori') l2 = insulto(l2, 'insulto_errore', 0.25);
-        manda(tipo, dottore(l2, tipo === 'parata' ? d.g2 : d.g), 3500); return;
+        const chi = tipo === 'parata' ? d.g2 : d.g;
+        manda(tipo, economico(l2, chi, tipo === 'parata' ? 'economia' : 'economia_errore', 0.1) ?? dottore(l2, chi), 3500); return;
       }
       if (tipo === 'fuori' && !caso(0.45)) return;
       const tiro = caso(tipo === 'fuori' ? 0.3 : 0.5) ? S('tiro') : [];
