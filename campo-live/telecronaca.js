@@ -44,17 +44,41 @@ export function creaTelecronaca(o) {
     uscita = ctx.createGain(); uscita.gain.value = 1; uscita.connect(ctx.destination);
     return ctx;
   }
+  // al massimo 4 richieste insieme: una formazione intera chiesta tutta di colpo (25 file) intasava il server dei file
+  let inVolo = 0;
+  const attesa = [];
+  function scarica(url) {
+    return new Promise((ok) => {
+      const via = () => { inVolo++; fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+        .then((ab) => { inVolo--; attesa.shift()?.(); ok(ab); }); };
+      if (inVolo < 4) via(); else attesa.push(via);
+    });
+  }
   function carica(file) {
     if (!file) return Promise.resolve(null);
     const url = o.base + file;
     if (!buffer.has(url)) {
       const c = audio();
-      buffer.set(url, !c ? Promise.resolve(null) : fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null))
+      buffer.set(url, !c ? Promise.resolve(null) : scarica(url)
         .then((ab) => (ab ? new Promise((ok) => c.decodeAudioData(ab, ok, () => ok(null))) : null)).catch(() => null)
         // chi e' arrivato in rosa da poche ore puo' non avere ancora il nome urlato: si usa quello normale
         .then((b) => (b || !/^nomi\/(urlato|sospeso)\//.test(file) ? b : carica(file.replace(/^nomi\/(urlato|sospeso)\//, 'nomi/normale/')))));
     }
     return buffer.get(url);
+  }
+
+  // Dove comincia e finisce la voce in un file (i file di ElevenLabs hanno un po' di silenzio in testa e in coda):
+  // si suona solo quella parte, cosi' i pezzi montati stanno vicini come in una frase vera.
+  const tagli = new WeakMap();
+  function bordi(b) {
+    if (tagli.has(b)) return tagli.get(b);
+    const x = b.getChannelData(0), soglia = 0.012, n = x.length, sr = b.sampleRate;
+    let a = 0, z = n - 1;
+    while (a < n && Math.abs(x[a]) < soglia) a++;
+    while (z > a && Math.abs(x[z]) < soglia) z--;
+    const da = Math.max(0, a / sr - 0.015), fino = Math.min(b.duration, z / sr + 0.06);
+    const out = fino - da > 0.1 ? { da, dur: fino - da } : { da: 0, dur: b.duration };
+    tagli.set(b, out); return out;
   }
 
   // uno a caso fra quelli non usati di recente
@@ -85,12 +109,13 @@ export function creaTelecronaca(o) {
     return out;
   }
 
-  function manda(tipo, lista, scadenza) {
+  function manda(tipo, lista, scadenza, limite) {
     if (!acceso || !lista.length) return;
     // un pezzo d'azione che arriva mentre si parla si perde: la voce non deve restare indietro rispetto al campo
     if (tipo === 'azione' && (inOnda || coda)) return;
-    const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (scadenza ?? SCADENZA[tipo] ?? 2000) };
+    const p = PRIORITA[tipo] ?? 1, voce = { tipo, p, lista, scade: Date.now() + (scadenza ?? SCADENZA[tipo] ?? 2000), ...(limite ? { limite } : {}) };
     for (const x of lista) carica(x.file);   // si comincia a scaricare subito
+    if (typeof window !== 'undefined' && Array.isArray(window.__teleDiario)) window.__teleDiario.push({ ora: Date.now(), tipo: 'chiesto:' + tipo, file: [] });
     ultimoParlato = Date.now();
     // chi e' piu' importante interrompe; ma un pezzo d'azione quasi finito si lascia chiudere (il tiro aspetta)
     if (inOnda && p > inOnda.p && !(inOnda.tipo === 'azione' && (inOnda.fine ?? 0) - Date.now() < 900)) { interrompi(); coda = null; parti(voce); return; }
@@ -112,15 +137,27 @@ export function creaTelecronaca(o) {
     o.abbassa?.(true);
     // per le prove: chi vuole sapere cosa e' andato in onda mette un array in window.__teleDiario
     if (typeof window !== 'undefined' && Array.isArray(window.__teleDiario)) window.__teleDiario.push({ ora: Date.now(), tipo: voce.tipo, file: voce.lista.map((x) => x.file) });
-    let t = c.currentTime + 0.05, ultimaVoce = null;
-    voce.lista.forEach((x, i) => {
-      const b = bufs[i]; if (!b) return;
-      if (ultimaVoce) t += x.attacca ? 0.06 : x.elenco ? 0.05 : (ultimaVoce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE);
-      const s = c.createBufferSource(); s.buffer = b; s.connect(uscita); s.start(t);
-      mio.sorgenti.push(s); t += b.duration; ultimaVoce = x.voce;
+    // i pezzi da suonare, senza il silenzio in testa e in coda (bordi)
+    let pz = voce.lista.map((x, i) => ({ ...x, b: bufs[i], ...(bufs[i] ? bordi(bufs[i]) : {}) })).filter((x) => x.b);
+    const pausa = (x, prima) => (!prima ? 0 : x.attacca ? 0.06 : x.elenco ? 0.05 : (prima.voce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE));
+    const durata = (l, v = 1) => l.reduce((a, x, i) => a + pausa(x, l[i - 1]) + x.dur / v, 0);
+    // con un limite (le formazioni nell'intro): se non ci sta, via i pezzi «taglia» (reparti, commento) a partire
+    // dalla fine, poi si accelera appena (al massimo del 12%)
+    let vel = 1;
+    if (voce.limite) {
+      const resta = (voce.limite - Date.now()) / 1000 - 0.1;
+      for (let k = pz.length - 1; k >= 0 && durata(pz) > resta; k--) if (pz[k].taglia) pz = pz.filter((_, j) => j !== k);
+      if (durata(pz) > resta) vel = Math.min(1.12, durata(pz) / Math.max(1, resta));
+    }
+    let t = c.currentTime + 0.05;
+    pz.forEach((x, i) => {
+      t += pausa(x, pz[i - 1]);
+      const s = c.createBufferSource(); s.buffer = x.b; s.playbackRate.value = vel; s.connect(uscita); s.start(t, x.da, x.dur);
+      mio.sorgenti.push(s); t += x.dur / vel;
     });
     const fine = (t - c.currentTime) * 1000;
     mio.fine = Date.now() + fine;
+    if (typeof window !== 'undefined' && Array.isArray(window.__teleDiario)) { const u = window.__teleDiario[window.__teleDiario.length - 1]; if (u) { u.fine = mio.fine; u.n = pz.length; u.vel = vel; } }
     setTimeout(() => { ultimoParlato = Date.now(); if (inOnda !== mio) return; inOnda = null; o.abbassa?.(false); prossimo(); }, Math.max(0, fine) + 60);
   }
   function prossimo() { const v = coda; coda = null; if (v) parti(v); }
@@ -188,7 +225,7 @@ export function creaTelecronaca(o) {
     if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('sviolinata_var'), ...ridi(0.4)]; } manda(tipo, l); return; }
     if (tipo === 'infortunio' || tipo === 'rigore') { manda(tipo, S(tipo)); return; }
     if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
-    if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
+    if (tipo === 'inizio') { if (inOnda?.tipo === 'formazione' || inOnda?.tipo === 'presentazione') { interrompi(); coda = null; } manda(tipo, S('inizio')); return; }
     if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, [...S('sviolinata_intervallo'), ...ridi(0.4)]); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
     if (tipo === 'fine') {
@@ -251,7 +288,11 @@ export function creaTelecronaca(o) {
     if (!pronte && pres?.squadre?.every((x) => x?.undici?.length)) { pronte = [0, 1].map((l) => formazione(l, pres.squadre[l])); for (const x of pronte.flat()) carica(x.file); }
     for (const [lato, da, a] of [[0, 43, 24], [1, 23, 4]]) {   // le scene undici0 e undici1 di intro.js
       const chiave = `undici${lato}`;
-      if (mancano <= da && mancano > a && !fatti.has(chiave) && pronte) { fatti.add(chiave); manda('formazione', pronte[lato]); }
+      if (mancano <= da && mancano > a && !fatti.has(chiave) && pronte) {
+        fatti.add(chiave);
+        if (inOnda?.tipo === 'formazione' || inOnda?.tipo === 'presentazione') { interrompi(); coda = null; }   // ogni formazione nella sua scena
+        manda('formazione', pronte[lato], null, Date.now() + (mancano - a) * 1000);
+      }
     }
   }
   // «La Prosecco si presenta con il 3-5-2» + in porta... in difesa... a centrocampo... in attacco..., con i nomi
@@ -264,10 +305,10 @@ export function creaTelecronaca(o) {
     for (const rep of ['porta', 'difesa', 'centrocampo', 'attacco']) {
       const chi = sq.undici.filter((g) => (REP[g.slot] ?? 'centrocampo') === rep).map((g) => (g.pid ? `nomi/sospeso/${g.pid}.mp3` : nomeGiocatore(g.id, 'sospeso'))).filter(Boolean);
       if (!chi.length) continue;
-      lista.push(...pezzi(scegli(`reparto_${rep}`)));
+      lista.push(...pezzi(scegli(`reparto_${rep}`)).map((x) => ({ ...x, taglia: true })));
       for (const f of chi) lista.push({ voce: 'G', file: f, elenco: true });
     }
-    if (lato === 1 && caso(0.35)) lista.push(...pezzi(scegli('formazione_commento')));
+    if (lato === 1 && caso(0.35)) lista.push(...pezzi(scegli('formazione_commento')).map((x) => ({ ...x, taglia: true })));
     return lista;
   }
 

@@ -6,4 +6,4 @@
 cd /Users/cristianobraccili/SpecialOne || exit 1
 echo "== $(date '+%d/%m %H:%M')"
 NODE=/Users/cristianobraccili/.nvm/versions/node/v24.19.0/bin/node
-$NODE tools/telecronaca/genera-nomi.mjs && $NODE tools/telecronaca/carica.mjs
+$NODE tools/telecronaca/genera-nomi.mjs && $NODE tools/telecronaca/carica.mjs && $NODE tools/telecronaca/scalda.mjs
