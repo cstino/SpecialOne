@@ -282,7 +282,7 @@ export function creaTelecronaca(o) {
     if (mancano <= 59.5 && mancano > 50 && !fatti.has('stadio')) {
       fatti.add('stadio');
       const sc = manifesto.presentazioni?.[o.squadre[0]];
-      if (sc?.length) { const lista = sc[Math.floor(Math.random() * sc.length)].map((x) => ({ voce: x.voce, file: x.file })); lista.push(...pezzi(scegli('ospite'), { l: 1 })); manda('presentazione', lista); }
+      if (sc?.length) { const lista = sc[Math.floor(Math.random() * sc.length)].map((x) => ({ voce: x.voce, file: x.file })); lista.push(...pezzi(scegli('ospite'), { l: 1 }).map((x) => ({ ...x, taglia: true }))); manda('presentazione', lista, null, Date.now() + (mancano - 43.3) * 1000); }
     }
     // le formazioni arrivano 45 secondi prima del via: si preparano e si scaricano subito, cosi' partono in tempo
     if (!pronte && pres?.squadre?.every((x) => x?.undici?.length)) { pronte = [0, 1].map((l) => formazione(l, pres.squadre[l])); for (const x of pronte.flat()) carica(x.file); }
