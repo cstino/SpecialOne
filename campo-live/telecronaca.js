@@ -19,9 +19,9 @@
 // ============================================================
 
 const PRIORITA = { azione: 1, tiro: 6, punzecchiata: 4, chiacchiera: 0, gol: 10, rigore_esito: 9, rigore: 9, rosso: 8, fine: 8, intervallo: 7, var: 6, palo: 5, parata: 5,
-  presentazione: 5, formazione: 5, inizio: 5, infortunio: 4, giallo: 3, fuori: 3, cambio: 2, fuorigioco: 1 };
+  presentazione: 5, formazione: 5, inizio: 5, infortunio: 4, giallo: 3, fuori: 3, cambio: 2, fuorigioco: 1, allenatore_espulso: 8 };
 const SCADENZA = { azione: 600, tiro: 1500, punzecchiata: 1500, gol: 2500, rigore_esito: 6000, rosso: 2500, fine: 4000, intervallo: 4000, rigore: 2000, var: 2500, palo: 1200,
-  parata: 1200, presentazione: 3000, formazione: 12000, inizio: 2500, infortunio: 3000, giallo: 2500, fuori: 900, cambio: 4000, fuorigioco: 900 };
+  parata: 1200, presentazione: 3000, formazione: 12000, inizio: 2500, infortunio: 3000, giallo: 2500, fuori: 900, cambio: 4000, fuorigioco: 900, allenatore_espulso: 4000 };
 const PAUSA_STESSA_VOCE = 0.12, PAUSA_CAMBIO_VOCE = 0.3;   // secondi fra due pezzi
 
 export function creaTelecronaca(o) {
@@ -233,7 +233,19 @@ export function creaTelecronaca(o) {
       manda(tipo, l); return;
     }
     if (tipo === 'rigore') { manda(tipo, S(tipo)); return; }
-    if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
+    if (tipo === 'cambio') {
+      // «Si muove Caronte: cambio.» (frase per allenatore, tools/telecronaca/allenatori.json), chi entra, poi il
+      // commento tecnico di Davìd (committente, 18/12/2026). Senza la frase dell'allenatore, come prima.
+      const al = manifesto.allenatori?.[o.squadre[d.l]]?.cambio;
+      if (!al?.length) { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
+      if (!caso(0.7)) return;
+      const entra = pezzi(manifesto.scambi?.cambio?.[1], d).filter((x) => x.voce === 'G');
+      manda(tipo, insulto([{ voce: 'G', file: al[Math.floor(Math.random() * al.length)] }, ...entra, ...S('cambio_tecnico')], 'insulto_allenatore', 0.25)); return;
+    }
+    if (tipo === 'allenatore_espulso') {
+      const al = manifesto.allenatori?.[o.squadre[d.l]]?.espulso; if (!al?.length) return;
+      manda(tipo, [{ voce: 'G', file: al[Math.floor(Math.random() * al.length)] }, ...(caso(0.6) ? S('espulsione_allenatore') : [])]); return;
+    }
     if (tipo === 'inizio') { if (inOnda?.tipo === 'formazione' || inOnda?.tipo === 'presentazione') { interrompi(); coda = null; } manda(tipo, S('inizio')); return; }
     if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, [...S('sviolinata_intervallo'), ...ridi(0.4)]); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }

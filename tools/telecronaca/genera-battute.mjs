@@ -8,7 +8,7 @@ import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SCAMBI, PRESENTAZIONE, FORMAZIONE_APERTURA, MODULI, INFORTUNIO_SQUADRA } from './battute.mjs'
+import { SCAMBI, PRESENTAZIONE, FORMAZIONE_APERTURA, MODULI, INFORTUNIO_SQUADRA, ALLENATORE_CAMBIO, ALLENATORE_ESPULSO } from './battute.mjs'
 
 const QUI = dirname(fileURLToPath(import.meta.url))
 const arg = (k, d) => (process.argv.find(a => a.startsWith(`--${k}=`)) ?? `=${d}`).split('=')[1]
@@ -23,6 +23,7 @@ const [hh, mm] = ora.split(':').map(Number)
 if (hh * 60 + mm >= 20 * 60 + 45 && hh < 23) { console.error('Fermo: siamo vicini alla partita.'); process.exit(1) }
 const CHIAVE = readFileSync(join(homedir(), '.config/specialone/elevenlabs.env'), 'utf8').match(/ELEVENLABS_API_KEY=(\S+)/)[1]
 
+const ALLENATORI = JSON.parse(readFileSync(join(QUI, 'allenatori.json'), 'utf8'))
 const SQUADRE = Object.fromEntries(Object.entries(JSON.parse(readFileSync(join(QUI, 'squadre.json'), 'utf8'))).filter(([k]) => !k.startsWith('_')))
 // «casa di» + articolo: della, del, dei, dell', dello, degli
 function di(detto) {
@@ -43,7 +44,7 @@ function scomponi(b) {
   return { voce, testo: resto }
 }
 
-const lavori = [], manifesto = { scambi: {}, squadre: {}, presentazioni: {}, formazioni: {}, infortuni: {}, moduli: Object.keys(MODULI) }
+const lavori = [], manifesto = { scambi: {}, squadre: {}, presentazioni: {}, formazioni: {}, infortuni: {}, allenatori: {}, moduli: Object.keys(MODULI) }
 const aggiungi = (file, voce, testo) => { if (testo && !existsSync(join(BASE, file))) lavori.push({ file, voce, testo }) }
 
 if (!SOLO || SOLO === 'battute') for (const [cat, lista] of Object.entries(SCAMBI)) {
@@ -71,6 +72,14 @@ for (const [id, sq] of Object.entries(SQUADRE)) {
     aggiungi(file, b[0], b.slice(3).replace('{S}', sq.detto))
     return file
   })
+  if ((!SOLO || SOLO === 'allenatori') && ALLENATORI[id]) {
+    const fai = (lista, tipo) => lista.map((b, n) => {
+      const file = `allenatori/${id}/${tipo}_${n}.mp3`
+      aggiungi(file, b[0], b.slice(3).replace('{A}', ALLENATORI[id]))
+      return file
+    })
+    manifesto.allenatori[id] = { cambio: fai(ALLENATORE_CAMBIO, 'cambio'), espulso: fai(ALLENATORE_ESPULSO, 'espulso') }
+  }
   if (!SOLO || SOLO === 'formazioni') {
     manifesto.formazioni[id] = {}
     for (const [modulo, detto] of Object.entries(MODULI)) {

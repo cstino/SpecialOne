@@ -638,6 +638,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     C.style.setProperty('--durata', `${Math.max(1.5, secondi).toFixed(2)}s`);
     C.classList.remove('su'); void C.offsetWidth; C.classList.add('su');
     fischia('lungo');
+    tc?.evento('allenatore_espulso', { l: lato });
     if (!(com && lato === IO)) cronaca(`Espulso l\u2019allenatore di ${squadre[lato].sigla}`, fase === 'gioco' ? minutoA(oraDiGioco()) : '', 'rosso', 'rosso', lato, `Allenatore \u00b7 ${siglaSq(lato)}`, 'Espulso dall\u2019arbitro');
   }
 

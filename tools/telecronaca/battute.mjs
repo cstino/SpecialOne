@@ -128,6 +128,19 @@ export const SCAMBI = {
     ['G: Cambio. {GIOCATORE...}', 'G: entra in campo.', 'D: Forze fresche, può cambiare la partita.'],
     ['G: {GIOCATORE...} entra in campo.', 'D: Mossa dell\'allenatore, vediamo se paga. Qualcuno che paga, finalmente.'],
   ],
+  // commento tecnico di Davìd dopo un cambio (il nome dell'allenatore lo dice Giuseppe, frase per squadra)
+  cambio_tecnico: [
+    ['D: Cambio logico. Serve gamba in mezzo al campo, e lui l\'ha capito.'],
+    ['D: [ironico] Cambio coraggioso. O disperato. Con questi allenatori la differenza è sottile.'],
+    ['D: Mossa giusta, Giuseppe. Forze fresche e più equilibrio. Lo dico da tecnico.'],
+    ['D: Non lo capisco, questo cambio. Toglie l\'unico che stava giocando.'],
+    ['D: Cambio per gestire. Si accontenta, e la Disgraziata competizione premia chi si accontenta.'],
+  ],
+  espulsione_allenatore: [
+    ['D: [sbotta] Giusto così. In panchina ci vuole educazione, maledetto idiota.'],
+    ['D: [ironico] Un uomo di carattere, Giuseppe. Peccato che il carattere non faccia gol.'],
+    ['D: Se lo facesse in Confindustria, lo accompagnerebbero alla porta. E infatti.'],
+  ],
   recupero: [
     ['G: Si va avanti ancora qualche minuto.', 'D: Minuti preziosi. Può succedere di tutto.'],
     ['G: Siamo nel recupero!', 'D: Adesso conta solo la testa.'],
@@ -310,6 +323,11 @@ export const INFORTUNIO_SQUADRA = [
   'D: [drammatico] È una notizia drammatica, terribile, per {S}.',
   'D: [con la voce rotta] Una notizia drammatica. Terribile. Per {S}, e per tutti noi.',
 ]
+
+// per squadra (A = come si chiama l'allenatore, tools/telecronaca/allenatori.json): Giuseppe sui cambi e sulle
+// espulsioni degli allenatori, frase intera (committente, 18/12/2026)
+export const ALLENATORE_CAMBIO = ['G: Si muove {A}: cambio.', 'G: {A} mette mano alla panchina.', 'G: Cambio deciso da {A}.']
+export const ALLENATORE_ESPULSO = ['G: [urlando] Espulso {A}! L\'arbitro lo manda negli spogliatoi!', 'G: [concitato] {A} cacciato dall\'arbitro! Fuori!']
 
 // per squadra e modulo: frase intera
 export const FORMAZIONE_APERTURA = 'G: [energico] Amici miei, {S} si presenta con il {MODULO}!'
