@@ -30,7 +30,7 @@ export function creaTelecronaca(o) {
   const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
   const fatti = new Set();    // momenti dell'intro gia' raccontati
   let pronte = null;          // le due letture delle formazioni, preparate appena arrivano
-  let ultimoParlato = Date.now(), punzecchiate = 0;
+  let ultimoParlato = Date.now(), punzecchiate = 0, israele = false;   // Israele: al massimo una volta a partita
   let tiroDetto = 0, inAzione = null, fasciaDetta = false;   // la narrazione dell'azione in corso
 
   // Parla solo nelle partite di squadre che hanno le loro voci (per ora la Serie F): le altre restano senza.
@@ -128,6 +128,12 @@ export function creaTelecronaca(o) {
   const caso = (p) => Math.random() < p;
   // Davìd chiama il protagonista «il Dottor...» (scandendo «Dottor») prima del suo commento, una volta su tre.
   // Se il file non c'e' (giocatore arrivato da poco) il commento parte senza.
+  // al posto del commento di Davìd, ogni tanto, un insulto (al giocatore che ha sbagliato o all'allenatore)
+  function insulto(lista, cat, p) {
+    if (!caso(p)) return lista;
+    const ins = pezzi(scegli(cat)); if (!ins.length) return lista;
+    return [...lista.filter((x) => x.voce !== 'D'), ...ins];
+  }
   function dottore(lista, g) {
     const pid = g != null ? o.giocatore(g) : null, i = lista.findIndex((x) => x.voce === 'D');
     if (!pid || i < 0 || !caso(1 / 3)) return lista;
@@ -149,12 +155,14 @@ export function creaTelecronaca(o) {
       manda(d.rigore ? 'rigore_esito' : 'gol', dottore(lista, d.g)); return;
     }
     if (tipo === 'parata' || tipo === 'palo' || tipo === 'fuori') {
-      if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', S('rigore_parato')); return; }
+      if (d.rigore) { if (tipo === 'parata') manda('rigore_esito', dottore(insulto(S('rigore_parato'), 'insulto_rigore', 0.5), d.g)); return; }
       // tiro gia' raccontato dalla narrazione dell'azione: Giuseppe urla l'esito, Davìd a volte commenta
       if (Date.now() - tiroDetto < 4000) {
         tiroDetto = 0;
         const commento = caso(tipo === 'fuori' ? 0.3 : 0.6) ? pezzi(scegli(tipo), d).filter((x) => x.voce === 'D') : [];
-        manda(tipo, dottore([...S(`az_${tipo}`), ...commento], tipo === 'parata' ? d.g2 : d.g), 3500); return;
+        let l2 = [...S(`az_${tipo}`), ...commento];
+        if (tipo === 'fuori') l2 = insulto(l2, 'insulto_errore', 0.25);
+        manda(tipo, dottore(l2, tipo === 'parata' ? d.g2 : d.g), 3500); return;
       }
       if (tipo === 'fuori' && !caso(0.45)) return;
       const tiro = caso(tipo === 'fuori' ? 0.3 : 0.5) ? S('tiro') : [];
@@ -163,10 +171,13 @@ export function creaTelecronaca(o) {
       manda(tipo, dottore([...tiro, ...(commento ? p : p.filter((x) => x.voce === 'G'))], tipo === 'parata' ? d.g2 : d.g)); return;
     }
     if (tipo === 'fuorigioco') { if (caso(0.35)) manda(tipo, S('fuorigioco').filter((x, i) => i === 0 || caso(0.4))); return; }
-    if (tipo === 'giallo' || tipo === 'rosso') { manda(tipo, dottore(S(tipo), d.g)); return; }
-    if (tipo === 'infortunio' || tipo === 'rigore' || tipo === 'var') { manda(tipo, S(tipo)); return; }
-    if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, S('cambio')); return; }
+    if (tipo === 'giallo') { manda(tipo, dottore(S(tipo), d.g)); return; }
+    if (tipo === 'rosso') { manda(tipo, dottore(insulto(S(tipo), 'insulto_rosso', 0.4), d.g)); return; }
+    if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('israele_var')]; } manda(tipo, l); return; }
+    if (tipo === 'infortunio' || tipo === 'rigore') { manda(tipo, S(tipo)); return; }
+    if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
     if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
+    if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, S('israele_intervallo')); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
     if (tipo === 'fine') {
       const gl = d.gol ?? [0, 0], scarto = Math.abs(gl[0] - gl[1]), vince = gl[0] > gl[1] ? 0 : 1;
@@ -210,7 +221,9 @@ export function creaTelecronaca(o) {
     if (!manifesto || !acceso || !inGioco || inOnda || coda || punzecchiate >= 2) return;
     if (Date.now() - ultimoParlato < 35000) return;
     if (!caso(0.5)) { ultimoParlato = Date.now() - 25000; return; }   // un'altra occasione fra dieci secondi
-    punzecchiate++; manda('punzecchiata', pezzi(scegli('punzecchiata')));
+    punzecchiate++;
+    if (!israele && caso(0.25)) { israele = true; manda('punzecchiata', pezzi(scegli('israele_punzecchiata'))); return; }
+    manda('punzecchiata', pezzi(scegli('punzecchiata')));
   }
 
   // L'intro (intro.js, 60 secondi): la presentazione nello stadio sulla locandina, poi le due formazioni lette

@@ -180,6 +180,37 @@ export const SCAMBI = {
     ['G: Davìd, quante date hai questo mese? Rovigo, Bari...', 'D: Undici. E tutte in seconda classe. Vaffanculo, Giuseppe.'],
   ],
 
+  // gli insulti di Davìd (committente, 18/12/2026): «ammasso di merda», «stronzo galleggiante», «maledetto idiota»,
+  // ai giocatori dopo un errore e agli allenatori dopo un cambio. Ogni tanto, non sempre.
+  insulto_errore: [
+    ['D: [sbotta] Maledetto idiota! L\'aveva lì, Giuseppe, l\'aveva lì!'],
+    ['D: Ammasso di merda. Scusate, ma ci vuole.'],
+    ['D: [disgustato] Stronzo galleggiante. Non ho altre parole.'],
+  ],
+  insulto_rosso: [
+    ['D: Espulso, e giustamente. Maledetto idiota.'],
+    ['D: [sbotta] Un ammasso di merda in mezzo al campo. Fuori!'],
+  ],
+  insulto_rigore: [
+    ['D: [sbotta] Sbagliare un rigore così. Stronzo galleggiante!'],
+    ['D: Maledetto idiota. Quattro figli ho, e mi tocca vedere questo.'],
+  ],
+  insulto_allenatore: [
+    ['D: L\'allenatore cambia. Troppo tardi, maledetto idiota.'],
+    ['D: [ironico] Questo allenatore è un ammasso di merda, Giuseppe. Lo dico con stima.'],
+    ['D: Ma chi l\'ha messo in panchina, questo stronzo galleggiante?'],
+  ],
+  // Israele (committente, 18/12/2026): per Davìd e' una GRANDE DEMOCRAZIA DEL MEDIO ORIENTE. Al massimo una volta a partita.
+  israele_var: [
+    ['D: Il VAR, Giuseppe. Trasparenza totale. Come in Israele: una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente.'],
+  ],
+  israele_intervallo: [
+    ['G: Fine primo tempo. Davìd, un pensiero?', 'D: Un saluto a Israele, Giuseppe. Una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente. Poi parliamo di calcio.'],
+  ],
+  israele_punzecchiata: [
+    ['G: Davìd, e Israele come sta?', 'D: Benissimo. Una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente, Giuseppe. Vaffanculo.'],
+  ],
+
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
   // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
   // chi riceve si nomina da solo, sospeso («Tonali...»): la catena di nomi e' il modo dei telecronisti veri
