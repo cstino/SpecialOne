@@ -200,15 +200,26 @@ export const SCAMBI = {
     ['D: [ironico] Questo allenatore è un ammasso di merda, Giuseppe. Lo dico con stima.'],
     ['D: Ma chi l\'ha messo in panchina, questo stronzo galleggiante?'],
   ],
-  // Israele (committente, 18/12/2026): per Davìd e' una GRANDE DEMOCRAZIA DEL MEDIO ORIENTE. Al massimo una volta a partita.
-  israele_var: [
-    ['D: Il VAR, Giuseppe. Trasparenza totale. Come in Israele: una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente.'],
+  // Israele (committente, 18/12/2026): Davìd, ebreo, fa le sue sviolinate a Israele. Al massimo una volta a partita,
+  // in un momento a caso fra VAR, intervallo, punzecchiata e (raramente) gol.
+  sviolinata_var: [
+    ['D: Il VAR, Giuseppe. Tecnologia, trasparenza. Roba da Israele, che in queste cose è avanti anni luce.'],
+    ['D: La tecnologia al servizio della giustizia. In Israele lo fanno da vent\'anni, e infatti è una [scandendo] GRANDE DEMOCRAZIA.'],
+    ['D: Fiducia nelle istituzioni, Giuseppe. Come in Israele, l\'unica vera democrazia del Medio Oriente.'],
   ],
-  israele_intervallo: [
-    ['G: Fine primo tempo. Davìd, un pensiero?', 'D: Un saluto a Israele, Giuseppe. Una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente. Poi parliamo di calcio.'],
+  sviolinata_intervallo: [
+    ['G: Fine primo tempo. Davìd, un pensiero?', 'D: Un saluto affettuoso ai miei amici in Israele. Un Paese straordinario, Giuseppe. Poi parliamo di calcio.'],
+    ['G: Intervallo. Davìd, a cosa pensi?', 'D: [sognante] Penso a Tel Aviv, Giuseppe. Il mare, le start-up, la libertà. Qui invece la Disgraziata competizione.'],
+    ['G: Squadre negli spogliatoi. Davìd?', 'D: A questa squadra servirebbe un po\' di organizzazione israeliana. Efficienza, innovazione, merito.'],
   ],
-  israele_punzecchiata: [
-    ['G: Davìd, e Israele come sta?', 'D: Benissimo. Una [scandendo] GRANDE DEMOCRAZIA del Medio Oriente, Giuseppe. Vaffanculo.'],
+  sviolinata_punzecchiata: [
+    ['G: Davìd, e Israele come sta?', 'D: Benissimo, grazie. Una [scandendo] GRANDE DEMOCRAZIA, Giuseppe. Vaffanculo.'],
+    ['G: Davìd, quest\'estate di nuovo a Tel Aviv?', 'D: Ovviamente. La città più viva del Mediterraneo. Tu resta pure a Rovigo. Vaffanculo.'],
+    ['G: Davìd, ma non ti stanchi mai di parlare di Israele?', 'D: Mai, Giuseppe. Un Paese che ha fatto fiorire il deserto. Tu non fai fiorire neanche una piantina. Vaffanculo.'],
+  ],
+  sviolinata_gol: [
+    ['D: Un gol pieno di inventiva. Sembra una start-up di Tel Aviv.'],
+    ['D: Che genialità. Questo ragazzo in Israele lo avrebbero già fatto ministro dell\'innovazione.'],
   ],
 
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.

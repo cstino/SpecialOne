@@ -150,6 +150,7 @@ export function creaTelecronaca(o) {
       let lista = d.rigore ? S('rigore_gol') : [...S('gol_annuncio'), ...(caso(0.5) ? S('gol_squadra') : [])];
       if (!d.rigore) {
         if (d.minuto >= 85) lista.push(...S('gol_finale'));
+        else if (!israele && caso(0.08)) { israele = true; lista.push(...S('sviolinata_gol')); }
         else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
       }
       manda(d.rigore ? 'rigore_esito' : 'gol', dottore(lista, d.g)); return;
@@ -173,11 +174,11 @@ export function creaTelecronaca(o) {
     if (tipo === 'fuorigioco') { if (caso(0.35)) manda(tipo, S('fuorigioco').filter((x, i) => i === 0 || caso(0.4))); return; }
     if (tipo === 'giallo') { manda(tipo, dottore(S(tipo), d.g)); return; }
     if (tipo === 'rosso') { manda(tipo, dottore(insulto(S(tipo), 'insulto_rosso', 0.4), d.g)); return; }
-    if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('israele_var')]; } manda(tipo, l); return; }
+    if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('sviolinata_var')]; } manda(tipo, l); return; }
     if (tipo === 'infortunio' || tipo === 'rigore') { manda(tipo, S(tipo)); return; }
     if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
     if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
-    if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, S('israele_intervallo')); return; }
+    if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, S('sviolinata_intervallo')); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
     if (tipo === 'fine') {
       const gl = d.gol ?? [0, 0], scarto = Math.abs(gl[0] - gl[1]), vince = gl[0] > gl[1] ? 0 : 1;
@@ -222,7 +223,7 @@ export function creaTelecronaca(o) {
     if (Date.now() - ultimoParlato < 35000) return;
     if (!caso(0.5)) { ultimoParlato = Date.now() - 25000; return; }   // un'altra occasione fra dieci secondi
     punzecchiate++;
-    if (!israele && caso(0.25)) { israele = true; manda('punzecchiata', pezzi(scegli('israele_punzecchiata'))); return; }
+    if (!israele && caso(0.25)) { israele = true; manda('punzecchiata', pezzi(scegli('sviolinata_punzecchiata'))); return; }
     manda('punzecchiata', pezzi(scegli('punzecchiata')));
   }
 
