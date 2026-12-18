@@ -6,9 +6,11 @@
 //
 // Ogni scambio e' una lista di battute; ogni battuta e' "G: testo" o "D: testo". Tra [ ] le indicazioni di tono
 // (non vengono lette). I segnaposto si montano in partita con i file a parte:
-//   {GIOCATORE}  nome del giocatore, tono normale     {GIOCATORE!}  urlato
+//   {GIOCATORE}  nome del giocatore, tono normale     {GIOCATORE!}  urlato     {GIOCATORE...}  sospeso
 //   {SQUADRA}    squadra con l'articolo, Giuseppe     {SQUADRA!}    urlato
-// Un segnaposto va sempre in fondo alla battuta: il testo prima diventa un file, il nome un altro.
+// Un segnaposto sta in fondo o in testa alla battuta: il testo diventa un file, il nome un altro.
+// Regola (18/12/2026, committente): il nome non chiude mai una frase lasciata a meta' («Segna...», «Gol di...»):
+// lo stacco si sente proprio li'. Il nome viene per primo, oppure da solo dopo una frase gia' finita.
 // Le battute senza segnaposto sono un file intero.
 
 export const SCAMBI = {
@@ -20,14 +22,14 @@ export const SCAMBI = {
   ],
   // il gol: prima l'annuncio (uno a caso), poi a volte «Segna {SQUADRA!}», poi il commento di Davìd scelto per contesto
   gol_annuncio: [
-    ['G: [urlando] GOOOL! Gol di {GIOCATORE!}'],
-    ['G: [urlando] Amici mieiiii! GOOOL! Gol di {GIOCATORE!}'],
-    ['G: [urlando] Beeehh, amico mioooo! GOOOL! Segna {GIOCATORE!}'],
-    ['G: [urlando] GOOOL! Rete di {GIOCATORE!}'],
+    ['G: [urlando] GOOOL! GOOOL! {GIOCATORE!}'],
+    ['G: [urlando] Amici mieiiii! GOOOL! {GIOCATORE!}'],
+    ['G: [urlando] Beeehh, amico mioooo! GOOOL! {GIOCATORE!}'],
+    ['G: [urlando] RETE! RETE! {GIOCATORE!}'],
   ],
   gol_squadra: [
-    ['G: [urlando] Segna {SQUADRA!}'],
-    ['G: [urlando] Passa in vantaggio {SQUADRA!}'],
+    ['G: {SQUADRA!} [urlando] passa!'],
+    ['G: {SQUADRA!} [urlando] in festa!'],
   ],
   gol_commento: [
     ['D: [entusiasta] Che freddezza! Questo gol lo dedico ai miei quattro figli, che stasera mangiano grazie a lui.'],
@@ -60,9 +62,9 @@ export const SCAMBI = {
     ['G: [urlando] A tempo quasi scaduto!', 'D: [ride] E adesso voglio vedere chi ha il coraggio di guardare l\'orologio. Io sì: ho il treno per Bari alle undici.'],
   ],
   tiro: [ // l'attacco prima dell'esito, quando l'azione non e' stata raccontata
-    ['G: Tiro di {GIOCATORE}'],
-    ['G: [eccitato] Ci prova {GIOCATORE}'],
-    ['G: Conclusione di {GIOCATORE}'],
+    ['G: {GIOCATORE...} [eccitato] tira!'],
+    ['G: {GIOCATORE...} [eccitato] ci prova!'],
+    ['G: {GIOCATORE...} calcia!'],
   ],
   parata: [
     ['G: [sorpreso] Parata! Che parata!', 'D: Riflessi incredibili. Intervento decisivo.'],
@@ -85,15 +87,15 @@ export const SCAMBI = {
     ['G: Sul fondo.', 'D: Almeno ci prova. Serve coraggio. Lo stesso che serve a me per aprire la posta.'],
   ],
   giallo: [
-    ['G: Giallo per {GIOCATORE}', 'D: Ammonizione giusta, entrata in ritardo.'],
-    ['G: Ammonito {GIOCATORE}', 'D: [serio] Adesso deve stare attento. Un altro intervento così e sono guai.'],
-    ['G: Cartellino giallo per {GIOCATORE}', 'D: Fallo tattico, l\'ha fatto apposta. Io lo segnalerei all\'avvocato dottor Cinetto.'],
-    ['G: Giallo per {GIOCATORE}', 'D: Proteste inutili, il giallo ci sta tutto.'],
+    ['G: {GIOCATORE...} cartellino giallo.', 'D: Ammonizione giusta, entrata in ritardo.'],
+    ['G: {GIOCATORE...} ammonito.', 'D: [serio] Adesso deve stare attento. Un altro intervento così e sono guai.'],
+    ['G: {GIOCATORE...} finisce sul taccuino dell\'arbitro.', 'D: Fallo tattico, l\'ha fatto apposta. Io lo segnalerei all\'avvocato dottor Cinetto.'],
+    ['G: {GIOCATORE...} giallo.', 'D: Proteste inutili, il giallo ci sta tutto.'],
   ],
   rosso: [
-    ['G: [sorpreso] Rosso! Espulso {GIOCATORE}', 'D: [serio] Entrata pericolosa. Non si può, Giuseppe.'],
-    ['G: [sorpreso] Cartellino rosso per {GIOCATORE}', 'D: Adesso è tutta in salita, in dieci uomini.'],
-    ['G: [sorpreso] Rosso diretto! Fuori {GIOCATORE}', 'D: Espulsione sacrosanta. E se protesta, gli arriva la querela tramite l\'avvocato dottor Cinetto.'],
+    ['G: [sorpreso] Rosso! Rosso! {GIOCATORE...}', 'G: è espulso!', 'D: [serio] Entrata pericolosa. Non si può, Giuseppe.'],
+    ['G: {GIOCATORE...} [sorpreso] cartellino rosso!', 'D: Adesso è tutta in salita, in dieci uomini.'],
+    ['G: [sorpreso] Rosso diretto! {GIOCATORE...}', 'G: fuori!', 'D: Espulsione sacrosanta. E se protesta, gli arriva la querela tramite l\'avvocato dottor Cinetto.'],
   ],
   rigore: [
     ['G: [eccitato] Rigore! L\'arbitro indica il dischetto!', 'D: Contatto netto, non ci sono dubbi.'],
@@ -101,8 +103,8 @@ export const SCAMBI = {
     ['G: Rigore!', 'D: Adesso serve sangue freddo.'],
   ],
   rigore_gol: [
-    ['G: [urlando] Gol! Trasforma {GIOCATORE!}', 'D: Portiere da una parte, pallone dall\'altra.'],
-    ['G: [urlando] Gol! Non sbaglia {GIOCATORE!}', 'D: Rigore perfetto, angolato e forte.'],
+    ['G: {GIOCATORE!} [urlando] non sbaglia! GOL!', 'D: Portiere da una parte, pallone dall\'altra.'],
+    ['G: [urlando] GOL! Dal dischetto! {GIOCATORE!}', 'D: Rigore perfetto, angolato e forte.'],
   ],
   rigore_parato: [
     ['G: [urlando] Parato! Il portiere para il rigore!', 'D: [incredulo] Ha letto tutto! Questo vale come un gol.'],
@@ -119,12 +121,12 @@ export const SCAMBI = {
     ['G: [teso] Il VAR sta controllando.', 'D: Nessuno esulta ancora.'],
   ],
   infortunio: [
-    ['G: Resta a terra {GIOCATORE}', 'D: [preoccupato] Speriamo non sia niente di grave.'],
-    ['G: Problema per {GIOCATORE}', 'D: Sembra un problema muscolare. E qui la mutua non copre niente.'],
+    ['G: {GIOCATORE...} resta a terra.', 'D: [preoccupato] Speriamo non sia niente di grave.'],
+    ['G: {GIOCATORE...} si tocca la coscia. Problema muscolare.', 'D: Sembra un problema serio. E qui la mutua non copre niente.'],
   ],
   cambio: [
-    ['G: Cambio: entra {GIOCATORE}', 'D: Forze fresche, può cambiare la partita.'],
-    ['G: Sostituzione, in campo {GIOCATORE}', 'D: Mossa dell\'allenatore, vediamo se paga. Qualcuno che paga, finalmente.'],
+    ['G: Cambio. {GIOCATORE...}', 'G: entra in campo.', 'D: Forze fresche, può cambiare la partita.'],
+    ['G: {GIOCATORE...} entra in campo.', 'D: Mossa dell\'allenatore, vediamo se paga. Qualcuno che paga, finalmente.'],
   ],
   recupero: [
     ['G: Si va avanti ancora qualche minuto.', 'D: Minuti preziosi. Può succedere di tutto.'],
@@ -153,8 +155,8 @@ export const SCAMBI = {
     ['G: Triplice fischio! Grazie a tutti, alla prossima!', 'D: [sorride] Alla prossima, Giuseppe. Buonanotte a tutti. E ricordate: Disgraziata competizione.'],
   ],
   fine_vince: [
-    ['G: [urlando] Vince {SQUADRA!}', 'D: [ironico] E stanotte qualcuno dorme sereno. Qualcun altro riapre il mercato alle sette.'],
-    ['G: [urlando] Vince {SQUADRA!}', 'D: Meritato. Per chi ha perso: domani è un altro giorno. Peggiore, probabilmente.'],
+    ['G: {SQUADRA!} [urlando] vince la partita!', 'D: [ironico] E stanotte qualcuno dorme sereno. Qualcun altro riapre il mercato alle sette.'],
+    ['G: [urlando] È finita! {SQUADRA!}', 'G: [urlando] porta a casa i tre punti!', 'D: Meritato. Per chi ha perso: domani è un altro giorno. Peggiore, probabilmente.'],
   ],
   // le formazioni nell'intro: dopo la frase «{squadra} si presenta con il {modulo}» (FORMAZIONE_APERTURA)
   reparto_porta: [['G: In porta...'], ['G: Tra i pali...']],
@@ -166,7 +168,7 @@ export const SCAMBI = {
     ['D: Scelte chiare. Vedremo se il campo darà ragione.'],
     ['D: [ironico] Undici giocatori. Almeno quello è giusto.'],
   ],
-  ospite: [['G: Di fronte, stasera, {SQUADRA}'], ['G: Dall\'altra parte {SQUADRA}']],
+  ospite: [['G: {SQUADRA} gli avversari di stasera.'], ['G: {SQUADRA} dall\'altra parte.']],
 
   // le punzecchiate: Giuseppe lo prende in giro, Davìd lo manda a quel paese (al massimo due a partita)
   punzecchiata: [
@@ -180,16 +182,17 @@ export const SCAMBI = {
 
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
   // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
-  az_passa: [['G: per {GIOCATORE}'], ['G: la passa a {GIOCATORE}'], ['G: scarica su {GIOCATORE}']],
-  az_filtrante: [['G: [eccitato] palla filtrante per {GIOCATORE}'], ['G: [eccitato] in profondità per {GIOCATORE}']],
-  az_lancio: [['G: lancio lungo per {GIOCATORE}']],
-  az_dribbling: [['G: [eccitato] salta l\'uomo {GIOCATORE}'], ['G: [eccitato] va via {GIOCATORE}'], ['G: [eccitato] che finta di {GIOCATORE}']],
+  // chi riceve si nomina da solo, sospeso («Tonali...»): la catena di nomi e' il modo dei telecronisti veri
+  az_passa: [['G: {GIOCATORE...}']],
+  az_filtrante: [['G: [eccitato] palla filtrante! {GIOCATORE...}'], ['G: [eccitato] in profondità! {GIOCATORE...}']],
+  az_lancio: [['G: lancio lungo! {GIOCATORE...}']],
+  az_dribbling: [['G: {GIOCATORE...} [eccitato] salta l\'uomo!'], ['G: {GIOCATORE...} [eccitato] va via!'], ['G: {GIOCATORE...} [eccitato] che finta!']],
   az_fascia: [['G: va via sulla fascia...'], ['G: se ne va sull\'esterno...']],
-  az_cross: [['G: la mette in mezzo...'], ['G: cross di {GIOCATORE}'], ['G: palla in area...']],
-  az_testa: [['G: [urlando] IL COLPO DI TESTA DI {GIOCATORE!}'], ['G: [urlando] DI TESTA {GIOCATORE!}']],
-  az_tiro: [['G: [urlando] TIRO DI {GIOCATORE!}'], ['G: [urlando] CALCIA {GIOCATORE!}']],
-  az_lontano: [['G: [urlando] CI PROVA DA FUORI {GIOCATORE!}'], ['G: [urlando] DALLA DISTANZA {GIOCATORE!}']],
-  az_volo: [['G: [urlando] AL VOLO {GIOCATORE!}']],
+  az_cross: [['G: la mette in mezzo...'], ['G: {GIOCATORE...} cross!'], ['G: palla in area...']],
+  az_testa: [['G: [urlando] IL COLPO DI TESTA! {GIOCATORE!}'], ['G: [urlando] DI TESTA! {GIOCATORE!}']],
+  az_tiro: [['G: {GIOCATORE!} [urlando] TIRA!'], ['G: [urlando] IL TIRO! {GIOCATORE!}']],
+  az_lontano: [['G: [urlando] CI PROVA DA FUORI! {GIOCATORE!}'], ['G: {GIOCATORE!} [urlando] DALLA DISTANZA!']],
+  az_volo: [['G: [urlando] AL VOLO! {GIOCATORE!}']],
   az_fuori: [['G: [urlando] FUORI DI NULLA!'], ['G: [urlando] ALTO!'], ['G: [urlando] LARGO DI POCO!']],
   az_parata: [['G: [urlando] PARATA!'], ['G: [urlando] RESPINGE IL PORTIERE!']],
   az_palo: [['G: [urlando] PALO!'], ['G: [urlando] TRAVERSA!']],

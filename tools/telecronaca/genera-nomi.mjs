@@ -56,7 +56,7 @@ const sql = BACINO ? SQL_BACINO : SQL_ROSE
 const righe = execFileSync('docker', ['exec', '-i', 'supabase-db', 'psql', '-U', 'postgres', '-At', '-F', '\t', '-c', sql], { encoding: 'utf8' })
   .trim().split('\n').filter(Boolean).map(r => { const [id, nome] = r.split('\t'); return { id, detto: cognome(nome) } })
 
-const TONI = { normale: t => `${t}.`, urlato: t => `[urlando] ${t}!` }
+const TONI = { normale: t => `${t}.`, urlato: t => `[urlando] ${t}!`, sospeso: t => `${t}...` }   // sospeso: nelle catene di passaggi
 for (const tono of Object.keys(TONI)) mkdirSync(join(USCITA, tono), { recursive: true })
 
 const lavori = []

@@ -52,7 +52,7 @@ export function creaTelecronaca(o) {
       buffer.set(url, !c ? Promise.resolve(null) : fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null))
         .then((ab) => (ab ? new Promise((ok) => c.decodeAudioData(ab, ok, () => ok(null))) : null)).catch(() => null)
         // chi e' arrivato in rosa da poche ore puo' non avere ancora il nome urlato: si usa quello normale
-        .then((b) => (b || !file.startsWith('nomi/urlato/') ? b : carica(file.replace('nomi/urlato/', 'nomi/normale/')))));
+        .then((b) => (b || !/^nomi\/(urlato|sospeso)\//.test(file) ? b : carica(file.replace(/^nomi\/(urlato|sospeso)\//, 'nomi/normale/')))));
     }
     return buffer.get(url);
   }
@@ -66,7 +66,8 @@ export function creaTelecronaca(o) {
     usati.set(cat, [...recenti, i].slice(-Math.max(1, Math.floor(lista.length / 2))));
     return lista[i];
   }
-  const nomeGiocatore = (id, urlato) => { const pid = id != null ? o.giocatore(id) : null; return pid ? `nomi/${urlato ? 'urlato' : 'normale'}/${pid}.mp3` : null; };
+  // tono: true o 'urlato', 'sospeso' («Tonali...», nelle catene), altrimenti normale
+  const nomeGiocatore = (id, tono) => { const pid = id != null ? o.giocatore(id) : null; return pid ? `nomi/${tono === true || tono === 'urlato' ? 'urlato' : tono === 'sospeso' ? 'sospeso' : 'normale'}/${pid}.mp3` : null; };
   const nomeSquadra = (lato, urlato) => manifesto?.squadre?.[o.squadre[lato]]?.[urlato ? 'urlato' : 'normale'] ?? null;
 
   // uno scambio del manifesto -> pezzi da suonare [{ voce, file }]. Se manca un nome, la battuta col nome si salta.
@@ -74,10 +75,12 @@ export function creaTelecronaca(o) {
     const out = [];
     for (const b of scambio ?? []) {
       let nome = null;
-      if (b.slot === 'giocatore') { nome = nomeGiocatore(d.g, b.urlato); if (!nome) continue; }
+      if (b.slot === 'giocatore') { nome = nomeGiocatore(d.g, b.urlato ? 'urlato' : b.sospeso ? 'sospeso' : 'normale'); if (!nome) continue; }
       if (b.slot === 'squadra') { nome = nomeSquadra(d.l, b.urlato); if (!nome) continue; }
-      if (b.file) out.push({ voce: b.voce, file: b.file });
-      if (nome) out.push({ voce: b.voce, file: nome, attacca: true });
+      // il nome in testa (b.prima) o in fondo; mai in mezzo a una frase lasciata a meta'
+      if (nome && b.prima) out.push({ voce: b.voce, file: nome });
+      if (b.file) out.push({ voce: b.voce, file: b.file, ...(nome && b.prima ? { attacca: true } : {}) });
+      if (nome && !b.prima) out.push({ voce: b.voce, file: nome, attacca: true });
     }
     return out;
   }
@@ -112,7 +115,7 @@ export function creaTelecronaca(o) {
     let t = c.currentTime + 0.05, ultimaVoce = null;
     voce.lista.forEach((x, i) => {
       const b = bufs[i]; if (!b) return;
-      if (ultimaVoce) t += x.attacca ? 0.02 : x.elenco ? 0.05 : (ultimaVoce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE);
+      if (ultimaVoce) t += x.attacca ? 0.06 : x.elenco ? 0.05 : (ultimaVoce === x.voce ? PAUSA_STESSA_VOCE : PAUSA_CAMBIO_VOCE);
       const s = c.createBufferSource(); s.buffer = b; s.connect(uscita); s.start(t);
       mio.sorgenti.push(s); t += b.duration; ultimaVoce = x.voce;
     });
@@ -182,7 +185,7 @@ export function creaTelecronaca(o) {
       manda('tiro', lista); return;
     }
     if (!occasione) { inAzione = null; fasciaDetta = false; return; }
-    const nomina = (g) => (inAzione === g ? [] : [{ voce: 'G', file: nomeGiocatore(g, false) }].filter((x) => x.file));
+    const nomina = (g) => (inAzione === g ? [] : [{ voce: 'G', file: nomeGiocatore(g, 'sospeso') }].filter((x) => x.file));
     let lista = [];
     if ((e.tipo === 'passaggio' || e.tipo === 'filtrante' || e.tipo === 'lancio') && e.ok && e.g2 != null) {
       const cat = e.tipo === 'filtrante' ? 'az_filtrante' : e.tipo === 'lancio' ? 'az_lancio' : 'az_passa';
@@ -226,7 +229,7 @@ export function creaTelecronaca(o) {
     const REP = { GK: 'porta', CB: 'difesa', LB: 'difesa', RB: 'difesa', LWB: 'difesa', RWB: 'difesa', CDM: 'centrocampo', CM: 'centrocampo',
       LM: 'centrocampo', RM: 'centrocampo', CAM: 'centrocampo', LW: 'attacco', RW: 'attacco', CF: 'attacco', ST: 'attacco' };
     for (const rep of ['porta', 'difesa', 'centrocampo', 'attacco']) {
-      const chi = sq.undici.filter((g) => (REP[g.slot] ?? 'centrocampo') === rep).map((g) => (g.pid ? `nomi/normale/${g.pid}.mp3` : nomeGiocatore(g.id, false))).filter(Boolean);
+      const chi = sq.undici.filter((g) => (REP[g.slot] ?? 'centrocampo') === rep).map((g) => (g.pid ? `nomi/sospeso/${g.pid}.mp3` : nomeGiocatore(g.id, 'sospeso'))).filter(Boolean);
       if (!chi.length) continue;
       lista.push(...pezzi(scegli(`reparto_${rep}`)));
       for (const f of chi) lista.push({ voce: 'G', file: f, elenco: true });
@@ -237,6 +240,7 @@ export function creaTelecronaca(o) {
 
   return {
     evento, intro, azione, tick,
+    pronta: () => !!manifesto && acceso,   // ha le voci di questa partita e l'audio e' acceso
     acceso(si) { if (si === undefined) return acceso; acceso = !!si; if (!acceso) { interrompi(); coda = null; } return acceso; },
     sblocca() { const c = audio(); if (c?.state === 'suspended') c.resume().catch(() => {}); },
     ferma() { interrompi(); coda = null; },

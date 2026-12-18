@@ -64,6 +64,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     try { const a = window.parent !== window ? window.parent.__s1Suoni?.sigla : null; if (a) { dallApp = true; a.pause(); a.muted = false; vol(a, 1); a.loop = true; a.src = suoni.sigla; a.load?.(); return a; } } catch { /* altra origine */ }
     return Object.assign(new Audio(suoni.sigla), { loop: true, preload: 'auto' }); })();
   let siglaSfuma = null;
+  const SIGLA_SOTTO_VOCI = 0.3;
   function fermaSigla(piano) {
     if (!sigla || sigla.paused || siglaSfuma) return;
     if (!piano) { sigla.pause(); return; }
@@ -76,7 +77,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     if (!sigla) return;
     const dentro = mancano != null && mancano > 0 && mancano <= DURATA_INTRO;
     if (!dentro || !audio) { fermaSigla(dentro ? false : true); return; }
+    // con la telecronaca la sigla resta bassa e costante per tutta l'intro, sotto le voci (committente, 18/12/2026):
+    // abbassarla solo mentre parlano la faceva salire e scendere a ogni pausa
+    const livello = tc?.pronta() ? SIGLA_SOTTO_VOCI : 1;
+    if (!sigla.paused && !siglaSfuma && Math.abs(vol(sigla) - livello) > 0.01) vol(sigla, livello);
     if (!sigla.paused || siglaSfuma) return;
+    vol(sigla, livello);
     const d = sigla.duration, pos = DURATA_INTRO - mancano;
     try { sigla.currentTime = Number.isFinite(d) && d > 0 ? pos % d : pos; } catch { /* non ancora caricato: parte dall'inizio */ }
     sigla.__sblocco = false; sigla.muted = false; sveglia(sigla); sigla.play().catch(() => {});
@@ -158,7 +164,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     giocatore: (id) => reg?.giocatori?.get(id)?.pid ?? null,
     contesto: () => { try { return window.parent !== window ? window.parent.__s1Audio ?? null : window.__s1Audio ?? null; } catch { return null; } },
     abbassa: (si) => {
-      for (const a of [tifo?.[0], tifo?.[1], sigla, boato, esultanza]) {
+      for (const a of [tifo?.[0], tifo?.[1], boato, esultanza]) {   // la sigla no: con la telecronaca e' gia' bassa
         if (!a) continue;
         if (si) { if (!sotto.has(a)) { const v = vol(a); sotto.set(a, v); vol(a, v * (a === esultanza ? 0.45 : a === sigla ? 0.3 : 0.4)); } }
         else if (sotto.has(a)) { vol(a, sotto.get(a)); sotto.delete(a); }

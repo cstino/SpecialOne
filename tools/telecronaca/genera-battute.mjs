@@ -34,8 +34,13 @@ function di(detto) {
 // battuta "G: testo {SLOT}" -> { voce, testo, slot }
 function scomponi(b) {
   const voce = b[0], resto = b.slice(3)
-  const m = resto.match(/^(.*?)\s*\{(GIOCATORE|SQUADRA)(!?)\}\s*$/)
-  return m ? { voce, testo: m[1], slot: m[2].toLowerCase(), urlato: !!m[3] } : { voce, testo: resto }
+  const tono = (x) => (x === '!' ? { urlato: true } : x === '...' ? { sospeso: true } : {})
+  const fine = resto.match(/^(.*?)\s*\{(GIOCATORE|SQUADRA)(!|\.\.\.)?\}\s*$/)
+  if (fine) return { voce, testo: fine[1], slot: fine[2].toLowerCase(), ...tono(fine[3]) }
+  // il nome in testa: prima il nome, poi il testo
+  const testa = resto.match(/^\{(GIOCATORE|SQUADRA)(!|\.\.\.)?\}\s*(.*)$/)
+  if (testa) return { voce, testo: testa[3], slot: testa[1].toLowerCase(), prima: true, ...tono(testa[2]) }
+  return { voce, testo: resto }
 }
 
 const lavori = [], manifesto = { scambi: {}, squadre: {}, presentazioni: {}, formazioni: {}, moduli: Object.keys(MODULI) }
@@ -43,9 +48,9 @@ const aggiungi = (file, voce, testo) => { if (testo && !existsSync(join(BASE, fi
 
 if (!SOLO || SOLO === 'battute') for (const [cat, lista] of Object.entries(SCAMBI)) {
   manifesto.scambi[cat] = lista.map((scambio, n) => scambio.map((b, i) => {
-    const s = scomponi(b), file = s.testo ? `battute-v2/${cat}/${n}_${i}.mp3` : null
+    const s = scomponi(b), file = s.testo ? `battute-v3/${cat}/${n}_${i}.mp3` : null
     if (file) aggiungi(file, s.voce, s.testo)
-    return { voce: s.voce, file, ...(s.slot ? { slot: s.slot, urlato: s.urlato } : {}) }
+    return { voce: s.voce, file, ...(s.slot ? { slot: s.slot, urlato: !!s.urlato, ...(s.sospeso ? { sospeso: true } : {}), ...(s.prima ? { prima: true } : {}) } : {}) }
   }))
 }
 for (const [id, sq] of Object.entries(SQUADRE)) {
