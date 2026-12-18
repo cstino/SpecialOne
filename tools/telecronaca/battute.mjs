@@ -240,6 +240,20 @@ export const SCAMBI = {
     ['D: Ha la credibilità della Grecia nel duemiladieci. Gli serve un piano di salvataggio.'],
   ],
 
+  // Giuseppe se la ride dopo le sviolinate di Davìd (committente, 18/12/2026), e a volte Davìd gli risponde
+  risata: [
+    ['G: [ride] Davìd, ma non dire cazzate! Ahahah!'],
+    ['G: [ride di gusto] Ma che stai dicendo, Davìd? Ahahah!'],
+    ['G: [ride] Davìd, ma ti pagano per dire queste cose? Ahahah!'],
+    ['G: [ridendo forte] Davìd, sei un fenomeno. Un fenomeno! Ahahah!'],
+    ['G: [ride] Ma basta, Davìd, basta! Ahahah!'],
+  ],
+  risposta_risata: [
+    ['D: Ridi, ridi. Intanto io ho quattro figli da mantenere.'],
+    ['D: [irritato] Vaffanculo, Giuseppe.'],
+    ['D: Ridi pure. Ne parliamo con l\'avvocato dottor Cinetto.'],
+  ],
+
   // la narrazione delle azioni (solo nelle occasioni): pezzi corti di Giuseppe da attaccare ai nomi.
   // az_nome: si dice prima il nome di chi ha palla, poi questi pezzi e il nome di chi riceve.
   // chi riceve si nomina da solo, sospeso («Tonali...»): la catena di nomi e' il modo dei telecronisti veri

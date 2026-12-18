@@ -134,13 +134,15 @@ export function creaTelecronaca(o) {
     const ins = pezzi(scegli(cat)); if (!ins.length) return lista;
     return [...lista.filter((x) => x.voce !== 'D'), ...ins];
   }
+  // dopo una sviolinata Giuseppe se la ride («Davìd, ma non dire cazzate! Ahahah»), e a volte Davìd risponde
+  const ridi = (p = 0.8) => (caso(p) ? [...pezzi(scegli('risata')), ...(caso(0.35) ? pezzi(scegli('risposta_risata')) : [])] : []);
   // ogni tanto, al posto del commento, Davìd paragona il protagonista a un sistema economico europeo (sempre col «Dottor»)
   function economico(lista, g, cat, p) {
     const pid = g != null ? o.giocatore(g) : null;
     if (!pid || economia >= 2 || !caso(p)) return null;
     const sv = pezzi(scegli(cat)); if (!sv.length) return null;
     economia++;
-    return [...lista.filter((x) => x.voce !== 'D'), { voce: 'D', file: `nomi/dottore/${pid}.mp3`, facoltativo: true }, ...sv];
+    return [...lista.filter((x) => x.voce !== 'D'), { voce: 'D', file: `nomi/dottore/${pid}.mp3`, facoltativo: true }, ...sv, ...ridi()];
   }
   function dottore(lista, g) {
     const pid = g != null ? o.giocatore(g) : null, i = lista.findIndex((x) => x.voce === 'D');
@@ -158,7 +160,7 @@ export function creaTelecronaca(o) {
       let lista = d.rigore ? S('rigore_gol') : [...S('gol_annuncio'), ...(caso(0.5) ? S('gol_squadra') : [])];
       if (!d.rigore) {
         if (d.minuto >= 85) lista.push(...S('gol_finale'));
-        else if (!israele && caso(0.08)) { israele = true; lista.push(...S('sviolinata_gol')); }
+        else if (!israele && caso(0.08)) { israele = true; lista.push(...S('sviolinata_gol'), ...ridi(0.6)); }
         else lista.push(...S(pari ? 'gol_pareggio' : avanti && d.svantaggio ? 'gol_rimonta' : 'gol_commento'));
       }
       manda(d.rigore ? 'rigore_esito' : 'gol', economico(lista, d.g, 'economia', 0.1) ?? dottore(lista, d.g)); return;
@@ -183,11 +185,11 @@ export function creaTelecronaca(o) {
     if (tipo === 'fuorigioco') { if (caso(0.35)) manda(tipo, S('fuorigioco').filter((x, i) => i === 0 || caso(0.4))); return; }
     if (tipo === 'giallo') { manda(tipo, dottore(S(tipo), d.g)); return; }
     if (tipo === 'rosso') { manda(tipo, dottore(insulto(S(tipo), 'insulto_rosso', 0.4), d.g)); return; }
-    if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('sviolinata_var')]; } manda(tipo, l); return; }
+    if (tipo === 'var') { let l = S('var'); if (!israele && caso(0.5)) { israele = true; l = [...l.filter((x) => x.voce === 'G'), ...S('sviolinata_var'), ...ridi(0.6)]; } manda(tipo, l); return; }
     if (tipo === 'infortunio' || tipo === 'rigore') { manda(tipo, S(tipo)); return; }
     if (tipo === 'cambio') { if (caso(0.5)) manda(tipo, insulto(S('cambio'), 'insulto_allenatore', 0.3)); return; }
     if (tipo === 'inizio') { manda(tipo, S('inizio')); return; }
-    if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, S('sviolinata_intervallo')); return; }
+    if (tipo === 'intervallo' && !israele && caso(0.3)) { israele = true; manda(tipo, [...S('sviolinata_intervallo'), ...ridi(0.6)]); return; }
     if (tipo === 'intervallo') { const gl = d.gol ?? [0, 0]; manda(tipo, S(gl[0] + gl[1] === 0 ? 'intervallo_zero' : gl[0] !== gl[1] && caso(0.5) ? 'intervallo_vantaggio' : 'intervallo')); return; }
     if (tipo === 'fine') {
       const gl = d.gol ?? [0, 0], scarto = Math.abs(gl[0] - gl[1]), vince = gl[0] > gl[1] ? 0 : 1;
