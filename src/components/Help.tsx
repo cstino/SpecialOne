@@ -476,7 +476,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
     corpo: <>
       <p>Ogni sera alle 21:30, quando il mercato riapre, il sistema estrae <strong>un giocatore
         per ruolo</strong> (portiere, difensore, centrocampista, attaccante), con almeno <strong>70 di
-        overall</strong> a meno che non sia un under 21. Chi viene svincolato da
+        overall</strong>, o almeno <strong>63</strong> se è un under 21. Chi viene svincolato da
         una squadra si aggiunge invece garantito, oltre a quella quota — così chi è stato appena
         tagliato torna subito visibile a tutti: capita quindi che un ruolo mostri più giocatori degli
         altri in un giorno con parecchi svincoli. Durante i playoff e l'off-season questo mercato è
