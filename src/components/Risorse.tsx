@@ -70,6 +70,7 @@ const ETICHETTE: Record<string, { testo: string; formato: (v: number) => string 
   bonus_casa_massimo: { testo: 'Bonus casa massimo', formato: (v) => `+${v.toFixed(1).replace('.', ',')} di overall` },
   biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} DollarOne`) },
   premio_sponsor_pct: { testo: 'Premio degli sponsor', formato: (v) => (v === 0 ? 'pieno' : `+${v}%`) },
+  calo_pubblico_pct: { testo: 'Pubblico dopo le sconfitte', formato: (v) => (v === 0 ? 'calo pieno' : `calo −${v}%`) },
 }
 
 // Il Gettone Risorse (LootOne): quanti ne ha l'allenatore e sotto quale livello ogni voce non puo' scendere adesso.
