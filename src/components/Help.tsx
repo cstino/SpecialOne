@@ -149,7 +149,7 @@ export const ARGOMENTI_AIUTO: Argomento[] = [
       <p>Dalla Season 3 c'è un quarto ramo, lo <strong>Stadio</strong>, e il tetto dei punti sale da 20
         a 26. Lo stadio decide il massimo del bonus casa che il tuo pubblico può darti: +1,0 di overall a
         livello 0, +0,2 a ogni livello, fino a +3,0 a livello 10. Ogni partita in casa porta anche
-        $One del casinò dai biglietti, 50 per livello. Ogni stadio ha un nome, che resta quello: come il nome
+        DollarOne dai biglietti, 80 per livello, e ogni sponsor completato paga il 3% in più per livello. Ogni stadio ha un nome, che resta quello: come il nome
         della squadra e quello dell'allenatore, non si può più cambiare.</p>
     </>,
   },

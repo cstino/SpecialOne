@@ -292,11 +292,10 @@ export function PaginaLootOne({ membership, onNavigate, schedaIniziale = 'pallon
               <h3>{o.tipo === 'frase' ? `«${o.nome}»` : o.nome}</h3>
               {o.tipo === 'stadio' && <>
                 <p>È il campo su cui giochi in casa nella partita live, e quello che vedono gli avversari quando vengono da te.</p>
-                <dl><div><dt>Livello dello Stadio richiesto</dt><dd>{serve}</dd></div><div><dt>Il tuo livello</dt><dd>{stato.livello_stadio}</dd></div></dl>
               </>}
               {o.tipo === 'gettone' && <>
                 <p>Ridistribuisce da capo tutti i punti delle Risorse fra Vivaio, Training, Reparto medico e Stadio. Si consuma quando confermi.</p>
-                <p>Una voce non scende sotto quello che stai usando: gli slot occupati del Vivaio e il livello che serve all’arena in cui giochi.</p>
+                <p>Il Vivaio non scende sotto gli slot che stai usando.</p>
               </>}
               {o.tipo === 'sponsor' && <>
                 <p>Sponsor {str('ruolo') === 'tecnico' ? 'tecnico: il suo logo va sul petto, accanto allo stemma' : 'principale: il suo logo va al centro della maglia'}.</p>

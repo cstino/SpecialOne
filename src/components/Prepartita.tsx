@@ -8,8 +8,8 @@ import { GalleriaStadio } from './LootOne'
 
 // Stadio (in Gestione; Season 4, docs/decisioni-lootone.md §14 e richiesta del committente del 15/11): quello che si
 // porta nella partita live. L'ARENA in cui si gioca in casa, l'INNO che suona ai propri gol in casa, e le frasi veloci
-// (al massimo otto). Ogni scelta si salva subito. Un'arena piu' rara chiede un livello piu' alto della voce Stadio
-// nelle Risorse: se non basta ha il lucchetto, e toccandola si spiega dove alzarlo.
+// (al massimo otto). Ogni scelta si salva subito. Dal 19/12/2026 nessuna arena chiede un livello della voce Stadio
+// nelle Risorse (prima 3/6/9 per Rara/Ultimate/Special): il lucchetto resta nel codice ma non scatta piu'.
 
 type Rarita = 'comune' | 'rara' | 'ultimate' | 'special'
 type Stadio = { id: string; nome: string; rarita: Rarita; img: string | null; serve: number; dati?: Record<string, unknown> }
@@ -119,7 +119,7 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
           <img src={media(stadio?.img ?? ARENA_BASE_IMG)} alt="" />
           <figcaption><small>{stadio ? `Arena ${NOME_F[stadio.rarita]}` : 'Nessuna arena scelta'}</small><b>{stadio ? stadio.nome : 'Arena base'}</b></figcaption>
         </figure>
-        <p className="pre-livello"><b>Livello Stadio {stato.livello_stadio}</b><span>Decide quali arene puoi usare: le più rare chiedono un livello più alto. Si alza in Risorse.</span></p>
+        <p className="pre-livello"><b>Livello Stadio {stato.livello_stadio}</b><span>Alza il bonus quando giochi in casa e i biglietti del casinò. Si alza in Risorse.</span></p>
         <p className="loot-nota">È l’arena delle tue partite in casa: la vede anche chi viene a giocarci. Senza un’arena scelta giochi nell’arena base, uguale per tutti. {trovate('stadio', stato.stadi.length).replace('trovati', 'trovate')}.</p>
         {stato.stadi.length === 0 ? <p className="loot-nota">Non hai ancora arene: si trovano nei PallOni.</p> : <div className="pre-stadi">
           {stato.stadi.map((s) => {
@@ -145,7 +145,6 @@ export function PaginaPrepartita({ membership, onNavigate }: { membership: Membe
               <GalleriaStadio dati={a.dati ?? { img: a.img }} />
               <p className="col-vetro__tipo"><i aria-hidden="true" />Arena · {NOME_F[a.rarita]}</p>
               <h3>{a.nome}</h3>
-              <dl><div><dt>Livello dello Stadio richiesto</dt><dd>{a.serve}</dd></div><div><dt>Il tuo livello</dt><dd>{stato.livello_stadio}</dd></div></dl>
               {chiuso && <p>Le risorse per lo stadio non sono sufficienti: alza la voce Stadio nel menu Risorse.</p>}
               <div className="col-azioni">
                 {chiuso ? <button type="button" onClick={() => onNavigate('risorse')}>Vai alle Risorse</button>

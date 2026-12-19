@@ -49,7 +49,7 @@ const RAMI: readonly { id: Ramo; nome: string; descrizione: string; immagine: st
   {
     id: 'stadio',
     nome: 'Stadio',
-    descrizione: 'Più è grande, più il tuo pubblico può spingere la squadra nelle partite in casa. E ogni partita in casa porta $One del casinò dai biglietti.',
+    descrizione: 'Più è grande, più il tuo pubblico può spingere la squadra nelle partite in casa. Ogni partita in casa porta DollarOne dai biglietti, e gli sponsor pagano di più.',
     immagine: '/stadio/stadio-0-2.webp',
   },
 ]
@@ -68,7 +68,8 @@ const ETICHETTE: Record<string, { testo: string; formato: (v: number) => string 
   riduzione_affaticamenti_pct: { testo: 'Affaticamenti', formato: (v) => (v === 0 ? 'pieni' : `−${v}% (più rari e più leggeri)`) },
   recupero_infortuni_pct: { testo: 'Guarigione', formato: (v) => (v === 0 ? 'tempi pieni' : `${v}% a giornata di rientrare prima`) },
   bonus_casa_massimo: { testo: 'Bonus casa massimo', formato: (v) => `+${v.toFixed(1).replace('.', ',')} di overall` },
-  biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} $One`) },
+  biglietti_partita: { testo: 'Biglietti a partita in casa', formato: (v) => (v === 0 ? 'nessuno' : `${v} DollarOne`) },
+  premio_sponsor_pct: { testo: 'Premio degli sponsor', formato: (v) => (v === 0 ? 'pieno' : `+${v}%`) },
 }
 
 // Il Gettone Risorse (LootOne): quanti ne ha l'allenatore e sotto quale livello ogni voce non puo' scendere adesso.
