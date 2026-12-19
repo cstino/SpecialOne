@@ -3178,6 +3178,12 @@ input:hover:not(:disabled), select:hover:not(:disabled) { border-color: #9b62df;
 .free-agent-card__bid.is-mercato-chiuso .free-agent-card__bid-azioni .button,
 .mercato-asta-offerta.is-mercato-chiuso .button { opacity: .5; filter: grayscale(.6); cursor: not-allowed; }
 .free-agent-card__bid-azioni { display:flex; gap:6px; }
+/* Scheda «Osservatore» del mercato: al posto dell'offerta, chi l'ha preso (19/12/2026). */
+.free-agent-card__osservatore { grid-column:1/-1; display:flex; align-items:center; gap:10px; min-width:0; }
+.free-agent-card__osservatore > :first-child { flex:none; width:34px; height:34px; }
+.free-agent-card__osservatore span { display:grid; min-width:0; line-height:1.25; }
+.free-agent-card__osservatore strong { overflow:hidden; color:#fff; font-size:.85rem; text-overflow:ellipsis; white-space:nowrap; }
+.free-agent-card__osservatore small { color:#9f95ab; font-size:.62rem; font-weight:800; }
 .free-agent-card__bid-azioni .button { padding:0 11px; font-size:.72rem; white-space:nowrap; }
 .free-agent-card.is-compact { grid-template-columns:62px minmax(0,1fr) auto; align-items:center; padding:9px 0; }
 .free-agent-card.is-compact .free-agent-card__portrait { width:62px; height:70px; border-radius:11px; }

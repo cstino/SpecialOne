@@ -103,6 +103,13 @@ function milioni(euro: number) {
   return `${(euro / 1_000_000).toFixed(1).replace('.', ',')} M€`
 }
 
+// Giocatori firmati su segnalazione dell'osservatore: li vedono tutti, nella
+// scheda «Osservatore» del mercato svincolati (public.osservatore_firmati).
+type FirmatoOsservatore = {
+  richiesta_id: number; player_id: number; nome: string; foto_url: string | null; posizioni: string[]
+  overall: number; eta: number; ingaggio: number | null; team_id: number; fascia: string; firmata_il: string | null
+}
+
 type RigaRumor = { tipo: 'svincolato'; key: string; nome: string; foto?: string; destinazioneId: number }
 
 const PAGINA_RUMOR = 4
@@ -146,7 +153,9 @@ export function Mercato({ membership, onNavigate }: Props) {
   const [schedaApertaId, setSchedaApertaId] = useState<number | null>(null)
   const [attributiScheda, setAttributiScheda] = useState<Attributi>({})
   const [bozzaOfferta, setBozzaOfferta] = useState<Record<number, string>>({})
-  const [paginaAstaRuolo, setPaginaAstaRuolo] = useState<MacroRuolo>('GK')
+  // 'OSS' e' la scheda in fondo con i giocatori presi dall'osservatore (19/12/2026).
+  const [paginaAstaRuolo, setPaginaAstaRuolo] = useState<MacroRuolo | 'OSS'>('GK')
+  const [firmatiOsservatore, setFirmatiOsservatore] = useState<FirmatoOsservatore[]>([])
   const [ordineAste, setOrdineAste] = useState<OrdineAste>('overall')
   // Offrire impegna il denaro: quello che conta non e' il budget ma cio' che
   // resta dopo aver messo da parte le offerte ancora in gioco.
@@ -182,7 +191,7 @@ export function Mercato({ membership, onNavigate }: Props) {
   const carica = useCallback(async (silenzioso = false) => {
     if (!silenzioso) setCaricamento(true)
     setErrore(null)
-    const [istanzeRes, asteRes, offerteRes, contiRes] = await Promise.all([
+    const [istanzeRes, asteRes, offerteRes, contiRes, osservatoreRes] = await Promise.all([
       supabase.from('player_instances')
         .select('id, team_id, player_id, overall_corrente, eta_corrente, ingaggio, condizione, infortunato_fino_a, ritiro_annunciato, posizioni_override')
         .eq('league_id', league.id).not('team_id', 'is', null),
@@ -191,6 +200,7 @@ export function Mercato({ membership, onNavigate }: Props) {
         .eq('league_id', league.id).order('giorno', { ascending: false }).order('id').limit(500),
       supabase.from('free_agent_bids').select('auction_id, ingaggio_offerto'),
       supabase.rpc('capienza_squadra', { p_league_id: league.id }),
+      supabase.rpc('osservatore_firmati', { p_league_id: league.id }),
     ])
     const primoErrore = istanzeRes.error ?? asteRes.error ?? offerteRes.error
     if (primoErrore) { setErrore(primoErrore.message); setCaricamento(false); return }
@@ -267,6 +277,11 @@ export function Mercato({ membership, onNavigate }: Props) {
     setMieOfferte(new Map((offerteRes.data ?? []).map((o) => [o.auction_id, o.ingaggio_offerto])))
     // Un errore qui non deve impedire di usare il mercato: e' un indicatore.
     setConti(contiRes.error ? null : contiRes.data as { capienza: number; slot_liberi: number })
+    // Anche questo e' solo da guardare: se manca, la scheda resta vuota.
+    setFirmatiOsservatore(osservatoreRes.error ? [] : (osservatoreRes.data ?? []).map((r: FirmatoOsservatore) => ({
+      ...r,
+      foto_url: r.foto_url ? (r.foto_url.startsWith('http') ? r.foto_url : urlFotoGiocatore(r.foto_url) ?? null) : null,
+    })))
     const progressionePerId = new Map((progressioneRes.data ?? []).map((r) => [r.player_id, r as { overall_corrente: number; eta_corrente: number; overall_inizio_stagione: number }]))
     setSvincolati(new Map(asteRighe.map((a) => {
       const posizioni = istanzeSvincolate.get(a.player_id)?.posizioni_override ?? perId.get(a.player_id)?.posizioni ?? []
@@ -658,7 +673,36 @@ export function Mercato({ membership, onNavigate }: Props) {
   }
 
   const gruppiAsta = perRuolo(nuoviDelGiorno)
-  const paginaAsta = gruppiAsta.find((gruppo) => gruppo.ruolo === paginaAstaRuolo) ?? gruppiAsta[0]
+  const paginaAsta = paginaAstaRuolo === 'OSS' ? undefined
+    : gruppiAsta.find((gruppo) => gruppo.ruolo === paginaAstaRuolo) ?? gruppiAsta[0]
+
+  const cardOsservatore = (f: FirmatoOsservatore) => {
+    const macro = macroRuolo(f.posizioni ?? [])
+    return <article key={f.richiesta_id} className="free-agent-card free-agent-card--osservatore">
+      <div className="free-agent-card__portrait">
+        {f.foto_url ? <img src={f.foto_url} alt="" loading="lazy" /> : <span aria-hidden="true">?</span>}
+        <b><span className="ovr-con-delta">{f.overall}</span></b>
+      </div>
+      <div className="free-agent-card__body">
+        <header>
+          <span className={`role-pill role-pill--${macro.toLowerCase()}`}>{f.posizioni?.[0] ? ruoloIt(f.posizioni[0]) : '—'}</span>
+          <small>{f.fascia === 'giovane' ? 'Giovane' : 'Esperto'}</small>
+        </header>
+        <div className="free-agent-card__apri">
+          <strong>{cognome(f.nome)}</strong>
+          <p>{f.eta} anni · {f.posizioni?.length ? ruoliIt(f.posizioni, ' / ') : '—'}</p>
+        </div>
+        <footer>
+          {f.ingaggio !== null && <em>Ingaggio {milioni(f.ingaggio)}</em>}
+        </footer>
+      </div>
+      <div className="free-agent-card__osservatore">
+        {stemma(f.team_id)}
+        <span><small>Preso da</small><strong>{nomeSquadra(f.team_id)}</strong>
+          {f.firmata_il && <small>{new Date(f.firmata_il).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'Europe/Rome' })}</small>}</span>
+      </div>
+    </article>
+  }
   // A parita' (stessa eta' o stesso ingaggio) decide l'overall, poi il nome.
   const asteOrdinate = paginaAsta ? [...paginaAsta.aste].sort((a, b) => {
     const ga = svincolati.get(a.player_id)
@@ -735,10 +779,10 @@ export function Mercato({ membership, onNavigate }: Props) {
             ? <p className="season-empty">Nessuna estrazione ancora. I nuovi svincolati escono ogni giorno alle 21:30.</p>
             : <>
                 <UnderlineTabs
-                  tabs={ORDINE_MACRO_RUOLO.map((ruolo) => {
+                  tabs={[...ORDINE_MACRO_RUOLO.map((ruolo) => {
                     const gruppo = gruppiAsta.find((voce) => voce.ruolo === ruolo)
-                    return { value: ruolo, label: MACRO_LABEL[ruolo], badge: gruppo?.aste.length ?? 0, disabled: !gruppo, activeColor: MACRO_COLORE[ruolo] }
-                  })}
+                    return { value: ruolo as MacroRuolo | 'OSS', label: MACRO_LABEL[ruolo], badge: gruppo?.aste.length ?? 0, disabled: !gruppo, activeColor: MACRO_COLORE[ruolo] }
+                  }), { value: 'OSS' as const, label: 'Osservatore', badge: firmatiOsservatore.length, disabled: false, activeColor: undefined }]}
                   value={paginaAstaRuolo}
                   onChange={setPaginaAstaRuolo}
                   layoutId="mercato-ruolo-indicator"
@@ -752,6 +796,12 @@ export function Mercato({ membership, onNavigate }: Props) {
                       className={ordineAste === valore ? 'is-attivo' : ''} onClick={() => setOrdineAste(valore)}>{testo}</button>)}
                   </div>
                   <div className="free-agent-grid">{asteOrdinate.map((a) => cardSvincolato(a))}</div>
+                </div>}
+                {paginaAstaRuolo === 'OSS' && <div className="free-agent-gruppo">
+                  <p className="free-agent-gruppo__titolo">Presi con l’osservatore · {firmatiOsservatore.length} giocatori</p>
+                  {firmatiOsservatore.length === 0
+                    ? <p className="season-empty">Nessuno ha ancora firmato un giocatore trovato dall’osservatore.</p>
+                    : <div className="free-agent-grid">{firmatiOsservatore.map(cardOsservatore)}</div>}
                 </div>}
               </>}
         </div>
