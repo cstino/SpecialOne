@@ -68,7 +68,15 @@ function stoffa(g: CanvasRenderingContext2D, base: HTMLImageElement | null) {
 
 type Squadra = { id: number; nome: string; stemma: HTMLImageElement | null; c1: string; c2: string }
 
-function gagliardetto(g: CanvasRenderingContext2D, sq: Squadra, base: HTMLImageElement | null) {
+// Con uno stemma chiaro (colore principale quasi bianco) la stoffa non puo' essere di quel colore: lo stemma
+// sparirebbe, bianco su bianco (Disonesti FC, 20/12/2026). Come per la sciarpa: fondo scuro, il chiaro fa da accento.
+function tinte(sq: Squadra): Squadra {
+  if (luminanza(sq.c1) <= 0.7) return sq
+  return { ...sq, c1: luminanza(sq.c2) < 0.4 ? sq.c2 : '#1d1a24', c2: sq.c1 }
+}
+
+function gagliardetto(g: CanvasRenderingContext2D, squadra: Squadra, base: HTMLImageElement | null) {
+  const sq = tinte(squadra)
   const B = GEO.gagliardetto, cx = B.cx * L, alto = B.alto * L, h = (B.punta - B.alto) * L, largo = (B.dx - B.sx) * L
   g.fillStyle = sq.c1; g.fillRect(0, 0, L, L)
   g.fillStyle = sq.c2; g.fillRect(0, 0, L, alto + h * 0.15); g.fillRect(0, alto + h * 0.17, L, h * 0.014)
@@ -78,7 +86,8 @@ function gagliardetto(g: CanvasRenderingContext2D, sq: Squadra, base: HTMLImageE
   stoffa(g, base)
 }
 
-function spilla(g: CanvasRenderingContext2D, sq: Squadra, base: HTMLImageElement | null) {
+function spilla(g: CanvasRenderingContext2D, squadra: Squadra, base: HTMLImageElement | null) {
+  const sq = tinte(squadra)
   const r = GEO.spilla.largo * L / 2 * 0.85   // lo smalto sta dentro il bordo di metallo
   const smalto = document.createElement('canvas'); smalto.width = smalto.height = L
   const s = smalto.getContext('2d')
