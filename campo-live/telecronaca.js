@@ -25,7 +25,7 @@ const SCADENZA = { azione: 600, tiro: 1500, punzecchiata: 1500, gol: 2500, rigor
 const PAUSA_STESSA_VOCE = 0.12, PAUSA_CAMBIO_VOCE = 0.3;   // secondi fra due pezzi
 
 export function creaTelecronaca(o) {
-  let manifesto = null, acceso = true, inOnda = null, coda = null, ctx = null, uscita = null;
+  let manifesto = null, acceso = true, inOnda = null, coda = null, ctx = null, uscita = null, uscitaD = null;
   const buffer = new Map();   // indirizzo -> Promise<AudioBuffer|null>
   const usati = new Map();    // categoria -> indici usati di recente (per non ripetere sempre la stessa)
   const fatti = new Set();    // momenti dell'intro gia' raccontati
@@ -42,6 +42,12 @@ export function creaTelecronaca(o) {
     try { ctx = o.contesto?.() ?? null; } catch { ctx = null; }
     if (!ctx) { const C = typeof window !== 'undefined' ? (window.AudioContext ?? window.webkitAudioContext) : null; if (!C) return null; ctx = new C(); }
     uscita = ctx.createGain(); uscita.gain.value = 1; uscita.connect(ctx.destination);
+    // Davìd e' registrato ~3 dB sotto Giuseppe (mediana −21,3 contro −18,1 LUFS, misurata il 20/12/2026):
+    // si alza di 3 dB, con un limitatore davanti perche' i suoi picchi arrivano gia' quasi a 0 dB.
+    const limita = ctx.createDynamicsCompressor();
+    limita.threshold.value = -2; limita.knee.value = 0; limita.ratio.value = 20; limita.attack.value = 0.002; limita.release.value = 0.12;
+    limita.connect(uscita);
+    uscitaD = ctx.createGain(); uscitaD.gain.value = 1.41; uscitaD.connect(limita);
     return ctx;
   }
   // al massimo 4 richieste insieme: una formazione intera chiesta tutta di colpo (25 file) intasava il server dei file
@@ -153,7 +159,7 @@ export function creaTelecronaca(o) {
     let t = c.currentTime + 0.05;
     pz.forEach((x, i) => {
       t += pausa(x, pz[i - 1]);
-      const s = c.createBufferSource(); s.buffer = x.b; s.playbackRate.value = vel; s.connect(uscita); s.start(t, x.da, x.dur);
+      const s = c.createBufferSource(); s.buffer = x.b; s.playbackRate.value = vel; s.connect(x.voce === 'D' ? uscitaD : uscita); s.start(t, x.da, x.dur);
       mio.sorgenti.push(s); t += x.dur / vel;
     });
     const fine = (t - c.currentTime) * 1000;
