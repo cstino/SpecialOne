@@ -91,6 +91,17 @@ function minutiDalMezzanotteRoma() {
   return ore * 60 + minuti
 }
 
+// L'istante delle 21:30 a Roma nel giorno (di Roma) dell'istante dato. L'ora legale si ricava dal fuso stesso.
+function ore2130RomaDel(istante: number) {
+  const parti = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(istante))
+  const guess = Date.parse(`${parti}T21:30:00Z`)
+  const scarto = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Rome', timeZoneName: 'longOffset' })
+    .formatToParts(new Date(guess)).find((x) => x.type === 'timeZoneName')?.value ?? 'GMT+01:00'
+  const m = /GMT([+-])(\d{2}):(\d{2})/.exec(scarto)
+  const minuti = m ? (m[1] === '-' ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3])) : 60
+  return guess - minuti * 60 * 1000
+}
+
 function mercatoAperto() {
   const ora = minutiDalMezzanotteRoma()
   // La finestra scavalca la mezzanotte (21:30 -> 19:00 del giorno dopo):
@@ -442,7 +453,8 @@ export function Mercato({ membership, onNavigate }: Props) {
       return prossima == null || istante < prossima ? istante : prossima
     }, null)
   const cicloDinamico = ultimaPartitaIl != null && prossimaPartitaIl != null
-  const aperturaMercatoIl = ultimaPartitaIl == null ? null : ultimaPartitaIl + 30 * 60 * 1000
+  // Apre alle 21:30 (Roma) del giorno dell'ultima partita, o appena e' registrata se finisce dopo (20/12/2026)
+  const aperturaMercatoIl = ultimaPartitaIl == null ? null : Math.max(ultimaPartitaIl, ore2130RomaDel(ultimaPartitaIl))
   const chiusuraMercatoIl = prossimaPartitaIl == null ? null : prossimaPartitaIl - 2 * 60 * 60 * 1000
   const mercatoDinamicoAperto = cicloDinamico && aperturaMercatoIl != null && chiusuraMercatoIl != null
     && adesso >= aperturaMercatoIl && adesso < chiusuraMercatoIl
