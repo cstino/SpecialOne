@@ -87,6 +87,8 @@ function preparaSquadra(s) {
     battitori: s.battitori ?? null,
     // il reparto medico (in %): riduce probabilita' e punti degli affaticamenti nel dopo-partita (ufficiale.js)
     medicoAff: s.medicoAff ?? 0,
+    // il reparto medico (in %) sugli infortuni in partita, da sforzo e da contatto (20/12/2026, committente)
+    medicoInf: s.medicoInf ?? 0,
   };
 }
 

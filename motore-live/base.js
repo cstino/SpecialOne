@@ -286,7 +286,8 @@ export function tempo(p, dt, fermo) {
       let tot = 0;
       for (const g of sq.inCampo) tot += rischioInfortunio(g);
       const r = rndInf(p);
-      if (r >= tot * dt / CFG.SEC_TEMPO / 2) continue;
+      // reparto medico (20/12/2026): riduce della sua percentuale il rischio della squadra (stessi sorteggi, meno infortuni)
+      if (r >= tot * (1 - Math.min(30, sq.medicoInf ?? 0) / 100) * dt / CFG.SEC_TEMPO / 2) continue;
       let x = rndInf(p) * tot;
       for (const g of sq.inCampo) { x -= rischioInfortunio(g); if (x <= 0) { p.infAttesa = { lato, id: g.id }; break; } }
       break;

@@ -330,6 +330,7 @@ function squadra(nome: string, sigla: string | null, f: Formazione, rosa: Giocat
   return {
     nome, sigla: sigla ?? nome.slice(0, 3).toUpperCase(), slots, titolari: titolari.map(pulito), panchina: panchina.map(pulito), rimpiazzi,
     medicoAff: 0,   // il reparto medico sugli affaticamenti (in %): lo mette chi prepara la partita
+    medicoInf: 0,   // il reparto medico sugli infortuni in partita (in %): idem
     // il piano partita (tabella team_piano): piano d'attacco, stile di difesa (che decide linea e pressing),
     // mentalita' da -5 a +5 e velocita' di manovra da 0 a 10. Le vecchie tattiche della formazione (stile, linea,
     // ampiezza, velocita') non contano piu' dal 14/12/2026: restano solo ruoli e compiti.
@@ -460,6 +461,8 @@ export default {
       const { data: risorse } = await db.from('team_risorse').select('team_id, livello_medico').in('team_id', idSquadre)
       const medicoAffDi = new Map(((risorse ?? []) as Riga[]).map((r) => [r.team_id as number, Math.floor(((r.livello_medico as number ?? 0) + 1) / 2) * 10]))
       const { data: piani } = await db.from('team_piano').select('team_id, attacco, difesa, mentalita, velocita').in('team_id', idSquadre)
+      // e sugli infortuni in partita (20/12/2026): riduzione_infortuni_pct = (livello / 2, intero) x 6, ai livelli pari, fino al 30%.
+      const medicoInfDi = new Map(((risorse ?? []) as Riga[]).map((r) => [r.team_id as number, Math.floor((r.livello_medico as number ?? 0) / 2) * 6]))
       const pianoDi = new Map(((piani ?? []) as Riga[]).map((b) => [b.team_id as number, b]))
       const [{ data: xpMod, error: eXm }, { data: xpPia, error: eXp }] = await Promise.all([
         db.from('formation_xp').select('team_id, disposizione, partite_giocate').in('team_id', idSquadre),
@@ -480,6 +483,7 @@ export default {
           const casa = squadra(nomi.get(fx.home_team_id)?.nome ?? 'Casa', nomi.get(fx.home_team_id)?.sigla ?? null, fc, rose.get(fx.home_team_id) ?? [], battitoriDi.get(fx.home_team_id) ?? null, pianoDi.get(fx.home_team_id) ?? null, xpModuloDi(fx.home_team_id), xpPianoDi(fx.home_team_id))
           const ospite = squadra(nomi.get(fx.away_team_id)?.nome ?? 'Ospite', nomi.get(fx.away_team_id)?.sigla ?? null, fo, rose.get(fx.away_team_id) ?? [], battitoriDi.get(fx.away_team_id) ?? null, pianoDi.get(fx.away_team_id) ?? null, xpModuloDi(fx.away_team_id), xpPianoDi(fx.away_team_id))
           casa.medicoAff = medicoAffDi.get(fx.home_team_id) ?? 0; ospite.medicoAff = medicoAffDi.get(fx.away_team_id) ?? 0
+          casa.medicoInf = medicoInfDi.get(fx.home_team_id) ?? 0; ospite.medicoInf = medicoInfDi.get(fx.away_team_id) ?? 0
           // body.seme (solo prove di sistema): un seme scelto a mano, per rigiocare una partita in cui succede una certa cosa
           const versione = (versioni.get(fx.id) ?? 0) + 1, seme = Number.isInteger(body.seme) && body.fixture_id ? (body.seme as number) : semeDi(fx.id, versione)
           const inizio = performance.now()
