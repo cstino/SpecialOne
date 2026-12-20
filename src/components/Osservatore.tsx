@@ -98,10 +98,14 @@ export function PaginaOsservatore({ membership, onNavigate }: Props) {
   const confermatoProssima = Boolean(dati?.offseason && mio && mio.stagione >= dati.stagione_contratto)
   const [cambioAperto, setCambioAperto] = useState(false)
   const mostraElenco = !mio || Boolean(dati?.offseason) || cambioAperto
+  const inAttesaAsta = dati?.richieste.find((r) => r.stato === 'in_prelazione' && r.id !== inPrelazione?.id) ?? null
   const bloccoRicerca = !mio ? 'Prima ingaggia un osservatore.'
     : dati?.offseason ? 'In off-season l’osservatore non va in giro: si riparte con il campionato.'
     : !dati?.puo_partire ? 'Mancano troppe poche giornate: non tornerebbe prima della fine del campionato.'
     : inPrelazione ? 'Prima decidi cosa fare con il giocatore che ti ha portato.'
+    // Rifiutato (o prelazione scaduta): la richiesta resta aperta finché l'estrazione delle 21:30 non lo
+    // mette all'asta, e fino ad allora il server non fa ripartire l'osservatore (20/12/2026).
+    : inAttesaAsta ? `Hai lasciato ${inAttesaAsta.nome ?? 'il giocatore'}: va all’asta con l’estrazione delle 21:30. Dopo puoi rimandare l’osservatore.`
     : null
 
   return <main className="app-shell season-shell oss-shell">
