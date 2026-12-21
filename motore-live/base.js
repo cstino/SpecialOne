@@ -88,7 +88,7 @@ export const CFG = {
   MALUS_BARRIERA: 0,
   P_RESPINTO: 0.16,
   QUOTA_SPECCHIO: 0.48,
-  VANTAGGIO_PORTIERE: 13,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi; 13 dal 21/12/2026 (tiene i gol totali con lo scarico)
+  VANTAGGIO_PORTIERE: 11,   // era -0,5: gol per tiro in porta da 0,32 a 0,27, come il motore di oggi; 11 dal 21/12/2026 (tiene i gol totali con lo scarico)
   PORTIERE_RIF: 75,          // voto di parata del portiere tipico in una partita di livello LIVELLO_RIF
   // --- i bomber (21/12/2026): in Serie F le punte facevano il 66% dei gol e un fuoriclasse quasi 2 a partita ---
   MARCATURA_PUNTA: 1,        // il centravanti in zona gol riceve meno palloni (la difesa lo stringe): 1 = come prima (provato, sposta poco)
@@ -96,7 +96,7 @@ export const CFG = {
   TIRO_PUNTA: 0.7,           // quanto spesso il centravanti calcia quando potrebbe: 1 = com'era
   SCARICO_PUNTA: 0.65,       // quante volte il centravanti in zona gol la scarica a chi arriva a rimorchio, che tira lui: 0 = mai (com'era)
   TIRATORE_RIF: 80,          // voto di conclusione di un buon attaccante in una partita di livello LIVELLO_RIF
-  PESO_TIRATORE: 0.5,        // quanto conta lo scarto del tiratore da quel riferimento sulla precisione: 1 = com'era
+  PESO_TIRATORE: 0.75,       // quanto conta lo scarto del tiratore da quel riferimento sulla precisione: 1 = com'era (0,5 il 21/12 mattina: i campioni non si distinguevano abbastanza)
   PESO_PORTIERE: 0.5,        // quanto conta lo scarto del portiere da quel riferimento (1 = tutto, com'era fino al 13/11)
 
   // --- cross e palle inattive ---
