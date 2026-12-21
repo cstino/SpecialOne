@@ -108,6 +108,8 @@ export function tiro(p, c, o) {
   // sulle punizioni il voto si schiaccia verso quello di un battitore qualunque: lo specialista resta piu' pericoloso,
   // ma senza segnarne una su sei (misura del 14/11: a 95 entrava il 17,6%)
   if (o.punizione) v = CFG.PUNIZIONE_RIF + (v - CFG.PUNIZIONE_RIF) * CFG.PESO_PUNIZIONE;
+  // anche il bomber si schiaccia un po' verso il tiratore tipico del livello della partita (21/12/2026): resta piu' preciso, ma meno
+  else if (CFG.PESO_TIRATORE !== 1) { const rif = CFG.TIRATORE_RIF + p.liv; v = rif + (v - rif) * CFG.PESO_TIRATORE; }
   let q = v + o.casa + (o.bonus ?? 0) - Math.max(0, d - 11) * CFG.MALUS_DISTANZA - (1 - ang) * CFG.MALUS_ANGOLO;
   if (o.testa) q -= CFG.MALUS_TESTA;
   if (o.punizione) q -= CFG.MALUS_BARRIERA;

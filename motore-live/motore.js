@@ -146,7 +146,8 @@ function passaggio(p, k, o = {}) {
     const wDist = Math.exp(-(((dist - 14) / 13) ** 2)) + (o.vicini ? 0 : 0.05);
     const wAvanti = dx >= 0 ? 1 + (dx / 15) * spinta : 0.55;
     const wPiano = (q[1] < 16 || q[1] > 52 ? A.piano.fasce : 1) * (g.rep === 'ATT' && dx > 25 ? A.piano.lancio : 1);
-    return wDist * wAvanti * wPiano * clamp(dMin / 7, 0.25, 1.4) + 1e-6;
+    const wMarcato = (g.slot === 'ST' || g.slot === 'CF') && q[0] > CFG.MARCATURA_DA ? CFG.MARCATURA_PUNTA : 1;
+    return wDist * wAvanti * wPiano * wMarcato * clamp(dMin / 7, 0.25, 1.4) + 1e-6;
   });
   const r = scegliPesato(p, pesi), t = A.inCampo[r];
   let tu = pA[r][0] + tra(p, -2.5, 2.5), tv = clamp(pA[r][1] + tra(p, -2.5, 2.5), 1, 67);
@@ -285,8 +286,29 @@ function azione(p) {
     const ang = clamp(1 - (Math.abs(bv - 34) - 9) / 26, 0.2, 1);
     const pTiro = CFG.P_TIRO * Math.exp(-dPorta / CFG.DIST_TIRO) * ang
       * (0.55 + (voto(c, dPorta > 20 ? 'lungo' : 'conclusione') - p.liv) / 140)
-      * (1 + (A.tattica.mentalita < 0 ? CFG.MENT_TIRO_DIF : CFG.MENT_TIRO) * A.tattica.mentalita) * (1 + 0.6 * p.slancio) * (dPorta > 20 ? A.piano.lungo : A.piano.vicino);
-    if (rnd(p) < pTiro) return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr, bonus: dPorta > 20 ? 0 : A.piano.qualita });
+      * (1 + (A.tattica.mentalita < 0 ? CFG.MENT_TIRO_DIF : CFG.MENT_TIRO) * A.tattica.mentalita) * (1 + 0.6 * p.slancio) * (dPorta > 20 ? A.piano.lungo : A.piano.vicino)
+      * (c.slot === 'ST' || c.slot === 'CF' ? CFG.TIRO_PUNTA : 1);
+    if (rnd(p) < pTiro) {
+      // lo scarico (21/12/2026): il centravanti con l'uomo addosso la mette all'indietro per chi arriva a rimorchio
+      // (trequartista, ala, mezzala), che calcia libero dal limite. L'occasione resta, il gol lo fa un altro e a lui
+      // va l'assist: in Serie F le punte facevano due terzi dei gol.
+      if (CFG.SCARICO_PUNTA > 0 && dPorta <= 20 && (c.slot === 'ST' || c.slot === 'CF') && rnd(p) < CFG.SCARICO_PUNTA) {
+        const PESO_RIMORCHIO = { LW: 3, RW: 3, CAM: 3, LM: 2, RM: 2, CM: 1.5, CDM: 0.6, ST: 0.8, CF: 0.8 };
+        const ir = scegliPesato(p, A.inCampo.map((g) => (g === c || g.espulso ? 0
+          : (PESO_RIMORCHIO[g.slot] ?? 0.2) * Math.max(1, voto(g, 'conclusione') - 40))));
+        const t = A.inCampo[ir];
+        if (t && t !== c) {
+          const au = clamp(bu - tra(p, 6, 11), 80, 94), av = clamp(34 + (bv - 34) * 0.3 + tra(p, -7, 7), 18, 50);
+          A.stat.passT++; c.st.passT++; A.stat.passR++; c.st.passR++; c.st.chiave++;
+          const dur = r1(0.6 + Math.hypot(au - bu, av - bv) / CFG.VEL_PALLA);
+          ev(p, 'passaggio', L, c, { da: xy(L, bu, bv), a: xy(L, au, av), g2: t.id, ok: 1, dur, scarico: 1 });
+          tempo(p, dur);
+          p.port = ir; p.palla = inCampo(L, au, av); p.ultimo = { l: L, id: c.id };
+          return tiro(p, t, { u: au, v: av, casa: k.casa, pr: null, bonus: A.piano.qualita });
+        }
+      }
+      return tiro(p, c, { u: bu, v: bv, casa: k.casa, pr, bonus: dPorta > 20 ? 0 : A.piano.qualita });
+    }
   }
 
   // ---- cross dal fondo ----
