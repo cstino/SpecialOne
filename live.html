@@ -716,44 +716,71 @@
   @keyframes sfumaAvviso { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
 
   /* ---------- la barra del punteggio come in TV (22/12/2026) ---------- */
-  .tabellone { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; padding-top: 10px; padding-bottom: 8px; }
-  .tabBarra { position: relative; display: grid; grid-template-columns: minmax(66px, auto) auto minmax(66px, auto); height: 40px; border-radius: 7px; overflow: hidden; box-shadow: 0 8px 22px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .1); }
-  .tassello { display: grid; place-items: center; padding: 0 13px; }
-  .tabBarra .tassello b { font: italic 800 23px/1 var(--carattere-card, inherit); letter-spacing: .04em; color: inherit; }
-  .tassello.casa { background: var(--casa); color: var(--casaTesto, #fff); }
-  .tassello.ospite { background: var(--ospite); color: var(--ospiteTesto, #fff); }
-  .tabBarra .ris { align-items: center; gap: 7px; padding: 0 15px; background: linear-gradient(180deg, #3b1f70, #22113f); color: #fff; font-size: 30px; line-height: 1; }
-  .tabBarra .ris i { font-size: 19px; color: rgba(255, 255, 255, .5); }
-  .tabBarra .ris span { display: inline-block; }
-  .tabellone .sottoris { position: relative; margin-top: 0; }
+  .tabellone { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; padding-top: 12px; padding-bottom: 8px; }
+  .tabBarra { --h: 36px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; width: min(100%, 390px); height: var(--h); isolation: isolate; }
+  .tbFondo { position: absolute; inset: 0; z-index: 0; border-radius: 4px; background:
+      repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 5px, transparent 5px 13px),
+      linear-gradient(90deg, #26104f, #5a22c6 50%, #26104f); box-shadow: 0 8px 22px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -2px 0 rgba(0, 0, 0, .25); }
+  .tassello { position: relative; z-index: 1; height: 100%; display: flex; align-items: center; overflow: hidden; }
+  .tassello.casa { justify-self: start; } .tassello.ospite { justify-self: end; }
+  .tassello.casa { justify-content: flex-start; padding: 0 26px 0 12px; background: var(--casa); color: var(--casaTesto, #fff); border-radius: 4px 0 0 4px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .tassello.ospite { justify-content: flex-end; padding: 0 12px 0 26px; background: var(--ospite); color: var(--ospiteTesto, #fff); border-radius: 0 4px 4px 0; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+  /* la striscia a freccia piu' chiara accanto al taglio, e un velo che da' spessore al colore */
+  .tassello::before { content: ""; position: absolute; top: -4px; bottom: -4px; width: 6px; background: rgba(255, 255, 255, .42); transform: skewX(-21deg); }
+  .tassello.casa::before { right: 20px; } .tassello.ospite::before { left: 20px; }
+  .tassello::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 48%, rgba(0, 0, 0, .18)); pointer-events: none; }
+  .tabBarra .tassello b { position: relative; z-index: 1; font: italic 900 22px/1 var(--carattere-card, inherit); letter-spacing: .05em; color: inherit; transition: opacity .15s; }
+  .tabBarra .ris { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px; color: #fff; font-size: 56px; font-weight: 900; font-style: italic; line-height: 1; margin: -14px 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 22px rgba(20, 0, 60, .6); transition: opacity .12s; }
+  .tabBarra .ris span { display: inline-block; min-width: .6em; text-align: center; }
+  .tabBarra .ris i { font-size: 0; width: 24px; height: 34px; background: var(--marchio, none) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
+  .tabBarra:not(.conMarchio) .ris i { font-size: 22px; width: auto; height: auto; background: none; color: rgba(255, 255, 255, .6); font-style: normal; }
+  .tabellone .sottoris { position: relative; z-index: 1; margin-top: 0; }
+  .tabellone #minuto { min-width: 0; padding: 3px 14px 4px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #160733, #241048); box-shadow: 0 6px 14px rgba(0, 0, 0, .4), inset 0 -1px 0 rgba(255, 255, 255, .08); font-size: 15px; font-weight: 800; text-align: center; }
   .tabellone .stato { position: absolute; left: calc(100% + 8px); top: 3px; }
-  .tabellone #minuto { min-width: 0; padding: 3px 12px 4px; border-radius: 0 0 7px 7px; background: #170b30; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); font-size: 14px; text-align: center; }
   .tabellone .possesso { width: 100%; margin-top: 8px; }
-  /* il gol dentro la barra: fascia del colore di chi segna, stemma al posto del punteggio, «GOL», poi torna il punteggio */
-  .golBarra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; visibility: hidden; background: var(--colGol); color: var(--testoGol, #fff); clip-path: inset(0 100% 0 0); }
+  /* il gol dentro la barra (dopo la festa): lampo al neon, colore e motivo del club, stemma, GOL, ondata di ritorno */
+  .golBarra { position: absolute; inset: 0; z-index: 3; overflow: hidden; border-radius: 4px; visibility: hidden; background: var(--colGol); color: var(--testoGol, #fff); clip-path: inset(0 100% 0 0); }
   .golBarra.ospite { clip-path: inset(0 0 0 100%); }
-  .golBarra.su { visibility: visible; animation: gb-apri .28s cubic-bezier(.2, .9, .25, 1) forwards; }
-  .golBarra.su.via { animation: gb-chiudi .3s cubic-bezier(.6, 0, .8, .4) forwards; }
-  .golBarra.ospite.su { animation-name: gb-apri-o; } .golBarra.ospite.su.via { animation-name: gb-chiudi-o; }
-  .golBarra img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)); transform: scale(0); }
-  .golBarra.su img { animation: gb-stemma .45s cubic-bezier(.34, 1.56, .64, 1) .12s both; }
-  .tabBarra .golBarra b { font: italic 900 25px/1 var(--carattere-card, inherit); letter-spacing: .05em; display: flex; color: var(--testoGol, #fff); }
-  .golBarra b i { font-style: inherit; display: inline-block; opacity: 0; }
-  .golBarra.su b i { animation: gb-lettera .3s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(.3s + var(--k) * .06s); }
-  .golBarra::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); }
-  .golBarra.su::after { animation: gb-riflesso .6s ease-out .55s both; }
-  .tabBarra .ris span.salta { animation: gb-salta .45s cubic-bezier(.34, 1.56, .64, 1); }
-  @keyframes gb-apri { to { clip-path: inset(0); } } @keyframes gb-apri-o { to { clip-path: inset(0); } }
+  .gbMotivo { position: absolute; inset: 0; background: var(--motivoGol, none); opacity: .55; }
+  .golBarra::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 50%, rgba(0, 0, 0, .25)); }
+  .gbFiligrana { position: absolute; top: 50%; right: 4%; height: 300%; opacity: .18; transform: translate(40%, -50%) rotate(-8deg); filter: grayscale(.3) brightness(1.4); }
+  .golBarra.ospite .gbFiligrana { right: auto; left: 4%; transform: translate(-40%, -50%) rotate(8deg); }
+  .tabBarra .gbParola { position: absolute; z-index: 1; top: 50%; right: 14px; display: flex; font: italic 900 30px/1 var(--carattere-card, inherit); letter-spacing: .04em; color: var(--testoGol, #fff); transform: translateY(-50%); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); -webkit-text-stroke: 1px rgba(0, 0, 0, .25); }
+  .golBarra.ospite .gbParola { right: auto; left: 14px; }
+  .gbParola i { font-style: inherit; display: inline-block; opacity: 0; }
+  .gbStemma { position: absolute; z-index: 4; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); transform: scale(0); visibility: hidden; }
+  .gbNeon { position: absolute; z-index: 5; top: -6px; bottom: -6px; left: 0; width: 46%; visibility: hidden; pointer-events: none; transform: translateX(-130%) skewX(-24deg);
+    background: linear-gradient(90deg, transparent, #2df5c4 30%, #c6fff0 50%, #2df5c4 70%, transparent); box-shadow: 0 0 24px #2df5c4; mix-blend-mode: screen; }
+  .gbNeon.ritorno { background: linear-gradient(90deg, transparent, #2df5c4 25%, #b14dff 75%, transparent); box-shadow: 0 0 24px #b14dff; }
+  .tabBarra.inGol .ris, .tabBarra.inGol .tassello b { opacity: 0; transition-delay: .18s; }
+  .tabBarra.inGol .golBarra { visibility: visible; animation: gb-apri .34s cubic-bezier(.2, .9, .25, 1) .12s forwards; }
+  .tabBarra.inGol .gbNeon:not(.ritorno) { visibility: visible; animation: gb-neon .55s cubic-bezier(.45, 0, .2, 1) both; }
+  .tabBarra.inGol.daOspite .gbNeon:not(.ritorno) { animation-name: gb-neon-o; }
+  .tabBarra.inGol .gbStemma { visibility: visible; animation: gb-stemma .55s cubic-bezier(.34, 1.56, .64, 1) .3s both; }
+  .tabBarra.inGol .gbFiligrana { animation: gb-filigrana 2.6s linear .3s both; }
+  .tabBarra.inGol.daOspite .gbFiligrana { animation-name: gb-filigrana-o; }
+  .tabBarra.inGol .gbParola i { animation: gb-lettera .34s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(.5s + var(--k) * .07s); }
+  .tabBarra.ritorno .gbNeon.ritorno { visibility: visible; animation: gb-neon-o .55s cubic-bezier(.45, 0, .2, 1) both; }
+  .tabBarra.ritorno.daOspite .gbNeon.ritorno { animation-name: gb-neon; }
+  .tabBarra.ritorno .golBarra { animation: gb-chiudi .3s cubic-bezier(.6, 0, .8, .4) .12s both; }
+  .tabBarra.ritorno .gbStemma { animation: gb-via .25s ease-in .1s both; }
+  .tabBarra.ritorno .ris, .tabBarra.ritorno .tassello b { opacity: 1; transition-delay: .3s; }
+  .tabBarra .ris span.entra { animation: gb-entra .5s cubic-bezier(.34, 1.56, .64, 1) .3s both; }
+  @keyframes gb-apri { to { clip-path: inset(0); } }
   @keyframes gb-chiudi { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
-  @keyframes gb-chiudi-o { from { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
-  @keyframes gb-stemma { 0% { transform: scale(0) rotate(-18deg); } 70% { transform: scale(1.2) rotate(3deg); } 100% { transform: scale(1); } }
-  @keyframes gb-lettera { from { opacity: 0; transform: translateY(10px) scale(.6); } to { opacity: 1; transform: none; } }
-  @keyframes gb-riflesso { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
-  @keyframes gb-salta { 0% { transform: scale(1); } 45% { transform: scale(1.4); } 100% { transform: scale(1); } }
-  @media (min-width: 900px) { .tabBarra { height: 46px; } .tabBarra .tassello b { font-size: 27px; } .tabBarra .ris { font-size: 35px; } .golBarra img { width: 40px; height: 40px; } .tabBarra .golBarra b { font-size: 29px; } }
+  @keyframes gb-neon { from { transform: translateX(-130%) skewX(-24deg); } to { transform: translateX(260%) skewX(-24deg); } }
+  @keyframes gb-neon-o { from { transform: translateX(260%) skewX(-24deg); } to { transform: translateX(-130%) skewX(-24deg); } }
+  @keyframes gb-stemma { 0% { transform: scale(0) rotate(-20deg); } 70% { transform: scale(1.25) rotate(4deg); } 100% { transform: scale(1); } }
+  @keyframes gb-via { to { transform: scale(0); } }
+  @keyframes gb-filigrana { from { transform: translate(40%, -50%) rotate(-8deg); } to { transform: translate(-30%, -50%) rotate(-8deg); } }
+  @keyframes gb-filigrana-o { from { transform: translate(-40%, -50%) rotate(8deg); } to { transform: translate(30%, -50%) rotate(8deg); } }
+  @keyframes gb-lettera { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
+  @keyframes gb-entra { from { transform: translateY(60%) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (min-width: 900px) { .tabBarra { --h: 42px; width: min(100%, 520px); } .tabBarra .tassello b { font-size: 27px; } .tabBarra .ris { font-size: 64px; } .tabBarra .gbParola { font-size: 36px; } .gbStemma { width: 60px; height: 60px; margin: -30px 0 0 -30px; } }
   @media (prefers-reduced-motion: reduce) {
-    .golBarra.su, .golBarra.su img, .golBarra.su b i, .golBarra.su::after, .tabBarra .ris span.salta { animation: none; }
-    .golBarra.su { clip-path: inset(0); } .golBarra.su img { transform: none; } .golBarra.su b i { opacity: 1; } .golBarra.su.via { visibility: hidden; }
+    .tabBarra.inGol .golBarra, .tabBarra.inGol .gbNeon, .tabBarra.inGol .gbStemma, .tabBarra.inGol .gbFiligrana, .tabBarra.inGol .gbParola i, .tabBarra.ritorno .gbNeon, .tabBarra.ritorno .golBarra, .tabBarra.ritorno .gbStemma, .tabBarra .ris span.entra { animation: none; }
+    .tabBarra.inGol .golBarra { clip-path: inset(0); } .tabBarra.inGol .gbStemma { transform: none; } .tabBarra.inGol .gbParola i { opacity: 1; } .tabBarra.inGol .gbNeon { visibility: hidden; }
+    .tabBarra.ritorno .golBarra, .tabBarra.ritorno .gbStemma { visibility: hidden; }
   }
 </style>
     <style>
@@ -770,10 +797,13 @@
     <!-- la barra del punteggio come in TV (22/12/2026): sigle su tasselli del colore della squadra, punteggio al
          centro, minuto sotto. Stemmi e nomi restano nascosti: servono all'animazione del gol e a chi legge lo schermo. -->
     <div class="tabBarra">
+      <div class="tbFondo" aria-hidden="true"></div>
       <div class="tassello casa"><b id="sigla0"></b></div>
       <div class="ris"><span id="ris0">0</span><i>–</i><span id="ris1">0</span></div>
       <div class="tassello ospite"><b id="sigla1"></b></div>
-      <div class="golBarra" aria-hidden="true"></div>
+      <div class="golBarra" aria-hidden="true"><div class="gbMotivo"></div><img class="gbFiligrana" alt=""><b class="gbParola"></b></div>
+      <img class="gbStemma" alt="" aria-hidden="true">
+      <div class="gbNeon" aria-hidden="true"></div><div class="gbNeon ritorno" aria-hidden="true"></div>
     </div>
     <div class="sottoris"><span id="minuto">1'</span><span id="stato" class="stato">IN DIRETTA</span></div>
     <div class="tabNascosti" hidden><img id="stemma0" alt=""><small id="nome0"></small><img id="stemma1" alt=""><small id="nome1"></small></div>

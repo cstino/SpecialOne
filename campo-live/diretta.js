@@ -236,6 +236,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   squadre.forEach((s, i) => {
     el(`#sigla${i}`).textContent = s.sigla; el(`#nome${i}`).textContent = s.nome;
     if (stemmi[i]) el(`#stemma${i}`).src = stemmi[i];
+    // il marchio di SpecialOne fra i due numeri della barra, come il leone della Premier League
+    if (i === 0 && opzioni.marchio) { const t = radice.querySelector?.('.tabBarra'); if (t) { t.style.setProperty('--marchio', `url("${opzioni.marchio}")`); t.classList.add('conMarchio'); } }
   });
 
   function nuova(nuovoSeme) {
@@ -677,35 +679,42 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     };
   })();
 
-  // Il gol dentro la barra del punteggio (22/12/2026, come le animazioni del gol della Premier League, a modo nostro):
-  // la barra si riempie del colore di chi ha segnato, lo stemma salta al posto del punteggio, scorre «GOL», passa un
-  // riflesso, poi la barra si riapre sul punteggio nuovo, che rimbalza. Resta dentro la barra: il campo non si tocca.
-  // Parte quando la festa (e la scena del rigore) e' finita, se no nessuno la vedrebbe. Il gol che il VAR togliera'
-  // non ce l'ha: la sua festa basta, poi arriva il verdetto.
+  // Il gol dentro la barra del punteggio (22/12/2026, sul modello delle animazioni del gol della Premier League
+  // 2026/27, coi colori di SpecialOne): un lampo al neon attraversa la barra, dietro la barra diventa del colore del
+  // club col motivo della sua maglia, lo stemma salta fuori al posto del punteggio (piu' grande della barra), lo
+  // stemma grande scorre in trasparenza sul fondo e «GOL» arriva in fondo alla barra; poi un'ondata al neon dal verde
+  // al viola la riporta al punteggio, col numero nuovo che entra dal basso. Resta dentro la barra: il campo non si
+  // tocca. Parte quando la festa (e la scena del rigore) e' finita, se no nessuno la vedrebbe. Il gol che il VAR
+  // togliera' non ce l'ha: la sua festa basta, poi arriva il verdetto.
   function golBarra(l) {
-    const B = nelDoc('.golBarra'); if (!B) return;
+    const T = nelDoc('.tabBarra'), B = T?.querySelector('.golBarra'); if (!B) return;
     clearTimeout(golBarra.t); let giri = 0;
     const parti = () => {
       const resta = (festa.fine ?? 0) - Date.now();
       if (resta > 0) { golBarra.t = setTimeout(parti, resta + 150); return; }
       if (giri++ < 25 && nelDoc('.rigScena.su, #varScena.su')) { golBarra.t = setTimeout(parti, 400); return; }
       // lo stesso colore del tassello della squadra (come lo disegna la pagina), in esadecimale per luminosita()
-      const stemma = nelDoc(`#stemma${l}`)?.src ?? '', tassello = nelDoc(`.tassello.${l === 0 ? 'casa' : 'ospite'}`);
+      const tassello = T.querySelector(`.tassello.${l === 0 ? 'casa' : 'ospite'}`);
       const rgb = tassello ? getComputedStyle(tassello).backgroundColor.match(/\d+(\.\d+)?/g) : null;
       const col = rgb && rgb.length >= 3 ? '#' + rgb.slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('') : coloriSquadre[l];
-      B.style.setProperty('--colGol', col);
       let chiaro = false; try { chiaro = luminosita(col) > 0.62; } catch { /* colore non leggibile: testo bianco */ }
-      B.style.setProperty('--testoGol', chiaro ? '#14121c' : '#ffffff');
-      B.replaceChildren();
-      if (stemma) { const im = document.createElement('img'); im.alt = ''; im.src = stemma; B.append(im); }
-      const parola = document.createElement('b'); for (const [k, x] of [...'GOL'].entries()) { const i = document.createElement('i'); i.textContent = x; i.style.setProperty('--k', String(k)); parola.append(i); }
-      B.append(parola);
-      B.classList.toggle('ospite', l === 1); B.classList.remove('su', 'via'); void B.offsetWidth; B.classList.add('su');
+      const d = opzioni.divise?.[l] ?? {}, c2 = d.c2 ?? (chiaro ? '#14121c' : '#ffffff');
+      const motivo = { 'righe-v': `repeating-linear-gradient(90deg, transparent 0 16px, ${c2} 16px 30px)`, gessato: `repeating-linear-gradient(90deg, transparent 0 20px, ${c2} 20px 23px)`,
+        'righe-o': `repeating-linear-gradient(0deg, transparent 0 9px, ${c2} 9px 18px)`, palo: `linear-gradient(90deg, transparent 44%, ${c2} 44% 56%, transparent 56%)`,
+        sbarra: `linear-gradient(115deg, transparent 42%, ${c2} 42% 54%, transparent 54%)`, meta: `linear-gradient(90deg, transparent 50%, ${c2} 50%)`,
+        quarti: `conic-gradient(transparent 0 25%, ${c2} 0 50%, transparent 0 75%, ${c2} 0) 0 0 / 50% 200%`, scacchi: `conic-gradient(transparent 0 25%, ${c2} 0 50%, transparent 0 75%, ${c2} 0) 0 0 / 24px 24px` }[d.fantasia]
+        ?? `repeating-linear-gradient(115deg, transparent 0 18px, color-mix(in srgb, ${c2} 45%, transparent) 18px 21px)`;
+      B.style.setProperty('--colGol', col); B.style.setProperty('--testoGol', chiaro ? '#14121c' : '#ffffff'); B.style.setProperty('--motivoGol', motivo);
+      const stemma = nelDoc(`#stemma${l}`)?.src ?? '';
+      for (const im of [T.querySelector('.gbStemma'), B.querySelector('.gbFiligrana')]) { if (!im) continue; im.hidden = !stemma; if (stemma) im.src = stemma; }
+      B.querySelector('.gbParola').replaceChildren(...[...'GOL'].map((x, k) => { const i = document.createElement('i'); i.textContent = x; i.style.setProperty('--k', String(k)); return i; }));
+      B.classList.toggle('ospite', l === 1); T.classList.toggle('daOspite', l === 1);
+      T.classList.remove('inGol', 'ritorno'); void T.offsetWidth; T.classList.add('inGol');
       golBarra.t = setTimeout(() => {
-        B.classList.add('via');
-        const n = nelDoc(`#ris${l}`); if (n) { n.classList.remove('salta'); void n.offsetWidth; n.classList.add('salta'); }
-        golBarra.t = setTimeout(() => B.classList.remove('su', 'via'), 360);
-      }, 1900);
+        T.classList.add('ritorno');
+        const n = nelDoc(`#ris${l}`); if (n) { n.classList.remove('entra'); void n.offsetWidth; n.classList.add('entra'); }
+        golBarra.t = setTimeout(() => { T.classList.remove('inGol', 'ritorno'); n?.classList.remove('entra'); }, 900);
+      }, 2700);
     };
     golBarra.t = setTimeout(parti, 300);
   }
