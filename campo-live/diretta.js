@@ -677,6 +677,39 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     };
   })();
 
+  // Il gol dentro la barra del punteggio (22/12/2026, come le animazioni del gol della Premier League, a modo nostro):
+  // la barra si riempie del colore di chi ha segnato, lo stemma salta al posto del punteggio, scorre «GOL», passa un
+  // riflesso, poi la barra si riapre sul punteggio nuovo, che rimbalza. Resta dentro la barra: il campo non si tocca.
+  // Parte quando la festa (e la scena del rigore) e' finita, se no nessuno la vedrebbe. Il gol che il VAR togliera'
+  // non ce l'ha: la sua festa basta, poi arriva il verdetto.
+  function golBarra(l) {
+    const B = nelDoc('.golBarra'); if (!B) return;
+    clearTimeout(golBarra.t); let giri = 0;
+    const parti = () => {
+      const resta = (festa.fine ?? 0) - Date.now();
+      if (resta > 0) { golBarra.t = setTimeout(parti, resta + 150); return; }
+      if (giri++ < 25 && nelDoc('.rigScena.su, #varScena.su')) { golBarra.t = setTimeout(parti, 400); return; }
+      // lo stesso colore del tassello della squadra (come lo disegna la pagina), in esadecimale per luminosita()
+      const stemma = nelDoc(`#stemma${l}`)?.src ?? '', tassello = nelDoc(`.tassello.${l === 0 ? 'casa' : 'ospite'}`);
+      const rgb = tassello ? getComputedStyle(tassello).backgroundColor.match(/\d+(\.\d+)?/g) : null;
+      const col = rgb && rgb.length >= 3 ? '#' + rgb.slice(0, 3).map((x) => Math.round(Number(x)).toString(16).padStart(2, '0')).join('') : coloriSquadre[l];
+      B.style.setProperty('--colGol', col);
+      let chiaro = false; try { chiaro = luminosita(col) > 0.62; } catch { /* colore non leggibile: testo bianco */ }
+      B.style.setProperty('--testoGol', chiaro ? '#14121c' : '#ffffff');
+      B.replaceChildren();
+      if (stemma) { const im = document.createElement('img'); im.alt = ''; im.src = stemma; B.append(im); }
+      const parola = document.createElement('b'); for (const [k, x] of [...'GOL'].entries()) { const i = document.createElement('i'); i.textContent = x; i.style.setProperty('--k', String(k)); parola.append(i); }
+      B.append(parola);
+      B.classList.toggle('ospite', l === 1); B.classList.remove('su', 'via'); void B.offsetWidth; B.classList.add('su');
+      golBarra.t = setTimeout(() => {
+        B.classList.add('via');
+        const n = nelDoc(`#ris${l}`); if (n) { n.classList.remove('salta'); void n.offsetWidth; n.classList.add('salta'); }
+        golBarra.t = setTimeout(() => B.classList.remove('su', 'via'), 360);
+      }, 1900);
+    };
+    golBarra.t = setTimeout(parti, 300);
+  }
+
   // Un effetto del registro: sul campo (se non si sta saltando avanti) e sul tabellone
   function effetto(f, muto) {
     if (!muto) campo.effetto(f);
@@ -689,7 +722,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       // la telecronaca parla a canzone finita (committente, 18/12/2026): prima la canzone, poi Giuseppe e Davìd, poi
       // si riparte. Senza canzone aspetta il boato (un secondo e mezzo). Il rigore ha la sua scena e parla subito.
       let attesaVoce = 1.5;
-      if (!muto) { if (f.rigore) rigoreEsito(f); else { scossa(0.8); card(f, 'gol'); attesaVoce = suonaEsultanza(f.l) || 1.5; } }
+      if (!muto) { golBarra(f.l); if (f.rigore) rigoreEsito(f); else { scossa(0.8); card(f, 'gol'); attesaVoce = suonaEsultanza(f.l) || 1.5; } }
       if (!muto && tc) { const dati = { g: f.g, l: f.l, gol: [...gol], minuto: parseInt(minutoA(f.t0), 10) || 0, svantaggio: fuSotto[f.l], rigore: !!f.rigore, entro: (REGIA.SEC_FESTA - attesaVoce - 0.4) / vel };
         // sul rigore: prima la scena, poi la canzone, poi le voci (come sugli altri gol)
         if (f.rigore) scenaRigore.dopoGol = (dur) => { const a = dur || 1.5; setTimeout(() => tc.evento('gol', { ...dati, entro: (REGIA.SEC_FESTA - a - 0.4) / vel }), a * 1000 / vel); };
@@ -744,6 +777,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     for (const k of [0, 1]) { const n = nelDoc(`#feNum${k}`); n.textContent = String(gol[k]); n.className = k === l ? 'nuovo' : ''; }
     F.style.setProperty('--durata', `${(CARD.gol.durata / vel).toFixed(2)}s`);
     F.classList.remove('su'); void F.offsetWidth; F.classList.add('su');
+    festa.fine = Date.now() + CARD.gol.durata * 1000 / vel;
     return true;
   }
   function card(f, tipo) {
@@ -1451,7 +1485,12 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     });
     campo.usaColori(col);
     radice.style.setProperty('--casa', col[0].scritta); radice.style.setProperty('--ospite', col[1].scritta);
+    testoTasselli(col[0].scritta, col[1].scritta);
     coloriSquadre[0] = col[0].scritta; coloriSquadre[1] = col[1].scritta;
+  }
+  // le sigle stanno sul colore della squadra (barra del punteggio): scure se il colore e' chiaro, bianche se no
+  function testoTasselli(c0, c1) {
+    for (const [k, c] of [['--casaTesto', c0], ['--ospiteTesto', c1]]) { try { radice.style.setProperty(k, luminosita(c) > 0.62 ? '#14121c' : '#ffffff'); } catch { /* colore non leggibile: resta il bianco */ } }
   }
   let casoDivise = 0;
   function mettiDivise() {
@@ -1460,6 +1499,7 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const s = scegliDivise(caso.casa, caso.ospite), col = coloriPedine(s.casa, s.ospite);
     campo.usaColori(col);
     radice.style.setProperty('--casa', col[0].scritta); radice.style.setProperty('--ospite', col[1].scritta);
+    testoTasselli(col[0].scritta, col[1].scritta);
     const nota = radice.querySelector('#divise');
     if (nota) {
       const nomi = { casa: 'la divisa di casa', trasferta: 'la divisa da trasferta', terza: 'una terza divisa neutra data dal gioco' };

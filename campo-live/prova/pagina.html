@@ -550,15 +550,60 @@
   }
   @keyframes sfuma { 0%, 100% { opacity: 0; } 10%, 85% { opacity: 1; } }
   @keyframes sfumaAvviso { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+
+  /* ---------- la barra del punteggio come in TV (22/12/2026) ---------- */
+  .tabellone { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; padding-top: 10px; padding-bottom: 8px; }
+  .tabBarra { position: relative; display: grid; grid-template-columns: minmax(66px, auto) auto minmax(66px, auto); height: 40px; border-radius: 7px; overflow: hidden; box-shadow: 0 8px 22px rgba(0, 0, 0, .45), inset 0 0 0 1px rgba(255, 255, 255, .1); }
+  .tassello { display: grid; place-items: center; padding: 0 13px; }
+  .tabBarra .tassello b { font: italic 800 23px/1 var(--carattere-card, inherit); letter-spacing: .04em; color: inherit; }
+  .tassello.casa { background: var(--casa); color: var(--casaTesto, #fff); }
+  .tassello.ospite { background: var(--ospite); color: var(--ospiteTesto, #fff); }
+  .tabBarra .ris { align-items: center; gap: 7px; padding: 0 15px; background: linear-gradient(180deg, #3b1f70, #22113f); color: #fff; font-size: 30px; line-height: 1; }
+  .tabBarra .ris i { font-size: 19px; color: rgba(255, 255, 255, .5); }
+  .tabBarra .ris span { display: inline-block; }
+  .tabellone .sottoris { position: relative; margin-top: 0; }
+  .tabellone .stato { position: absolute; left: calc(100% + 8px); top: 3px; }
+  .tabellone #minuto { min-width: 0; padding: 3px 12px 4px; border-radius: 0 0 7px 7px; background: #170b30; box-shadow: 0 6px 14px rgba(0, 0, 0, .35); font-size: 14px; text-align: center; }
+  .tabellone .possesso { width: 100%; margin-top: 8px; }
+  /* il gol dentro la barra: fascia del colore di chi segna, stemma al posto del punteggio, «GOL», poi torna il punteggio */
+  .golBarra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; pointer-events: none; visibility: hidden; background: var(--colGol); color: var(--testoGol, #fff); clip-path: inset(0 100% 0 0); }
+  .golBarra.ospite { clip-path: inset(0 0 0 100%); }
+  .golBarra.su { visibility: visible; animation: gb-apri .28s cubic-bezier(.2, .9, .25, 1) forwards; }
+  .golBarra.su.via { animation: gb-chiudi .3s cubic-bezier(.6, 0, .8, .4) forwards; }
+  .golBarra.ospite.su { animation-name: gb-apri-o; } .golBarra.ospite.su.via { animation-name: gb-chiudi-o; }
+  .golBarra img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 5px rgba(0, 0, 0, .5)); transform: scale(0); }
+  .golBarra.su img { animation: gb-stemma .45s cubic-bezier(.34, 1.56, .64, 1) .12s both; }
+  .tabBarra .golBarra b { font: italic 900 25px/1 var(--carattere-card, inherit); letter-spacing: .05em; display: flex; color: var(--testoGol, #fff); }
+  .golBarra b i { font-style: inherit; display: inline-block; opacity: 0; }
+  .golBarra.su b i { animation: gb-lettera .3s cubic-bezier(.34, 1.56, .64, 1) both; animation-delay: calc(.3s + var(--k) * .06s); }
+  .golBarra::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .45) 50%, transparent 65%); transform: translateX(-120%); }
+  .golBarra.su::after { animation: gb-riflesso .6s ease-out .55s both; }
+  .tabBarra .ris span.salta { animation: gb-salta .45s cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes gb-apri { to { clip-path: inset(0); } } @keyframes gb-apri-o { to { clip-path: inset(0); } }
+  @keyframes gb-chiudi { from { clip-path: inset(0); } to { clip-path: inset(0 0 0 100%); } }
+  @keyframes gb-chiudi-o { from { clip-path: inset(0); } to { clip-path: inset(0 100% 0 0); } }
+  @keyframes gb-stemma { 0% { transform: scale(0) rotate(-18deg); } 70% { transform: scale(1.2) rotate(3deg); } 100% { transform: scale(1); } }
+  @keyframes gb-lettera { from { opacity: 0; transform: translateY(10px) scale(.6); } to { opacity: 1; transform: none; } }
+  @keyframes gb-riflesso { from { transform: translateX(-120%); } to { transform: translateX(120%); } }
+  @keyframes gb-salta { 0% { transform: scale(1); } 45% { transform: scale(1.4); } 100% { transform: scale(1); } }
+  @media (min-width: 900px) { .tabBarra { height: 46px; } .tabBarra .tassello b { font-size: 27px; } .tabBarra .ris { font-size: 35px; } .golBarra img { width: 40px; height: 40px; } .tabBarra .golBarra b { font-size: 29px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .golBarra.su, .golBarra.su img, .golBarra.su b i, .golBarra.su::after, .tabBarra .ris span.salta { animation: none; }
+    .golBarra.su { clip-path: inset(0); } .golBarra.su img { transform: none; } .golBarra.su b i { opacity: 1; } .golBarra.su.via { visibility: hidden; }
+  }
 </style>
 <div id="diretta">
   <header class="tabellone">
-    <div class="squadra casa"><img id="stemma0" alt=""><div><b id="sigla0"></b><small id="nome0"></small></div></div>
-    <div class="centro">
+    <!-- la barra del punteggio come in TV (22/12/2026): sigle su tasselli del colore della squadra, punteggio al
+         centro, minuto sotto. Stemmi e nomi restano nascosti: servono all'animazione del gol e a chi legge lo schermo. -->
+    <div class="tabBarra">
+      <div class="tassello casa"><b id="sigla0"></b></div>
       <div class="ris"><span id="ris0">0</span><i>–</i><span id="ris1">0</span></div>
-      <div class="sottoris"><span id="minuto">1'</span><span id="stato" class="stato">IN DIRETTA</span></div>
+      <div class="tassello ospite"><b id="sigla1"></b></div>
+      <div class="golBarra" aria-hidden="true"></div>
     </div>
-    <div class="squadra ospite"><div><b id="sigla1"></b><small id="nome1"></small></div><img id="stemma1" alt=""></div>
+    <div class="sottoris"><span id="minuto">1'</span><span id="stato" class="stato">IN DIRETTA</span></div>
+    <div class="tabNascosti" hidden><img id="stemma0" alt=""><small id="nome0"></small><img id="stemma1" alt=""><small id="nome1"></small></div>
     <div class="possesso"><span id="poss0">50%</span><div class="barra"><div id="possBarra"></div></div><span id="poss1">50%</span></div>
   </header>
 
