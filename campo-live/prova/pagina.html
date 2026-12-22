@@ -1,7 +1,7 @@
 <!-- Senza doctype, head e body: li aggiunge chi pubblica la pagina (vedi costruisci.mjs) -->
 <title>Partita Live SpecialOne</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:ital,wght@0,600;0,700;1,700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bai+Jamjuree:ital,wght@0,600;0,700;1,700&family=Barlow+Condensed:ital,wght@0,500;0,600;0,700;0,800;1,800;1,900&family=Outfit:wght@700;800;900&display=swap">
 <style>
   :root {
     color-scheme: dark;
@@ -554,24 +554,36 @@
   /* ---------- la barra del punteggio come in TV (22/12/2026) ---------- */
   .tabellone { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; padding-top: 12px; padding-bottom: 8px; }
   .tabBarra { --h: 36px; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; width: min(100%, 390px); height: var(--h); isolation: isolate; }
-  .tbFondo { position: absolute; inset: 0; z-index: 0; border-radius: 4px; background:
-      repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 5px, transparent 5px 13px),
-      linear-gradient(90deg, #26104f, #5a22c6 50%, #26104f); box-shadow: 0 8px 22px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -2px 0 rgba(0, 0, 0, .25); }
-  .tassello { position: relative; z-index: 1; height: 100%; display: flex; align-items: center; overflow: hidden; }
+  /* il fondo: viola sfumato con bagliore magenta al centro, schegge diagonali, righe sottili, riflesso lucido in alto
+     e un filo al neon sotto (verde acqua -> viola, i colori di SpecialOne) */
+  .tbFondo { position: absolute; inset: 0; z-index: 0; border-radius: 5px; overflow: hidden; background:
+      linear-gradient(180deg, rgba(255, 255, 255, .26) 0, rgba(255, 255, 255, .06) 42%, transparent 52%, rgba(0, 0, 0, .28) 100%),
+      linear-gradient(112deg, transparent 0 22%, rgba(255, 255, 255, .11) 22% 25%, transparent 25% 41%, rgba(255, 255, 255, .07) 41% 47%, transparent 47% 58%, rgba(255, 255, 255, .09) 58% 60%, transparent 60% 77%, rgba(255, 255, 255, .06) 77% 84%, transparent 84%),
+      repeating-linear-gradient(112deg, rgba(255, 255, 255, .045) 0 1.5px, transparent 1.5px 7px),
+      radial-gradient(55% 160% at 50% 50%, rgba(255, 84, 214, .42), transparent 70%),
+      linear-gradient(90deg, #14062f 0%, #34107a 26%, #6a28ea 50%, #34107a 74%, #14062f 100%);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12) inset; }
+  .tbFondo::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, #2df5c4 20%, #b14dff 80%, transparent); box-shadow: 0 0 10px #2df5c4; }
+  .tassello { position: relative; z-index: 1; height: 100%; display: flex; align-items: center; gap: 7px; overflow: hidden; }
   .tassello.casa { justify-self: start; } .tassello.ospite { justify-self: end; }
-  .tassello.casa { justify-content: flex-start; padding: 0 26px 0 12px; background: var(--casa); color: var(--casaTesto, #fff); border-radius: 4px 0 0 4px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
-  .tassello.ospite { justify-content: flex-end; padding: 0 12px 0 26px; background: var(--ospite); color: var(--ospiteTesto, #fff); border-radius: 0 4px 4px 0; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
-  /* la striscia a freccia piu' chiara accanto al taglio, e un velo che da' spessore al colore */
-  .tassello::before { content: ""; position: absolute; top: -4px; bottom: -4px; width: 6px; background: rgba(255, 255, 255, .42); transform: skewX(-21deg); }
+  .tassello.casa { padding: 0 26px 0 8px; background: var(--casa); color: var(--casaTesto, #fff); border-radius: 5px 0 0 5px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+  .tassello.ospite { padding: 0 8px 0 26px; background: var(--ospite); color: var(--ospiteTesto, #fff); border-radius: 0 5px 5px 0; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+  /* la striscia chiara a freccia accanto al taglio, poi luce e schegge sul colore della squadra */
+  .tassello::before { content: ""; position: absolute; top: -4px; bottom: -4px; width: 6px; background: rgba(255, 255, 255, .5); box-shadow: 0 0 8px rgba(255, 255, 255, .5); transform: skewX(-21deg); }
   .tassello.casa::before { right: 20px; } .tassello.ospite::before { left: 20px; }
-  .tassello::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 48%, rgba(0, 0, 0, .18)); pointer-events: none; }
-  .tabBarra .tassello b { position: relative; z-index: 1; font: italic 900 22px/1 var(--carattere-card, inherit); letter-spacing: .05em; color: inherit; transition: opacity .15s; }
-  .tabBarra .ris { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px; color: #fff; font-size: 56px; font-weight: 900; font-style: italic; line-height: 1; margin: -14px 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 22px rgba(20, 0, 60, .6); transition: opacity .12s; }
+  .tassello::after { content: ""; position: absolute; inset: 0; pointer-events: none; background:
+      linear-gradient(180deg, rgba(255, 255, 255, .3) 0, rgba(255, 255, 255, .06) 45%, transparent 55%, rgba(0, 0, 0, .25) 100%),
+      linear-gradient(112deg, rgba(255, 255, 255, .14) 0 16%, transparent 16% 46%, rgba(0, 0, 0, .1) 46% 62%, transparent 62%),
+      repeating-linear-gradient(112deg, rgba(255, 255, 255, .05) 0 1.5px, transparent 1.5px 6px); }
+  .tbStemma { position: relative; z-index: 1; width: 26px; height: 26px; flex: none; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+  .tbStemma:not([src]), .tbStemma[src=""] { display: none; }
+  .tabBarra .tassello b { position: relative; z-index: 1; font: 800 23px/1 Outfit, var(--carattere-card, inherit); letter-spacing: .01em; color: inherit; text-shadow: 0 2px 0 rgba(0, 0, 0, .18); transition: opacity .15s; }
+  .tabBarra .ris { position: relative; z-index: 2; display: flex; align-items: center; gap: 4px; padding: 0 8px; color: #fff; font: 800 54px/1 Outfit, var(--carattere-card, inherit); margin: -13px 0; text-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 0 22px rgba(20, 0, 60, .6); transition: opacity .12s; }
   .tabBarra .ris span { display: inline-block; min-width: .6em; text-align: center; }
   .tabBarra .ris i { font-size: 0; width: 24px; height: 34px; background: var(--marchio, none) center / contain no-repeat; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .5)); }
   .tabBarra:not(.conMarchio) .ris i { font-size: 22px; width: auto; height: auto; background: none; color: rgba(255, 255, 255, .6); font-style: normal; }
   .tabellone .sottoris { position: relative; z-index: 1; margin-top: 0; }
-  .tabellone #minuto { min-width: 0; padding: 3px 14px 4px; border-radius: 0 0 8px 8px; background: linear-gradient(180deg, #160733, #241048); box-shadow: 0 6px 14px rgba(0, 0, 0, .4), inset 0 -1px 0 rgba(255, 255, 255, .08); font-size: 15px; font-weight: 800; text-align: center; }
+  .tabellone #minuto { min-width: 0; padding: 4px 15px 4px; border-radius: 0 0 8px 8px; font-family: Outfit, var(--carattere-card, inherit); background: linear-gradient(180deg, #0f0426, #2a0f5a); box-shadow: 0 6px 14px rgba(0, 0, 0, .4), inset 0 -1px 0 rgba(255, 255, 255, .08); font-size: 15px; font-weight: 800; text-align: center; }
   .tabellone .stato { position: absolute; left: calc(100% + 8px); top: 3px; }
   .tabellone .possesso { width: 100%; margin-top: 8px; }
   /* il gol dentro la barra (dopo la festa): lampo al neon, colore e motivo del club, stemma, GOL, ondata di ritorno */
@@ -581,7 +593,7 @@
   .golBarra::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .25), transparent 50%, rgba(0, 0, 0, .25)); }
   .gbFiligrana { position: absolute; top: 50%; right: 4%; height: 300%; opacity: .18; transform: translate(40%, -50%) rotate(-8deg); filter: grayscale(.3) brightness(1.4); }
   .golBarra.ospite .gbFiligrana { right: auto; left: 4%; transform: translate(-40%, -50%) rotate(8deg); }
-  .tabBarra .gbParola { position: absolute; z-index: 1; top: 50%; right: 14px; display: flex; font: italic 900 30px/1 var(--carattere-card, inherit); letter-spacing: .04em; color: var(--testoGol, #fff); transform: translateY(-50%); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); -webkit-text-stroke: 1px rgba(0, 0, 0, .25); }
+  .tabBarra .gbParola { position: absolute; z-index: 1; top: 50%; right: 14px; display: flex; font: 900 30px/1 Outfit, var(--carattere-card, inherit); letter-spacing: .04em; color: var(--testoGol, #fff); transform: translateY(-50%); text-shadow: 0 3px 0 rgba(0, 0, 0, .3); -webkit-text-stroke: 1px rgba(0, 0, 0, .25); }
   .golBarra.ospite .gbParola { right: auto; left: 14px; }
   .gbParola i { font-style: inherit; display: inline-block; opacity: 0; }
   .gbStemma { position: absolute; z-index: 4; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; object-fit: contain; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, .6)); transform: scale(0); visibility: hidden; }
@@ -625,9 +637,9 @@
          centro, minuto sotto. Stemmi e nomi restano nascosti: servono all'animazione del gol e a chi legge lo schermo. -->
     <div class="tabBarra">
       <div class="tbFondo" aria-hidden="true"></div>
-      <div class="tassello casa"><b id="sigla0"></b></div>
+      <div class="tassello casa"><img class="tbStemma" alt=""><b id="sigla0"></b></div>
       <div class="ris"><span id="ris0">0</span><i>–</i><span id="ris1">0</span></div>
-      <div class="tassello ospite"><b id="sigla1"></b></div>
+      <div class="tassello ospite"><b id="sigla1"></b><img class="tbStemma" alt=""></div>
       <div class="golBarra" aria-hidden="true"><div class="gbMotivo"></div><img class="gbFiligrana" alt=""><b class="gbParola"></b></div>
       <img class="gbStemma" alt="" aria-hidden="true">
       <div class="gbNeon" aria-hidden="true"></div><div class="gbNeon ritorno" aria-hidden="true"></div>

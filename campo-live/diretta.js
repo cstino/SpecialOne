@@ -236,6 +236,8 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
   squadre.forEach((s, i) => {
     el(`#sigla${i}`).textContent = s.sigla; el(`#nome${i}`).textContent = s.nome;
     if (stemmi[i]) el(`#stemma${i}`).src = stemmi[i];
+    // lo stemma anche nel tassello della barra, accanto alla sigla
+    if (stemmi[i]) { const t = radice.querySelector?.(`.tabBarra .tassello.${i === 0 ? 'casa' : 'ospite'} .tbStemma`); if (t) t.src = stemmi[i]; }
     // il marchio di SpecialOne fra i due numeri della barra, come il leone della Premier League
     if (i === 0 && opzioni.marchio) { const t = radice.querySelector?.('.tabBarra'); if (t) { t.style.setProperty('--marchio', `url("${opzioni.marchio}")`); t.classList.add('conMarchio'); } }
   });
