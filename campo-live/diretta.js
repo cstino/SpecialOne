@@ -446,7 +446,10 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
     const sq = squadre[e.l]?.sigla ?? '', n = reg.giocatori.get(e.g)?.numero;
     const chi = (n ? `il numero ${n}` : nome(e.g)) + (sq ? ` di ${sq}` : '') + (n ? ` (${nome(e.g)})` : '');
     const v = partiVar(e), frase = v.frase.startsWith('§') ? v.frase.replace('§', chi) : v.frase.charAt(0).toLowerCase() + v.frase.slice(1).replace('§', chi);
-    return `A seguito di revisione, ${frase}${v.parole ? ` Decisione finale: ${v.parole}.` : ''}`.replace(/\bdi il /g, 'del ');
+    // dopo un gol annullato si dice anche il risultato che resta (22/12/2026: festa del gol e gol vero subito dopo
+    // facevano credere che il gol fosse stato dato lo stesso)
+    const resta = e.cosa === 'gol_annullato' ? ` Il risultato resta ${gol[0]}-${gol[1]}.` : '';
+    return `A seguito di revisione, ${frase}${v.parole ? ` Decisione finale: ${v.parole}.` : ''}${resta}`.replace(/\bdi il /g, 'del ');
   }
   // nella riga sotto il campo: sopra «Decisione VAR» e per chi, sotto l'esito e chi riguarda
   function rigaVar(e) { const v = partiVar(e); return [`Decisione VAR${v.aChi && v.latoChi != null && squadre[v.latoChi] ? ` \u00b7 ${siglaSq(v.latoChi)}` : ''}`, v.esito ? `${v.esito} \u00b7 ${nome(e.g)}` : testoVar(e)]; }
@@ -472,10 +475,13 @@ export function avviaDiretta(radice, squadre, stemmi = [], foto = {}, sfondi = [
       corpoHtml = corpoHtml.replace(/\bdi il /g, 'del ');
     } else { const [corpo, dec = ''] = testo.split(' Decisione finale: '); const cosa = corpo.replace(/^A seguito di revisione,\s*/, ''); corpoHtml = pulito(cosa.charAt(0).toUpperCase() + cosa.slice(1)); v = { esito: dec.replace(/\.$/, ''), sotto: '', aChi: '', latoChi: 0, tono: 'rosso' }; }
     s.innerHTML = `${filmato}<div class="varTesto"><p class="varRiga" style="--n:0">A seguito di revisione</p><p class="varRiga corpo" style="--n:1">${corpoHtml}</p>`
-      + (v.esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${v.tono}">${pulito(v.esito)}</p>${v.sotto || v.aChi ? `<p class="varPerChi">${pulito(v.sotto)} <b style="color:${colore(v.latoChi)}">${pulito(v.aChi)}</b></p>` : ''}` : '') + '</div>';
+      + (v.esito ? `<p class="varRiga piccola" style="--n:2">Decisione finale</p><p class="varEsito ${v.tono}">${pulito(v.esito)}</p>${v.sotto || v.aChi ? `<p class="varPerChi">${pulito(v.sotto)} <b style="color:${colore(v.latoChi)}">${pulito(v.aChi)}</b></p>` : ''}` : '')
+      + (e?.cosa === 'gol_annullato' ? `<p class="varPerChi varResta">Il risultato resta <b>${pulito(squadre[0]?.sigla ?? '')} ${gol[0]}-${gol[1]} ${pulito(squadre[1]?.sigla ?? '')}</b></p>` : '') + '</div>';
     // col filmato la scena dura di piu': prima il gesto dell'arbitro per intero, poi le parole
     s.classList.toggle('film', !!opzioni.filmatoVar);
     s.classList.remove('su'); void s.offsetWidth; s.classList.add('su');
+    // il tabellone torna indietro: il punteggio lampeggia, cosi' si vede che il gol non conta
+    if (e?.cosa === 'gol_annullato') for (const n of document.querySelectorAll('.ris')) { n.classList.remove('torna'); void n.offsetWidth; n.classList.add('torna'); }
     const dura = opzioni.filmatoVar ? 8200 : 6200; scenaVar.finoA = Date.now() + dura;
     clearTimeout(scenaVar.fine); scenaVar.fine = setTimeout(() => s.classList.remove('su'), dura);
   }
